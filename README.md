@@ -35,7 +35,7 @@ Le site a besoin d'un Companion en cours d'exécution pour les données
 ## Construire
 
 ```bash
-npm run build    # tsc --noEmit && vite build → ../dist
+npm run build    # tsc --noEmit && vite build → dist/
 ```
 
 Le build est un **site statique** : `index.html`, `app/*.js|css`, `sw.js`,

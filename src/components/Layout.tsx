@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Search,
   Moon,
   Presentation,
   QrCode,
@@ -25,6 +26,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { api } from "../api";
+import { resolveTheme } from "../theme";
+import { CommandPalette } from "./CommandPalette";
 import { useAuth } from "../auth";
 import { promptInstall, useInstallState } from "../pwa";
 import { useToast } from "../toast";
@@ -46,10 +49,12 @@ export function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [alert, setAlert] = useState<Alert | null>(null);
   const dev = Boolean(me?.preferences.dev_mode);
   const admin = me?.account.role === "admin";
-  const dark = me?.preferences.theme === "dark";
+  const resolvedTheme = resolveTheme(me?.preferences.theme);
+  const dark = resolvedTheme === "dark";
 
   const groups = useMemo(() => {
     const base: { title: string; items: NavItem[] }[] = [
@@ -102,6 +107,18 @@ export function Layout() {
   useEffect(() => {
     setSheetOpen(false);
   }, [location.pathname]);
+
+  // Palette de commandes : Ctrl/⌘ + K, partout dans l'application.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // Alerte persistante : un service muet se voit sur toutes les pages.
   useEffect(() => {
@@ -338,6 +355,15 @@ export function Layout() {
               ) : null}
               <button
                 type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="hidden items-center gap-1.5 rounded-pill border border-slate-900/10 bg-white/70 px-3 py-1.5 text-[11px] text-ink-soft transition hover:bg-white md:flex dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                title="Palette de commandes (Ctrl+K)"
+              >
+                <Search size={13} aria-hidden="true" />
+                <span className="font-mono">Ctrl K</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => void copyAddress()}
                 className="hidden items-center gap-1.5 rounded-pill border border-slate-900/10 bg-white/70 px-3 py-1.5 font-mono text-[11px] text-ink-soft transition hover:bg-white sm:flex dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
                 title="Copier l'adresse du site"
@@ -512,6 +538,7 @@ export function Layout() {
           </>
         ) : null}
       </AnimatePresence>
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import { api, clearCsrf, errorMessage, setCsrf } from "./api";
 import type { Me } from "./types";
+import { resolveTheme } from "./theme";
 
 interface AuthValue {
   me: Me | null;
@@ -117,13 +118,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  // Le thème suit la préférence du compte ; « clair » est le défaut sobre.
+  // Le thème suit la préférence du compte ; « auto » suit le système.
   useEffect(() => {
-    const dark = me?.preferences.theme === "dark";
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", dark ? "#0a0d12" : "#f5f7fa");
+    const preference = me?.preferences.theme;
+    const apply = () => {
+      const resolved = resolveTheme(preference);
+      document.documentElement.dataset.theme = resolved;
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", resolved === "dark" ? "#0a0d12" : "#f5f7fa");
+    };
+    apply();
+    if (preference !== "light" && preference !== "dark") {
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      media.addEventListener("change", apply);
+      return () => media.removeEventListener("change", apply);
+    }
+    return undefined;
   }, [me?.preferences.theme]);
 
   const value = useMemo(

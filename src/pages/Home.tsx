@@ -21,6 +21,7 @@ import { missionLabel, missionTone, providerLabel } from "../format";
 import { useAuth } from "../auth";
 import { ConfirmAction } from "../components/ui";
 import { useReveal } from "../useReveal";
+import { Skeleton } from "../components/Skeleton";
 
 const METRIC_ICONS: Record<string, typeof Cpu> = {
   cpu: Cpu,
@@ -211,7 +212,7 @@ export function HomePage() {
 
       {/* Couche 1 : état, trois cartes, aucune donnée inventée */}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        {states.map((state, index) => (
+        {status ? (states.map((state, index) => (
           <motion.div
             key={state.label}
             initial={{ opacity: 0, y: 14 }}
@@ -239,7 +240,14 @@ export function HomePage() {
               />
             </Link>
           </motion.div>
-        ))}
+        ))) : (
+          [0, 1, 2].map((index) => (
+            <div key={index} className="surface p-5">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="mt-3 h-4 w-40" />
+            </div>
+          ))
+        )}
       </div>
 
       <div className="grid grid-cols-12 items-start gap-5">
@@ -323,7 +331,17 @@ export function HomePage() {
             </Link>
           </div>
           {!sensors ? (
-            <p className="mt-6 text-sm text-ink-faint">Lecture des mesures…</p>
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              {[0, 1].map((index) => (
+                <div
+                  key={index}
+                  className="rounded-2xl border border-slate-900/5 bg-white/60 px-4 py-3 dark:border-white/5 dark:bg-white/[0.03]"
+                >
+                  <Skeleton className="h-2.5 w-20" />
+                  <Skeleton className="mt-3 h-6 w-16" />
+                </div>
+              ))}
+            </div>
           ) : quick.length ? (
             <div className="mt-5 grid grid-cols-2 gap-3">
               {quick.map((metric) => {

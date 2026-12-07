@@ -11,7 +11,7 @@ export default defineConfig({
   publicDir: "public",
   plugins: [react(), tailwindcss()],
   build: {
-    outDir: "../dist",
+    outDir: "dist",
     emptyOutDir: true,
     assetsDir: "app",
     sourcemap: false,
