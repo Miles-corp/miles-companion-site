@@ -1,0 +1,104 @@
+# Miles Companion — site
+
+Interface du cockpit **Miles Box** : site React servi en local par le Companion
+(serveur Python du dépôt principal). Aucune ressource distante, aucune police
+en ligne, aucun CDN.
+
+> Ce dépôt est la **source de vérité du site**. Le dépôt `Miles-corp/Milescorp`
+> héberge le serveur Companion (Python) et consomme le build `dist/` produit ici.
+
+---
+
+## Stack
+
+| Élément | Version |
+|---|---|
+| React + React Router | 19 / 7 |
+| TypeScript | 5.6 |
+| Vite | 6 |
+| Tailwind CSS | v4 (`@tailwindcss/vite`) |
+| Framer Motion | 12 |
+| Icônes | Lucide |
+| Polices | Jost 300–800 + JetBrains Mono (auto-hébergées, OFL) |
+
+## Démarrer
+
+```bash
+npm install
+npm run dev      # http://127.0.0.1:5173, proxy /api vers le Companion sur :8787
+```
+
+Le site a besoin d'un Companion en cours d'exécution pour les données
+(`miles-companion.service`, port 8787). Sans lui, les pages affichent leurs
+états d'erreur — c'est prévu.
+
+## Construire
+
+```bash
+npm run build    # tsc --noEmit && vite build → ../dist
+```
+
+Le build est un **site statique** : `index.html`, `app/*.js|css`, `sw.js`,
+`manifest.webmanifest`.
+
+### Intégration dans la box
+
+Le Companion sert `app/interface/companion/dist`. Après un build :
+
+```bash
+# depuis ce dépôt
+npm run build
+# copier le contenu de dist/ vers le dépôt principal
+rsync -a --delete dist/ ../Milescorp/app/interface/companion/dist/
+```
+
+Puis reconstruire l'ISO (`hardware/packages/usb-installer/build-local.sh`) ou
+mettre à jour la box.
+
+## Structure
+
+```
+src/
+├── App.tsx              routes (lazy) + garde de porte
+├── index.css            design system Tailwind v4 (@theme, glass, blobs, bento)
+├── styles.css           CSS hérité, isolé dans @layer legacy (en cours de purge)
+├── components/          Layout (coque), ui, BootFilm, QrScanner…
+├── pages/               17 écrans (accueil, conversation, missions, mémoire,
+│                        routines, boîtier, fournisseurs, réglages, réseau,
+│                        journal, dev, connexion, porte, appairage, présentation)
+├── api.ts               client typé de l'API Companion
+├── auth.tsx             session, thème, porte
+└── useReveal.ts         apparition au scroll (IntersectionObserver)
+```
+
+## Direction visuelle
+
+**« cockpit lumineux »** — un poste de contrôle dense posé sur un fond vivant.
+
+- **Bento** 12 colonnes, cartes `rounded-card` (24 px), boutons pilule.
+- **Verre** : `bg-white/65 + backdrop-blur-xl + border-white/10`.
+- **Fond** : mesh radial indigo/cyan/corail + 3 blobs `blur(80px)` animés 14-18 s.
+- **Typo** : Jost 700/800, `tracking-tight` sur les titres, chiffres tabulaires.
+- **Mouvement** : reveal `y:18→0`, hover `-4 px`, sheet mobile en spring.
+- **Accessibilité** : contrastes ≥ 4.5:1, focus visible, cibles ≥ 44 px,
+  `prefers-reduced-motion` respecté (blobs figés, apparitions instantanées).
+
+## Règles du dépôt
+
+1. Aucune ressource chargée depuis Internet à l'exécution.
+2. Un écran doit gérer **vide / chargement / erreur / succès**.
+3. Jamais de donnée inventée : un capteur indisponible affiche sa raison.
+4. Le secret (jeton, clé, PSK) ne passe jamais par le navigateur.
+5. `npm run build` doit rester vert avant tout commit.
+
+## Feuille de route
+
+- [ ] Purger `styles.css` (reste `BootFilm` et `QrScanner`).
+- [ ] Palette de commandes (Ctrl/⌘+K).
+- [ ] Squelettes de chargement sur les pages de données.
+- [ ] Balayage 390 px + Lighthouse.
+- [ ] Thème système par défaut (préférence `prefers-color-scheme`).
+
+## Licence
+
+Code propriétaire Miles. Polices Jost et JetBrains Mono sous SIL OFL 1.1.
