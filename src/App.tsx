@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { MotionConfig } from "framer-motion";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { ToastProvider } from "./toast";
@@ -97,10 +98,12 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <BootFilm />
-          <Suspense fallback={<Splash />}>
+          <MotionConfig reducedMotion="user">
+            <BootFilm />
+            <Suspense fallback={<Splash />}>
             <GuardedRoutes />
           </Suspense>
+          </MotionConfig>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

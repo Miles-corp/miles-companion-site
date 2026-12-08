@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Loader2, LogIn, Sparkles } from "lucide-react";
 import { useAuth } from "../auth";
 import { errorMessage } from "../api";
 
 export function LoginPage() {
+  const reduceMotion = useReducedMotion();
   const { me, login, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,7 +55,7 @@ export function LoginPage() {
       </div>
 
       <motion.section
-        initial={{ opacity: 0, y: 16 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
         className="surface w-full max-w-md p-8"

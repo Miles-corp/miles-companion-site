@@ -2469,8 +2469,11 @@ textarea:focus {
   top: 0;
   bottom: 0;
   left: 0;
+  width: 100%;
+  transform-origin: left center;
   background: linear-gradient(90deg, rgba(79, 216, 207, 0.1), rgba(79, 216, 207, 0.4));
-  transition: width 0.18s linear;
+  /* Animé par transform (GPU) et non par width (reflow à chaque frame). */
+  transition: transform 0.18s linear;
 }
 
 .boot-meter-tip {

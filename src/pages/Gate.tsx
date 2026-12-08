@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { KeyRound, Loader2, Sparkles } from "lucide-react";
 import { errorMessage } from "../api";
 import { useAuth } from "../auth";
 
 export function GatePage() {
+  const reduceMotion = useReducedMotion();
   const { submitGate } = useAuth();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +34,7 @@ export function GatePage() {
       </div>
 
       <motion.section
-        initial={{ opacity: 0, y: 16 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
         className="surface w-full max-w-md p-8"

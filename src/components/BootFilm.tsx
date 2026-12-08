@@ -273,7 +273,7 @@ export function BootFilm() {
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div className="boot-meter-fill" style={{ width: `${progress}%` }}>
+            <div className="boot-meter-fill" style={{ transform: `scaleX(${Math.max(0.001, progress / 100)})` }}>
               <span className="boot-meter-tip" aria-hidden="true" />
             </div>
             <div className="boot-meter-row">

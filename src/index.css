@@ -167,3 +167,26 @@
     animation: none !important;
   }
 }
+
+@layer components {
+  /* Retour de pression : 120 ms, GPU, jamais sur un bouton disabled. */
+  button:not(:disabled):active {
+    transform: scale(0.98);
+    transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    transform: none;
+    scale: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Un indicateur de chargement peut rester statique : pas de rotation. */
+  .spinner {
+    animation: none;
+    opacity: 0.75;
+  }
+}
