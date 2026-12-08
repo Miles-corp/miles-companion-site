@@ -43,7 +43,7 @@ type Alert = {
 };
 
 export function Layout() {
-  const { me, logout, setTheme } = useAuth();
+  const { me, logout, setTheme, backendDown } = useAuth();
   const { canInstall } = useInstallState();
   const toast = useToast();
   const navigate = useNavigate();
@@ -330,6 +330,18 @@ export function Layout() {
       </aside>
 
       <div className="flex min-w-0 flex-col">
+        {backendDown ? (
+          <p
+            role="alert"
+            className="flex items-center gap-3 border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-[13px] text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300"
+          >
+            <span className="h-2 w-2 animate-pulse rounded-full bg-current" aria-hidden="true" />
+            <strong className="font-semibold">Box introuvable</strong>
+            <span className="hidden text-ink-soft sm:inline dark:text-slate-400">
+              le Companion ne répond pas — vérifiez que la box est allumée
+            </span>
+          </p>
+        ) : null}
         {/* Barre supérieure */}
         <header className="sticky top-0 z-20 border-b border-slate-900/10 bg-white/60 backdrop-blur-xl dark:border-white/10 dark:bg-[#0b0e14]/70">
           <div className="mx-auto flex w-full max-w-[1240px] items-center gap-3 px-4 py-3 lg:px-8">

@@ -264,3 +264,26 @@ export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return "Erreur inconnue.";
 }
+
+/**
+ * Le Companion rÃ©pond-il ? Sert Ã  distinguer Â« box Ã©teinte Â» d'une vraie
+ * erreur d'API : le site public reste utilisable, mais n'affiche aucune
+ * donnÃ©e rÃ©elle quand la box est absente.
+ */
+export async function probeBackend(): Promise<boolean> {
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4000);
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (CROSS_ORIGIN) headers["ngrok-skip-browser-warning"] = "1";
+    const response = await fetch(`${BASE}/health`, {
+      headers,
+      signal: controller.signal,
+      credentials: CROSS_ORIGIN ? "include" : "same-origin",
+    });
+    window.clearTimeout(timer);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}

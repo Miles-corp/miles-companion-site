@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { api, clearCsrf, errorMessage, setCsrf } from "./api";
+import { api, clearCsrf, errorMessage, probeBackend, setCsrf } from "./api";
 import type { Me } from "./types";
 import { resolveTheme } from "./theme";
 
@@ -9,6 +9,7 @@ interface AuthValue {
   loading: boolean;
   error: string | null;
   gateRequired: boolean;
+  backendDown: boolean;
   submitGate: (code: string) => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -24,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [gateRequired, setGateRequired] = useState(false);
+  const [backendDown, setBackendDown] = useState(false);
 
   const loadMe = useCallback(async () => {
     try {
@@ -43,9 +45,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
-    api
-      .gateStatus()
-      .then(async (gate) => {
+    (async () => {
+      const online = await probeBackend();
+      if (!alive) return;
+      if (!online) {
+        setBackendDown(true);
+        setMe(null);
+        setLoading(false);
+        return;
+      }
+      try {
+        const gate = await api.gateStatus();
         if (!alive) return;
         if (gate.required) {
           setGateRequired(true);
@@ -59,13 +69,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           if (alive) setMe(null);
         }
-      })
-      .catch(() => {
+      } catch {
         if (alive) setMe(null);
-      })
-      .finally(() => {
+      } finally {
         if (alive) setLoading(false);
-      });
+      }
+    })();
     return () => {
       alive = false;
     };
@@ -143,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       gateRequired,
+      backendDown,
       submitGate,
       login,
       logout,
@@ -150,7 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setDevMode,
       setTheme,
     }),
-    [me, loading, error, gateRequired, submitGate, login, logout, refresh, setDevMode, setTheme],
+    [me, loading, error, gateRequired, backendDown, submitGate, login, logout, refresh, setDevMode, setTheme],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
