@@ -111,3 +111,24 @@ curl -s -D - -o /dev/null -H 'Origin: https://miles-companion.netlify.app' \
 - ngrok gratuit ajoute une page d'avertissement pour les requêtes navigateur :
   l'en-tête `ngrok-skip-browser-warning` est envoyé par le site.
 - Le domaine ngrok change si tu changes d'offre : mettre à jour `VITE_API_BASE`.
+
+## 5. Basculer l'hébergement sur la box (sans badge Netlify)
+
+Netlify reste un **repli** : dès que la box répond, la page s'ouvre depuis la box.
+
+Variable Netlify supplémentaire :
+
+| Clé | Valeur |
+|---|---|
+| `VITE_BOX_URL` | `https://miles-box.ngrok-free.app` |
+
+Au chargement, le site sonde `VITE_BOX_URL/api/companion/health` (2,5 s) :
+
+- **box joignable** → voile « Ouverture depuis la box… » (320 ms) puis redirection
+  vers la même page servie par le Companion : plus aucun hébergement Netlify ;
+- **box absente** → le site reste sur Netlify et affiche « Box introuvable ».
+
+⚠️ ngrok gratuit intercale sa propre page d'avertissement à la première visite
+navigateur. Pour une expérience sans aucune page intermédiaire, utiliser
+**Cloudflare Tunnel** (gratuit, sans page de garde) : le même réglage
+`VITE_BOX_URL` fonctionne, seul le service de tunnel change.
