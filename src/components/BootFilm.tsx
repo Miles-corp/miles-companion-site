@@ -11,16 +11,8 @@ const GATE_MS = 10000;
 type Gate = "reduced" | "blocked" | null;
 
 function shouldPlay(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.sessionStorage.getItem(SEEN_KEY) !== "1";
-  } catch {
-    return false;
-  }
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Le film se lance à chaque chargement ; « Passer » reste disponible.
+  return true;
 }
 
 /**
@@ -31,11 +23,10 @@ function prefersReducedMotion(): boolean {
  * referme seul.
  */
 export function BootFilm() {
-  const reduced = prefersReducedMotion();
   const [visible, setVisible] = useState(shouldPlay);
   const [leaving, setLeaving] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [gate, setGate] = useState<Gate>(reduced ? "reduced" : null);
+  const [gate, setGate] = useState<Gate>(null);
   const [playing, setPlaying] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const boot = useRef<HTMLDivElement>(null);
@@ -217,7 +208,7 @@ export function BootFilm() {
         className="boot-film"
         src={FILM}
         poster={POSTER}
-        autoPlay={!reduced}
+        autoPlay
         muted
         playsInline
         preload="auto"

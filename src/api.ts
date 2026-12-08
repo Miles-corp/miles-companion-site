@@ -13,7 +13,14 @@ import type {
   SensorSnapshot,
 } from "./types";
 
-const BASE = "/api/companion";
+// Le site peut être publié ailleurs que sur la box (Netlify) : l'API est alors
+// servie par un tunnel HTTPS vers le Companion. VITE_API_BASE est défini au
+// build (Netlify) ; sans lui, le site parle au Companion local.
+const RAW_BASE = String((import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE || "")
+  .trim()
+  .replace(/\/+$/, "");
+const BASE = RAW_BASE ? `${RAW_BASE}/api/companion` : "/api/companion";
+const CROSS_ORIGIN = Boolean(RAW_BASE);
 const CSRF_KEY = "miles_companion_csrf";
 
 export class ApiError extends Error {
@@ -45,12 +52,13 @@ async function request<T>(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (options.csrf !== false && method !== "GET") headers["X-CSRF-Token"] = csrf();
+  if (CROSS_ORIGIN) headers["ngrok-skip-browser-warning"] = "1";
 
   let response: Response;
   try {
     response = await fetch(BASE + path, {
       method,
-      credentials: "same-origin",
+      credentials: CROSS_ORIGIN ? "include" : "same-origin",
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
