@@ -94,10 +94,10 @@ src/
 ## Feuille de route
 
 - [ ] Purger `styles.css` (reste `BootFilm` et `QrScanner`).
-- [ ] Palette de commandes (Ctrl/⌘+K).
-- [ ] Squelettes de chargement sur les pages de données.
+- [x] Palette de commandes (Ctrl/⌘+K).
+- [x] Squelettes de chargement (tableau de bord).
 - [ ] Balayage 390 px + Lighthouse.
-- [ ] Thème système par défaut (préférence `prefers-color-scheme`).
+- [x] Thème système par défaut (`prefers-color-scheme`).
 
 ## Licence
 
