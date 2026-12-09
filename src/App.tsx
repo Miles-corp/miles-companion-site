@@ -5,7 +5,14 @@ import { AuthProvider, useAuth } from "./auth";
 import { ToastProvider } from "./toast";
 import { Layout } from "./components/Layout";
 import { BootFilm } from "./components/BootFilm";
-const LoginPage = lazy(() => import("./pages/Login").then((m) => ({ default: m.LoginPage })));
+import { PublicCopyBanner } from "./components/PublicCopyBanner";
+
+const PUBLIC_COPY = import.meta.env.VITE_PUBLIC_COPY === "1";
+const LoginPage = lazy(() =>
+  PUBLIC_COPY
+    ? import("./pages/Join").then((m) => ({ default: m.JoinPage }))
+    : import("./pages/Login").then((m) => ({ default: m.LoginPage })),
+);
 const HomePage = lazy(() => import("./pages/Home").then((m) => ({ default: m.HomePage })));
 const DevicePage = lazy(() => import("./pages/Device").then((m) => ({ default: m.DevicePage })));
 const MissionsPage = lazy(() => import("./pages/Missions").then((m) => ({ default: m.MissionsPage })));
@@ -100,6 +107,7 @@ export function App() {
         <ToastProvider>
           <MotionConfig reducedMotion="user">
             <BootFilm />
+            {PUBLIC_COPY ? <PublicCopyBanner /> : null}
             <Suspense fallback={<Splash />}>
             <GuardedRoutes />
           </Suspense>

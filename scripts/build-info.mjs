@@ -9,7 +9,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
-const dist = join(root, "..", "dist");
+const dist = join(root, "dist");
 
 const FIXED = ["index.html", "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts"];
 
