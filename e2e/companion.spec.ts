@@ -92,4 +92,14 @@ test.describe("Companion sandbox", () => {
       `violations critiques : ${critical.map((item) => item.id).join(", ")}`,
     ).toEqual([]);
   });
+
+  test("mises à jour : vérification depuis les réglages", async ({ page }) => {
+    await login(page);
+    await page.goto("/reglages");
+    await expect(page.getByRole("heading", { name: "Mises à jour de la box" })).toBeVisible();
+    await page.getByRole("button", { name: "Vérifier", exact: true }).click();
+    await expect(
+      page.getByText(/Version \d+\.\d+\.\d+ disponible|Aucune mise à jour disponible/),
+    ).toBeVisible({ timeout: 30_000 });
+  });
 });
