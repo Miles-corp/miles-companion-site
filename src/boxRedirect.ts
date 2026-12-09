@@ -47,7 +47,7 @@ export async function redirectToBoxIfAvailable(): Promise<boolean> {
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
-    const response = await fetch(`${RAW_BOX}/api/companion/health`, {
+    const response = await fetch(`${RAW_BOX}/api/companion/gate`, {
       signal: controller.signal,
       headers: { Accept: "application/json", "ngrok-skip-browser-warning": "1" },
       credentials: "omit",
