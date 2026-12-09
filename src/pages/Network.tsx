@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { api, errorMessage } from "../api";
 import { useAuth } from "../auth";
+import { TunnelCard } from "../components/TunnelCard";
 
 type WifiState = { device: string; state: string; ssid: string; ipv4: string[] } | null;
 type EthernetState = { device: string; state: string; ipv4: string[] } | null;
@@ -275,6 +276,8 @@ export function NetworkPage() {
           )}
         </motion.section>
       </div>
+
+      <TunnelCard />
 
       {networks ? (
         <motion.section

@@ -13,66 +13,51 @@ Navigateur ──HTTPS──> miles-companion.netlify.app (statique)
 
 ## 1. Côté box — tunnel ngrok
 
+L'ISO d'installation embarque déjà :
+
+- le helper privilégié `miles-tunnel-helper` (root, socket Unix) ;
+- le service `miles-tunnel.service` (utilisateur système `miles-tunnel`) ;
+- le binaire officiel `ngrok`.
+
+Aucune installation manuelle n'est nécessaire ; il reste à réserver un domaine
+et à saisir le jeton.
+
 1. Créer un compte ngrok (gratuit) et **réserver un domaine statique**
    (`Dashboard → Domains → New Domain`), par exemple
    `miles-box.ngrok-free.app`.
-2. Installer l'agent sur la box :
+2. Ouvrir le site du Companion, se connecter en **administrateur**, puis
+   **Réseau → Tunnel public (ngrok)** : saisir le domaine et l'`authtoken`,
+   enregistrer. Les boutons **Démarrer / Redémarrer / Arrêter** pilotent le
+   service.
+
+   - Le jeton est écrit dans `/etc/miles-tunnel/ngrok.yml` (`0600 root`) ;
+   - il n'est jamais renvoyé au navigateur ni écrit dans le journal ;
+   - le helper valide le domaine et refuse toute commande inconnue.
+
+3. Vérifier sur la box :
 
    ```bash
-   curl -sSL https://ngrok-agent.s3.amazonaws.com/ngrok.asc \
-     | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc >/dev/null
-   echo "deb https://ngrok-agent.s3.amazonaws.com buster main" \
-     | sudo tee /etc/apt/sources.list.d/ngrok.list
-   sudo apt update && sudo apt install -y ngrok
-   ngrok config add-authtoken <TON_TOKEN>
+   systemctl status miles-tunnel-helper miles-tunnel
+   journalctl -u miles-tunnel -n 30 --no-pager
    ```
 
-   Le jeton est un secret : il reste dans `~/.config/ngrok/ngrok.yml` (0600),
-   jamais dans Git.
-
-3. Service systemd (redémarre avec la box) :
-
-   ```ini
-   # /etc/systemd/system/miles-tunnel.service
-   [Unit]
-   Description=Tunnel ngrok vers Miles Companion
-   After=network-online.target miles-companion.service
-   Wants=network-online.target
-
-   [Service]
-   User=miles
-   ExecStart=/usr/bin/ngrok http 8787 --domain=miles-box.ngrok-free.app --log=stdout
-   Restart=always
-   RestartSec=5
-   NoNewPrivileges=true
-
-   [Install]
-   WantedBy=multi-user.target
-   ```
-
-   ```bash
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now miles-tunnel
-   ```
-
-4. Variables du Companion (`/etc/systemd/system/miles-companion.service` ou
-   drop-in) :
+4. Le drop-in `20-tunnel.conf`, posé par l'installateur, ajoute :
 
    ```ini
    [Service]
-   Environment=COMPANION_CROSS_SITE=1
+   SupplementaryGroups=miles-tunnel
    Environment=COMPANION_ALLOWED_ORIGINS=https://miles-companion.netlify.app
    ```
 
-   ```bash
-   sudo systemctl daemon-reload && sudo systemctl restart miles-companion
-   ```
+   - seule l'origine Netlify reçoit les en-têtes CORS ; toute autre est refusée ;
+   - les cookies `SameSite=None; Secure` sont déduits de `X-Forwarded-Proto`
+     (HTTPS fourni par ngrok), ce qui préserve l'accès LAN en HTTP ;
+   - le Companion n'est pas exposé directement : ngrok est le seul point
+     d'entrée depuis Internet.
 
-   - `COMPANION_CROSS_SITE=1` → cookies `SameSite=None; Secure` (HTTPS obligatoire,
-     fourni par ngrok).
-   - `COMPANION_ALLOWED_ORIGINS` → seule cette origine reçoit les en-têtes CORS ;
-     toute autre origine reste refusée.
-   - Le Companion **reste sur 127.0.0.1** : ngrok est le seul point d'entrée.
+> Sans l'ISO à jour, installer ngrok manuellement puis poser les fichiers du
+> helper (`hardware/packages/usb-installer/`) avant de recharger systemd. Le
+> site affiche « ngrok n'est pas installé » tant que le binaire manque.
 
 ## 2. Côté Netlify
 
@@ -83,8 +68,12 @@ Navigateur ──HTTPS──> miles-companion.netlify.app (statique)
    | Clé | Valeur |
    |---|---|
    | `VITE_API_BASE` | `https://miles-box.ngrok-free.app` |
+   | `VITE_BOX_URL` | `https://miles-box.ngrok-free.app` |
 
-3. Redéployer (`Deploys → Trigger deploy`). Sans cette variable, le site parle
+   `VITE_API_BASE` permet au site Netlify d'interroger le Companion ; `VITE_BOX_URL`
+   déclenche la bascule vers la box dès qu'elle répond (voir § 5).
+
+3. Redéployer (`Deploys → Trigger deploy`). Sans ces variables, le site parle
    au Companion local (`/api/companion`) et n'affiche rien de distant.
 
 ## 3. Vérifier
