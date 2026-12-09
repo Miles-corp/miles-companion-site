@@ -32,9 +32,11 @@ for (const name of FIXED) {
 }
 files.push(...walk(join(root, "src")));
 
-const unique = [...new Set(files)].sort((a, b) =>
-  relative(root, a).split(sep).join("/").localeCompare(relative(root, b).split(sep).join("/")),
-);
+const unique = [...new Set(files)].sort((a, b) => {
+  const ra = relative(root, a).split(sep).join("/");
+  const rb = relative(root, b).split(sep).join("/");
+  return ra < rb ? -1 : ra > rb ? 1 : 0;
+});
 
 const hash = createHash("sha256");
 let bytes = 0;
@@ -57,7 +59,7 @@ try {
 const distFiles = walk(dist)
   .filter((full) => !full.endsWith("build-info.json"))
   .map((full) => [relative(dist, full).split(sep).join("/"), full])
-  .sort((a, b) => a[0].localeCompare(b[0]));
+  .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 const distHash = createHash("sha256");
 for (const [rel, full] of distFiles) {
   distHash.update(rel + "\n");
