@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const dist = join(root, "dist");
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
 const FIXED = ["index.html", "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts"];
 
@@ -53,10 +54,24 @@ try {
   // build sans node_modules complets : la version reste déclarative
 }
 
+const distFiles = walk(dist)
+  .filter((full) => !full.endsWith("build-info.json"))
+  .map((full) => [relative(dist, full).split(sep).join("/"), full])
+  .sort((a, b) => a[0].localeCompare(b[0]));
+const distHash = createHash("sha256");
+for (const [rel, full] of distFiles) {
+  distHash.update(rel + "\n");
+  distHash.update(createHash("sha256").update(readFileSync(full)).digest("hex"));
+  distHash.update("\n");
+}
+
 const info = {
+  version: pkg.version,
   source_hash: hash.digest("hex"),
   source_files: unique.length,
   source_bytes: bytes,
+  dist_hash: distHash.digest("hex"),
+  dist_files: distFiles.length,
   built_at: new Date().toISOString(),
   node: process.version,
   vite: viteVersion,
