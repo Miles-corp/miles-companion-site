@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "test:e2e:cross": "playwright test -c playwright.cross.config.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
