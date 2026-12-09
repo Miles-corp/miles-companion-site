@@ -11,6 +11,7 @@ import type {
   ProviderStatus,
   Routine,
   SensorSnapshot,
+  UpdateStatus,
 } from "./types";
 
 // Le site peut être publié ailleurs que sur la box (Netlify) : l'API est alors
@@ -263,6 +264,13 @@ export const api = {
       token_set: boolean;
       installed: boolean;
     }>(`/tunnel/${action}`, { method: "POST", body: {} }),
+  updatesStatus: () => request<UpdateStatus>("/updates/status"),
+  updatesCheck: () =>
+    request<UpdateStatus>("/updates/check", { method: "POST", body: {} }),
+  updatesApply: () =>
+    request<UpdateStatus>("/updates/apply", { method: "POST", body: {} }),
+  updatesRollback: () =>
+    request<UpdateStatus>("/updates/rollback", { method: "POST", body: {} }),
   accounts: () => request<{ accounts: Account[] }>("/accounts"),
   createAccount: (data: {
     username: string;

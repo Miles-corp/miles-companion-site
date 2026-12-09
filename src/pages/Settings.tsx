@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
+import { UpdateCard } from "../components/UpdateCard";
 import {
   ChevronDown,
   CircleAlert,
@@ -1042,6 +1043,8 @@ export function SettingsPage() {
           </details>
         </motion.section>
       ) : null}
+
+      <UpdateCard />
 
       {toDelete ? (
         <DeleteDialog

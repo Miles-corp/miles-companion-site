@@ -197,3 +197,22 @@ export interface MemoryItem {
   links?: Array<{ id?: number; kind?: string; target_id?: number; confirmed?: boolean }>;
   [key: string]: unknown;
 }
+
+export interface UpdateAvailable {
+  version: string;
+  notes?: string;
+  sha256?: string;
+  size?: number;
+  created_at?: string;
+}
+
+export interface UpdateStatus {
+  configured: boolean;
+  installed: string;
+  previous: string | null;
+  available: UpdateAvailable | null;
+  checked_at: number | null;
+  last_result: { action: string; version: string; outcome: string } | null;
+  services: { miles: string; companion: string };
+}
+
