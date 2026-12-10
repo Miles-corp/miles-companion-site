@@ -79,7 +79,7 @@ test.describe("Companion sandbox", () => {
     await page.goto("/reseau");
     await expect(page.getByRole("heading", { name: "Connexion de la box" })).toBeVisible();
     await expect(page.getByText("Tunnel public")).toBeVisible();
-    await expect(page.getByText("Domaine public")).toBeVisible();
+    await expect(page.getByLabel("Domaine public")).toBeVisible();
     await expectNoOverflow(page);
   });
 
