@@ -299,6 +299,9 @@ export function PresentationPage() {
               <div className="overflow-hidden rounded-[1.15rem] bg-slate-100 dark:bg-white/5">
                 <img
                   src={FRONT}
+                  srcSet="/assets/img/rendu-1.webp"
+                  fetchPriority="high"
+                  loading="eager"
                   alt="Rendu du boîtier Miles Box : bloc noir, grille perforée, objectif central, bouton d'alimentation et liseré lumineux cyan."
                   width={1400}
                   height={1100}
@@ -423,7 +426,7 @@ export function PresentationPage() {
                   controls
                   playsInline
                   muted
-                  preload="auto"
+                  preload="metadata"
                   onError={() => setFilmError(true)}
                   aria-label="Film de lancement, quatorze secondes, sans son"
                   className="block aspect-video w-full"

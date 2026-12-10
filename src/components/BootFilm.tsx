@@ -28,11 +28,18 @@ export function BootFilm() {
   const [progress, setProgress] = useState(0);
   const [gate, setGate] = useState<Gate>(null);
   const [playing, setPlaying] = useState(false);
+  const [armed, setArmed] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const boot = useRef<HTMLDivElement>(null);
   const launch = useRef<HTMLButtonElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
   const closing = useRef(false);
+
+  useEffect(() => {
+    // Laisse le splash/poster peindre le LCP avant de lancer les 10 Mo.
+    const timer = window.setTimeout(() => setArmed(true), 1400);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const finish = useCallback(() => {
     if (closing.current) return;
@@ -60,7 +67,7 @@ export function BootFilm() {
   }, []);
 
   useEffect(() => {
-    if (!visible || gate) return;
+    if (!visible || gate || !armed) return;
     const element = video.current;
     if (!element) return;
 
@@ -90,7 +97,7 @@ export function BootFilm() {
       element.removeEventListener("error", onError);
       element.removeEventListener("ended", onEnded);
     };
-  }, [visible, gate, start, finish]);
+  }, [visible, gate, armed, start, finish]);
 
   // Échap fonctionne dans les deux états, et Tab reste enfermé dans la boîte.
   useEffect(() => {
@@ -208,10 +215,9 @@ export function BootFilm() {
         className="boot-film"
         src={FILM}
         poster={POSTER}
-        autoPlay
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
         aria-hidden="true"
       />
       <div className="boot-veil" aria-hidden="true" />
