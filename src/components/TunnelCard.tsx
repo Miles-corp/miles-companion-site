@@ -18,6 +18,7 @@ type TunnelState = {
   service: string;
   active: boolean;
   configured: boolean;
+  provider: string;
   domain: string;
   token_set: boolean;
   installed: boolean;
@@ -29,12 +30,14 @@ export function TunnelCard() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [provider, setProvider] = useState("cloudflare");
   const [domain, setDomain] = useState("");
   const [token, setToken] = useState("");
   const [copied, setCopied] = useState(false);
 
   const apply = useCallback((next: TunnelState) => {
     setState(next);
+    setProvider(next.provider || "cloudflare");
     setDomain(next.domain || "");
   }, []);
 
@@ -74,7 +77,7 @@ export function TunnelCard() {
     event.preventDefault();
     await run(
       "save",
-      () => api.tunnelSet(domain.trim(), token.trim()),
+      () => api.tunnelSet(provider, domain.trim(), token.trim()),
       "Tunnel enregistré — le service redémarre avec le nouveau réglage.",
     );
   }
@@ -117,7 +120,7 @@ export function TunnelCard() {
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
             <Globe2 size={18} aria-hidden="true" className="text-brand-600 dark:text-brand-300" />
-            Tunnel public (ngrok)
+            Tunnel public
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-faint">
             Le site est servi par la box dès qu'elle répond. Ce tunnel donne l'accès depuis
@@ -136,8 +139,8 @@ export function TunnelCard() {
           className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300"
         >
           <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Le binaire ngrok n'est pas installé sur cette box : le tunnel ne peut pas démarrer.
-          Réinstallez la box depuis une ISO à jour, ou installez ngrok en SSH.
+          Le binaire du fournisseur n'est pas installé sur cette box : le tunnel ne peut pas démarrer.
+          Réinstallez la box depuis une ISO à jour, ou installez cloudflared/ngrok en SSH.
         </p>
       ) : null}
 
@@ -190,18 +193,35 @@ export function TunnelCard() {
       ) : null}
 
       <form onSubmit={(event) => void save(event)} className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
+          <label
+            htmlFor="tunnel-provider"
+            className="block text-xs font-medium text-ink-soft dark:text-slate-300"
+          >
+            Fournisseur
+          </label>
+          <select
+            id="tunnel-provider"
+            value={provider}
+            onChange={(event) => setProvider(event.target.value)}
+            className="w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
+          >
+            <option value="cloudflare">Cloudflare Tunnel (recommandé)</option>
+            <option value="ngrok">ngrok</option>
+          </select>
+        </div>
         <div className="space-y-1.5">
           <label
             htmlFor="tunnel-domain"
             className="block text-xs font-medium text-ink-soft dark:text-slate-300"
           >
-            Domaine réservé chez ngrok
+            Domaine public
           </label>
           <input
             id="tunnel-domain"
             value={domain}
             onChange={(event) => setDomain(event.target.value)}
-            placeholder="miles-box.ngrok-free.app"
+            placeholder="miles.exemple.fr"
             autoComplete="off"
             spellCheck={false}
             className="w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 font-mono text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
@@ -213,23 +233,23 @@ export function TunnelCard() {
             className="flex items-center gap-1.5 text-xs font-medium text-ink-soft dark:text-slate-300"
           >
             <KeyRound size={13} aria-hidden="true" />
-            Jeton ngrok {state?.token_set ? "(déjà enregistré)" : ""}
+            Jeton du tunnel {state?.token_set ? "(déjà enregistré)" : ""}
           </label>
           <input
             id="tunnel-token"
             type="password"
             value={token}
             onChange={(event) => setToken(event.target.value)}
-            placeholder={state?.token_set ? "laisser vide pour conserver" : "authtoken ngrok"}
+            placeholder={state?.token_set ? "laisser vide pour conserver" : "jeton du tunnel"}
             autoComplete="new-password"
             spellCheck={false}
             className="w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
           />
         </div>
         <p className="text-xs text-ink-faint sm:col-span-2">
-          Le jeton est écrit dans un fichier root (0600) et n'apparaît ni dans le journal ni dans
-          cette page. Le domaine doit être réservé dans le tableau de bord ngrok (Domains → New
-          Domain).
+          Le jeton est écrit dans un fichier root (0640) et n'apparaît ni dans le journal ni dans
+          cette page. Cloudflare : configure le domaine public dans Zero Trust → Networks → Tunnels
+          (service http://localhost:8787). ngrok : réserve le domaine dans le tableau de bord.
         </p>
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <button

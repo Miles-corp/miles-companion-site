@@ -242,24 +242,27 @@ export const api = {
       service: string;
       active: boolean;
       configured: boolean;
+      provider: string;
       domain: string;
       token_set: boolean;
       installed: boolean;
     }>("/tunnel/status"),
-  tunnelSet: (domain: string, token: string) =>
+  tunnelSet: (provider: string, domain: string, token: string) =>
     request<{
       service: string;
       active: boolean;
       configured: boolean;
+      provider: string;
       domain: string;
       token_set: boolean;
       installed: boolean;
-    }>("/tunnel/set", { method: "POST", body: { domain, token } }),
+    }>("/tunnel/set", { method: "POST", body: { provider, domain, token } }),
   tunnelAction: (action: "start" | "stop" | "restart") =>
     request<{
       service: string;
       active: boolean;
       configured: boolean;
+      provider: string;
       domain: string;
       token_set: boolean;
       installed: boolean;

@@ -78,8 +78,8 @@ test.describe("Companion sandbox", () => {
     await login(page);
     await page.goto("/reseau");
     await expect(page.getByRole("heading", { name: "Connexion de la box" })).toBeVisible();
-    await expect(page.getByText("Tunnel public (ngrok)")).toBeVisible();
-    await expect(page.getByText("Domaine réservé chez ngrok")).toBeVisible();
+    await expect(page.getByText("Tunnel public")).toBeVisible();
+    await expect(page.getByText("Domaine public")).toBeVisible();
     await expectNoOverflow(page);
   });
 
