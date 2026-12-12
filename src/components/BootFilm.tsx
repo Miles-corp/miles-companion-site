@@ -11,7 +11,16 @@ const GATE_MS = 10000;
 type Gate = "reduced" | "blocked" | null;
 
 function shouldPlay(): boolean {
-  // Le film se lance à chaque chargement ; « Passer » reste disponible.
+  if (typeof window === "undefined") return false;
+  // Le film est une signature de marque, pas un péage : on ne bloque ni le
+  // mobile, ni le mouvement réduit, ni une seconde ouverture de session.
+  try {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    if (window.matchMedia("(max-width: 760px)").matches) return false;
+    if (window.sessionStorage.getItem(SEEN_KEY) === "1") return false;
+  } catch {
+    /* stockage refusé : le film reste possible sur desktop */
+  }
   return true;
 }
 

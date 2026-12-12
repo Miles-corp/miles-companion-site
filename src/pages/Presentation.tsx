@@ -3,10 +3,13 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Cable,
   CameraOff,
+  Check,
   CircleAlert,
   CloudOff,
   Database,
@@ -15,6 +18,7 @@ import {
   Gauge,
   KeyRound,
   LogIn,
+  Menu,
   MonitorUp,
   Network,
   Package,
@@ -26,23 +30,41 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Terminal,
   Usb,
   Users,
   WifiOff,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../auth";
+import "./presentation.css";
 
 const FILM = "/assets/c8cede45891b351eefe713455640c3a7.mp4";
 const POSTER = "/assets/img/poster.jpg";
 const FRONT = "/assets/img/rendu-1.jpg";
+const FRONT_WEBP = "/assets/img/rendu-1.webp";
 const PORTS_IMG = "/assets/img/rendu-3.jpg";
+const PORTS_WEBP = "/assets/img/rendu-3.webp";
 
 const FOCUS =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-100";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon-500";
 const CODE =
   "rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] dark:bg-white/10";
+
+const NAV = [
+  { href: "#mp-boitier", label: "Le boîtier" },
+  { href: "#mp-fonctions", label: "Fonctions" },
+  { href: "#mp-film", label: "Le film" },
+  { href: "#mp-demarrer", label: "Démarrer" },
+];
+
+const PROOF = [
+  "Aucun cloud",
+  "Aucun compte public",
+  "Aucune requête sortante",
+];
 
 const PORTS: { icon: LucideIcon; name: string; detail: ReactNode }[] = [
   { icon: Usb, name: "USB-C", detail: "Port USB-C, visible sur la face arrière." },
@@ -71,7 +93,7 @@ const STEPS: { icon: LucideIcon; index: string; title: string; body: string }[] 
     icon: Database,
     index: "02",
     title: "Se souvenir",
-    body: "Missions, routines et mémoire vivent dans une base locale. Le mode développeur ouvre les journaux et les détails techniques, jamais les secrets.",
+    body: "Missions, routines et mémoire vivent dans une base locale. Les journaux restent sur la box, jamais dans un cloud.",
   },
   {
     icon: ShieldCheck,
@@ -119,61 +141,98 @@ const SPECS: { icon: LucideIcon; term: string; desc: ReactNode }[] = [
   },
 ];
 
-function Section({
-  id,
+const LIMITS: { icon: LucideIcon; title: string; body: ReactNode }[] = [
+  {
+    icon: CloudOff,
+    title: "Aucun cloud",
+    body: "Le site, les missions et la mémoire vivent sur la box : aucun hébergeur tiers.",
+  },
+  {
+    icon: WifiOff,
+    title: "Aucune écoute réseau par défaut",
+    body: (
+      <>
+        L'écoute reste sur <code className={CODE}>127.0.0.1</code> ; l'ouverture au réseau local
+        est une décision explicite, jamais un défaut.
+      </>
+    ),
+  },
+  {
+    icon: CameraOff,
+    title: "Aucune caméra du site en http local",
+    body: "Le navigateur l'interdit ; le QR se scanne avec l'appareil photo du téléphone.",
+  },
+];
+
+const START = [
+  {
+    icon: Terminal,
+    title: "Générer le QR",
+    body: "Depuis la box, avec l'adresse du réseau local.",
+    code: "python -m app.interface.companion.pairing qr --out box-qr.png",
+  },
+  {
+    icon: ScanLine,
+    title: "Le coller au dos",
+    body: (
+      <>
+        Avec l'appareil photo du téléphone. En <code className={CODE}>http</code> local, le
+        navigateur interdit la caméra du site : celle du téléphone suffit.
+      </>
+    ),
+  },
+  {
+    icon: LogIn,
+    title: "Se connecter",
+    body: "Avec le compte créé sur la box. L'appairage associe l'appareil, il ne donne aucun accès à lui seul.",
+  },
+];
+
+function SectionHead({
+  index,
   eyebrow,
   title,
-  children,
+  lead,
 }: {
-  id: string;
+  index: string;
   eyebrow: string;
   title: string;
-  children: ReactNode;
+  lead?: string;
 }) {
-  const reduced = useReducedMotion();
-  const headingId = `${id}-titre`;
-
   return (
-    <motion.section
-      id={id}
-      aria-labelledby={headingId}
-      initial={reduced ? false : { opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-      className="scroll-mt-20 py-12 sm:py-16"
-    >
-      <div className="mb-6 sm:mb-7">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-100">
-          {eyebrow}
-        </p>
-        <h2
-          id={headingId}
-          className="mt-2 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl"
-        >
-          {title}
-        </h2>
+    <header className="mp-section-head">
+      <span className="mp-index" aria-hidden="true">
+        {index}
+      </span>
+      <div>
+        <p className="mp-eyebrow">{eyebrow}</p>
+        <h2>{title}</h2>
+        {lead ? <p className="mp-section-lead">{lead}</p> : null}
       </div>
-      {children}
-    </motion.section>
+    </header>
   );
 }
 
-/**
- * Présentation publique du produit, affichée tant qu'aucune session n'est
- * ouverte. Les visuels sont les rendus du boîtier livrés avec le site ; le film
- * est servi par la box. Aucune donnée inventée, aucune ressource distante.
- */
 export function PresentationPage() {
   const { me } = useAuth();
   const reduced = useReducedMotion();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [film, setFilm] = useState(false);
   const [filmError, setFilmError] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    document.title = "Miles Companion — le cockpit local de la Miles Box";
+    document.title = "Miles Box — l'assistant IA qui reste chez vous";
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!film) return;
@@ -185,463 +244,474 @@ export function PresentationPage() {
     }
   }, [film]);
 
-  return (
-    <main className="relative min-h-dvh overflow-x-clip">
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <span className="blob blob-indigo" />
-        <span className="blob blob-cyan" />
-        <span className="blob blob-coral" />
-      </div>
+  const closeMenu = () => setMenuOpen(false);
 
-      <div className="mx-auto w-full max-w-[1120px] px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-        <header className="flex items-center justify-between gap-3 border-b border-slate-900/5 pb-4 dark:border-white/5">
-          <Link
-            to="/"
-            aria-label="Miles Companion, accueil"
-            className={`flex min-h-11 items-center gap-2.5 rounded-xl ${FOCUS}`}
-          >
-            <img
-              src="/assets/miles.svg"
-              alt=""
-              width={38}
-              height={38}
-              className="h-9 w-9 rounded-xl"
-            />
-            <span className="leading-tight">
-              <strong className="block text-sm font-semibold tracking-tight">Miles Companion</strong>
-              <small className="text-[10.5px] uppercase tracking-[0.14em] text-ink-soft dark:text-slate-400">
-                cockpit local
-              </small>
+  return (
+    <main id="contenu" className="mp">
+      <a className="mp-skip" href="#mp-hero">
+        Aller au contenu
+      </a>
+
+      <header className="mp-nav">
+        <div className="mp-shell mp-nav-inner">
+          <Link to="/" className="mp-brand" onClick={closeMenu}>
+            <img src="/assets/miles.svg" alt="" width={38} height={38} />
+            <span>
+              <strong>Miles Companion</strong>
+              <small>Cockpit local</small>
             </span>
           </Link>
 
-          {me ? (
-            <Link
-              to="/"
-              className={`glass inline-flex min-h-11 items-center gap-2 rounded-pill px-4 text-sm font-medium transition hover:-translate-y-0.5 hover:bg-white/90 dark:hover:bg-white/10 ${FOCUS}`}
-            >
-              <ArrowLeft size={15} aria-hidden="true" />
-              Retour au cockpit
-            </Link>
-          ) : (
-            <Link
-              to="/connexion"
-              className={`glass inline-flex min-h-11 items-center gap-2 rounded-pill px-4 text-sm font-medium transition hover:-translate-y-0.5 hover:bg-white/90 dark:hover:bg-white/10 ${FOCUS}`}
-            >
-              <LogIn size={15} aria-hidden="true" />
-              Se connecter
-            </Link>
-          )}
-        </header>
+          <nav className="mp-nav-links" aria-label="Sommaire">
+            {NAV.map((item) => (
+              <a key={item.href} href={item.href}>
+                {item.label}
+              </a>
+            ))}
+          </nav>
 
-        <section
-          aria-labelledby="pres-titre"
-          className="grid items-center gap-10 border-b border-slate-900/5 pt-10 pb-14 dark:border-white/5 sm:pt-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pt-16 lg:pb-24"
-        >
-          <motion.div
-            initial={reduced ? false : { opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-100">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
-              Miles Box · site local
-            </p>
-            <h1
-              id="pres-titre"
-              className="mt-3 text-[2.1rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-balance sm:text-5xl lg:text-[3.4rem]"
+          <div className="mp-nav-actions">
+            <Link to={me ? "/" : "/connexion"} className="mp-nav-cta">
+              {me ? "Ouvrir le cockpit" : "Se connecter"}
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              className="mp-burger"
+              aria-expanded={menuOpen}
+              aria-controls="mp-mobile-nav"
+              aria-label={menuOpen ? "Fermer le sommaire" : "Ouvrir le sommaire"}
+              onClick={() => setMenuOpen((value) => !value)}
             >
-              Votre assistant tient dans une boîte, chez vous.
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft dark:text-slate-400 sm:text-[17px]">
-              Miles Companion est le cockpit de la Miles Box : il lit les capteurs réels de la
-              machine, garde la mémoire des missions et laisse l'assistant agir — sous
-              confirmation, sans passer par un serveur distant.
+              {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+
+        {menuOpen ? (
+          <nav id="mp-mobile-nav" className="mp-mobile-nav" aria-label="Sommaire mobile">
+            {NAV.map((item) => (
+              <a key={item.href} href={item.href} onClick={closeMenu}>
+                {item.label}
+                <ArrowRight size={15} aria-hidden="true" />
+              </a>
+            ))}
+            <Link to={me ? "/" : "/connexion"} onClick={closeMenu}>
+              {me ? "Ouvrir le cockpit" : "Se connecter"}
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          </nav>
+        ) : null}
+      </header>
+
+      <section id="mp-hero" className="mp-hero" aria-labelledby="mp-titre">
+        <div className="mp-shell mp-hero-grid">
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <p className="mp-eyebrow mp-eyebrow--signal">
+              <span className="mp-signal" aria-hidden="true" />
+              Miles Box · 001 — cockpit local
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                to={me ? "/" : "/connexion"}
-                className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-1 ${FOCUS}`}
-              >
+            <h1 id="mp-titre" className="mp-title">
+              L'intelligence
+              <br />
+              reste <em>chez vous.</em>
+            </h1>
+            <p className="mp-lead">
+              Miles Companion est le cockpit de la Miles Box : il lit les capteurs réels de la
+              machine, garde la mémoire des missions et laisse l'assistant agir — sous confirmation,
+              sans passer par un serveur distant.
+            </p>
+            <div className="mp-actions">
+              <Link to={me ? "/" : "/connexion"} className="mp-button mp-button--primary">
                 <DoorOpen size={17} aria-hidden="true" />
                 Ouvrir le cockpit
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
-              <a
-                href="#pres-boitier"
-                className={`glass inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-6 py-3 text-sm font-semibold transition hover:-translate-y-1 hover:bg-white/90 dark:hover:bg-white/10 ${FOCUS}`}
-              >
+              <a href="#mp-boitier" className="mp-button">
                 <Package size={16} aria-hidden="true" />
                 Voir la boîte
               </a>
             </div>
-            <p className="mt-6 flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-soft dark:text-slate-400">
-              <ShieldCheck
-                size={16}
-                className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                aria-hidden="true"
-              />
-              <span>Aucune ressource distante · aucun compte public · aucune requête sortante</span>
-            </p>
+            <ul className="mp-proof" aria-label="Garanties du produit">
+              {PROOF.map((item) => (
+                <li key={item}>
+                  <Check size={13} aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
           </motion.div>
 
           <motion.figure
-            initial={reduced ? false : { opacity: 0, scale: 0.98, y: 16 }}
+            initial={reduced ? false : { opacity: 0, scale: 0.97, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className="relative"
+            transition={{ duration: 0.8, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+            className="mp-stage"
           >
-            <div
-              className="absolute -inset-3 rounded-[2.5rem] bg-gradient-to-tr from-brand-600/25 via-lagoon-500/20 to-coral-500/20 blur-2xl"
-              aria-hidden="true"
-            />
-            <div className="surface relative overflow-hidden p-2">
-              <div className="overflow-hidden rounded-[1.15rem] bg-slate-100 dark:bg-white/5">
-                <img
-                  src={FRONT}
-                  srcSet="/assets/img/rendu-1.webp"
-                  fetchPriority="high"
-                  loading="eager"
-                  alt="Rendu du boîtier Miles Box : bloc noir, grille perforée, objectif central, bouton d'alimentation et liseré lumineux cyan."
-                  width={1400}
-                  height={1100}
-                  decoding="async"
-                  className="block h-auto w-full"
-                />
-              </div>
-              <figcaption className="px-3 pb-1 pt-3 text-xs leading-relaxed text-ink-soft dark:text-slate-400">
-                Rendu du boîtier. Le cockpit tourne sur cette machine, pas ailleurs.
-              </figcaption>
+            <span className="mp-stage-halo" aria-hidden="true" />
+            <div className="mp-photo-frame mp-photo-frame--hero">
+              <img
+                src={FRONT}
+                srcSet={FRONT_WEBP}
+                sizes="(max-width: 900px) 92vw, 560px"
+                fetchPriority="high"
+                loading="eager"
+                decoding="async"
+                width={1400}
+                height={1100}
+                alt="Rendu du boîtier Miles Box : bloc noir, grille perforée, objectif central, bouton d'alimentation et liseré lumineux cyan."
+              />
             </div>
+            <span className="mp-tag mp-tag--top">127.0.0.1</span>
+            <span className="mp-tag mp-tag--bottom">14 s · sans son</span>
+            <figcaption className="mp-caption">
+              Le cockpit tourne sur cette machine, pas ailleurs.
+            </figcaption>
           </motion.figure>
-        </section>
+        </div>
 
-        <Section id="pres-boitier" eyebrow="Le matériel" title="Ce que vous branchez">
-          <div className="grid items-start gap-5 lg:grid-cols-[1.02fr_0.98fr]">
-            <figure className="surface overflow-hidden p-2">
-              <div className="overflow-hidden rounded-[1.15rem] bg-slate-100 dark:bg-white/5">
-                <img
-                  src={PORTS_IMG}
-                  alt="Arrière du boîtier : ports USB-C, alimentation DC 12 V, Ethernet et HDMI mini, au-dessus d'une grille de ventilation."
-                  width={1200}
-                  height={1000}
-                  loading="lazy"
-                  decoding="async"
-                  className="block h-auto w-full"
-                />
-              </div>
-              <figcaption className="px-3 pb-1 pt-3 text-xs leading-relaxed text-ink-soft dark:text-slate-400">
-                Face arrière du boîtier.
-              </figcaption>
+        <div className="mp-shell mp-hero-foot">
+          <span className="mp-mono">MILES COMPANION / SITE LOCAL</span>
+          <a href="#mp-boitier" className="mp-scroll">
+            Découvrir
+            <ArrowDown size={15} aria-hidden="true" />
+          </a>
+        </div>
+      </section>
+
+      <section className="mp-statement" aria-label="Manifeste">
+        <div className="mp-shell">
+          <p className="mp-statement-text">
+            Le cloud n'est pas une fatalité. <span>La puissance reste sur votre bureau.</span>
+          </p>
+          <div className="mp-statement-meta">
+            <span className="mp-mono">AUCUN CLOUD</span>
+            <span className="mp-mono">AUCUN COMPTE PUBLIC</span>
+            <span className="mp-mono">AUCUNE REQUÊTE SORTANTE</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="mp-boitier" className="mp-section">
+        <div className="mp-shell">
+          <SectionHead
+            index="01"
+            eyebrow="Le matériel"
+            title="Ce que vous branchez."
+            lead="Un boîtier compact, un seul câble d'alimentation, et tout le reste sur votre réseau local."
+          />
+
+          <div className="mp-dossier">
+            <figure className="mp-photo-frame mp-photo-frame--ports">
+              <img
+                src={PORTS_IMG}
+                srcSet={PORTS_WEBP}
+                sizes="(max-width: 900px) 92vw, 560px"
+                width={1200}
+                height={1000}
+                loading="lazy"
+                decoding="async"
+                alt="Arrière du boîtier : ports USB-C, alimentation DC 12 V, Ethernet et HDMI mini, au-dessus d'une grille de ventilation."
+              />
+              <figcaption>Face arrière du boîtier.</figcaption>
             </figure>
 
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {PORTS.map((port) => (
-                <li
-                  key={port.name}
-                  className="glass rounded-card p-4 transition duration-300 hover:-translate-y-1 hover:shadow-soft"
-                >
-                  <port.icon
-                    size={18}
-                    className="text-brand-600 dark:text-brand-100"
-                    aria-hidden="true"
-                  />
-                  <strong className="mt-3 block text-sm font-semibold">{port.name}</strong>
-                  <span className="mt-1 block text-xs leading-relaxed text-ink-soft dark:text-slate-400">
-                    {port.detail}
+            <ul className="mp-port-list">
+              {PORTS.map((port, index) => (
+                <li className="mp-port-row" key={port.name}>
+                  <span className="mp-index" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
                   </span>
+                  <span className="mp-port-icon" aria-hidden="true">
+                    <port.icon size={18} />
+                  </span>
+                  <div>
+                    <h3>{port.name}</h3>
+                    <p>{port.detail}</p>
+                  </div>
                 </li>
               ))}
             </ul>
           </div>
-          <p className="mt-5 flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-soft dark:text-slate-400">
-            <QrCode
-              size={15}
-              className="mt-0.5 shrink-0 text-brand-600 dark:text-brand-100"
-              aria-hidden="true"
-            />
-            <span>
-              L'étiquette au dos porte le QR d'appairage : un scan associe le téléphone, le compte
-              reste celui créé sur la box.
-            </span>
+
+          <p className="mp-note">
+            <QrCode size={15} aria-hidden="true" />
+            L'étiquette au dos porte le QR d'appairage : un scan associe le téléphone, le compte
+            reste celui créé sur la box.
           </p>
-        </Section>
+        </div>
+      </section>
 
-        <Section id="pres-fonctions" eyebrow="Ce que la box fait" title="Trois gestes, une seule boîte">
-          <ol className="grid gap-4 md:grid-cols-3">
-            {STEPS.map((step) => (
-              <li
+      <section id="mp-fonctions" className="mp-section mp-section--bento">
+        <div className="mp-shell">
+          <SectionHead
+            index="02"
+            eyebrow="Ce que la box fait"
+            title="Trois gestes. Une seule boîte."
+            lead="Mesurer, se souvenir, agir — sans sortir de la machine."
+          />
+
+          <div className="mp-bento">
+            {STEPS.map((step, index) => (
+              <motion.article
                 key={step.title}
-                className="surface flex flex-col p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lift"
+                className={`mp-bento-card ${index === 0 ? "mp-bento-card--wide" : ""}`}
+                whileHover={reduced ? undefined : { y: -4 }}
+                transition={{ duration: 0.25 }}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-600 to-lagoon-600 text-white shadow-lift">
-                    <step.icon size={20} aria-hidden="true" />
+                <div className="mp-card-top">
+                  <span className="mp-card-icon" aria-hidden="true">
+                    <step.icon size={18} />
                   </span>
-                  <span
-                    className="text-xs font-semibold tabular-nums tracking-[0.14em] text-ink-soft dark:text-slate-400"
-                    aria-hidden="true"
-                  >
-                    {step.index}
-                  </span>
+                  <span className="mp-mono">{step.index}</span>
                 </div>
-                <h3 className="mt-5 text-lg font-bold tracking-tight">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-soft dark:text-slate-400">
-                  {step.body}
-                </p>
-              </li>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+                {index === 0 ? (
+                  <div className="mp-meter" aria-hidden="true">
+                    <span style={{ height: "42%" }} />
+                    <span style={{ height: "68%" }} />
+                    <span style={{ height: "54%" }} />
+                    <span style={{ height: "81%" }} />
+                    <span style={{ height: "63%" }} />
+                  </div>
+                ) : null}
+                {index === 1 ? (
+                  <div className="mp-stack" aria-hidden="true">
+                    <span>Mission</span>
+                    <span>Routine</span>
+                    <span>Mémoire</span>
+                  </div>
+                ) : null}
+                {index === 2 ? (
+                  <div className="mp-token" aria-hidden="true">
+                    <span className="mp-token-value">60 s</span>
+                    <span className="mp-mono">USAGE UNIQUE</span>
+                  </div>
+                ) : null}
+              </motion.article>
             ))}
-          </ol>
-        </Section>
 
-        <Section id="pres-fiche" eyebrow="La fiche" title="Ce qui reste chez vous">
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SPECS.map((spec) => (
-              <div
-                key={spec.term}
-                className="glass rounded-card p-5 transition duration-300 hover:-translate-y-1 hover:shadow-soft"
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/80 text-brand-700 shadow-soft dark:bg-white/10 dark:text-brand-100">
-                  <spec.icon size={17} aria-hidden="true" />
-                </span>
-                <dt className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft dark:text-slate-300">
+            <article className="mp-bento-card mp-bento-card--small">
+              <span className="mp-card-icon" aria-hidden="true">
+                <Users size={18} />
+              </span>
+              <h3>Deux administrateurs.</h3>
+              <p>Les autres comptes restent utilisateurs. Les rôles sont créés sur la box.</p>
+            </article>
+            <article className="mp-bento-card mp-bento-card--small">
+              <span className="mp-card-icon" aria-hidden="true">
+                <Sparkles size={18} />
+              </span>
+              <h3>Prêt hors ligne.</h3>
+              <p>Polices, icônes et scripts servis localement. Aucune ressource distante au chargement.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="mp-fiche" className="mp-section">
+        <div className="mp-shell">
+          <SectionHead
+            index="03"
+            eyebrow="La fiche"
+            title="Ce qui reste chez vous."
+            lead="Les choix techniques qui rendent la promesse vérifiable."
+          />
+
+          <dl className="mp-spec-table">
+            {SPECS.map((spec, index) => (
+              <div className="mp-spec-row" key={spec.term}>
+                <dt>
+                  <span className="mp-index" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="mp-spec-icon" aria-hidden="true">
+                    <spec.icon size={16} />
+                  </span>
                   {spec.term}
                 </dt>
-                <dd className="mt-1.5 text-sm leading-relaxed text-ink-soft dark:text-slate-400">
-                  {spec.desc}
-                </dd>
+                <dd>{spec.desc}</dd>
               </div>
             ))}
           </dl>
-        </Section>
+        </div>
+      </section>
 
-        <Section id="pres-film" eyebrow="Le film" title="Quatorze secondes, sans son">
-          <div className="surface overflow-hidden p-2 sm:p-3">
-            <div className="relative overflow-hidden rounded-[1.15rem] bg-slate-950">
-              {film ? (
-                <video
-                  ref={video}
-                  src={FILM}
-                  poster={POSTER}
-                  controls
-                  playsInline
-                  muted
-                  preload="metadata"
-                  onError={() => setFilmError(true)}
-                  aria-label="Film de lancement, quatorze secondes, sans son"
-                  className="block aspect-video w-full"
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setFilm(true)}
-                  aria-label="Lire le film de lancement, quatorze secondes, sans son"
-                  className="group relative block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
-                >
-                  <img
-                    src={POSTER}
-                    alt=""
-                    width={1920}
-                    height={1080}
-                    loading="lazy"
-                    className="aspect-video w-full object-cover transition duration-300 group-hover:brightness-110"
-                  />
-                  <span
-                    className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/5 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
-                    <span className="grid h-16 w-16 place-items-center rounded-full bg-white/95 text-brand-700 shadow-lift transition duration-300 group-hover:scale-105">
-                      <Play size={26} fill="currentColor" />
-                    </span>
-                  </span>
-                </button>
-              )}
-            </div>
+      <section id="mp-film" className="mp-film-section">
+        <div className="mp-shell">
+          <div className="mp-film-head">
+            <span className="mp-mono">04 / LE FILM</span>
+            <h2>Quatorze secondes, sans son.</h2>
+            <p>L'ouverture du site le joue une fois par session, toujours interruptible. Ici, il ne démarre qu'au clic.</p>
+          </div>
 
-            {filmError ? (
-              <p
-                role="status"
-                className="mt-3 flex flex-wrap items-center gap-1.5 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+          <div className="mp-film-frame">
+            {film ? (
+              <video
+                ref={video}
+                src={FILM}
+                poster={POSTER}
+                controls
+                playsInline
+                muted
+                preload="metadata"
+                onError={() => setFilmError(true)}
+                aria-label="Film de lancement, quatorze secondes, sans son"
+              />
+            ) : (
+              <button
+                type="button"
+                className="mp-film-poster"
+                onClick={() => setFilm(true)}
+                aria-label="Lire le film de lancement, quatorze secondes, sans son"
               >
-                <CircleAlert size={15} aria-hidden="true" />
-                Le film n'a pas pu être lu sur cet appareil. Le télécharger ?{" "}
-                <a
-                  href={FILM}
-                  download
-                  className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"
-                >
-                  <Download size={14} aria-hidden="true" />
-                  fichier MP4
-                </a>
-              </p>
-            ) : null}
+                <img
+                  src={POSTER}
+                  alt=""
+                  width={1920}
+                  height={1080}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="mp-film-shade" aria-hidden="true" />
+                <span className="mp-film-play" aria-hidden="true">
+                  <Play size={26} fill="currentColor" />
+                </span>
+                <span className="mp-film-label mp-mono">LIRE LE FILM</span>
+              </button>
+            )}
+          </div>
 
-            <p className="px-3 py-4 text-[12.5px] leading-relaxed text-ink-soft dark:text-slate-400">
-              Quatorze secondes, sans son. L'ouverture du site le joue une fois par session,
-              toujours interruptible ; ici, il ne démarre qu'au clic. Sous « mouvement réduit »,
-              l'affiche seule reste.
+          {filmError ? (
+            <p role="status" className="mp-film-error">
+              <CircleAlert size={15} aria-hidden="true" />
+              Le film n'a pas pu être lu sur cet appareil.{" "}
+              <a href={FILM} download>
+                <Download size={14} aria-hidden="true" />
+                Télécharger le fichier MP4
+              </a>
+            </p>
+          ) : (
+            <div className="mp-film-foot">
+              <span className="mp-mono">1920 × 1080 · MP4 · SANS SON</span>
+              <span className="mp-mono">SERVI PAR LA BOX</span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section id="mp-limites" className="mp-limits" aria-labelledby="mp-limites-titre">
+        <div className="mp-shell mp-limits-grid">
+          <div>
+            <p className="mp-eyebrow mp-eyebrow--amber">
+              <ShieldAlert size={14} aria-hidden="true" />
+              Limites assumées
+            </p>
+            <h2 id="mp-limites-titre">Ce qu'elle ne fait pas.</h2>
+            <p className="mp-limits-lead">
+              Un produit honnête dit aussi ce qu'il refuse. Ces limites sont des choix, pas des
+              oublis.
             </p>
           </div>
-        </Section>
+          <ul className="mp-limits-list">
+            {LIMITS.map((limit) => (
+              <li key={limit.title}>
+                <span className="mp-limit-icon" aria-hidden="true">
+                  <limit.icon size={17} />
+                </span>
+                <div>
+                  <h3>{limit.title}</h3>
+                  <p>{limit.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-        <motion.section
-          id="pres-limites"
-          aria-labelledby="pres-limites-titre"
-          initial={reduced ? false : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="scroll-mt-20 py-12 sm:py-16"
-        >
-          <div className="surface overflow-hidden">
-            <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-              <div>
-                <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">
-                  <ShieldAlert size={14} aria-hidden="true" />
-                  Limites assumées
-                </p>
-                <h2
-                  id="pres-limites-titre"
-                  className="mt-2 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl"
-                >
-                  Ce qu'elle ne fait pas
-                </h2>
-              </div>
+      <section id="mp-demarrer" className="mp-section">
+        <div className="mp-shell">
+          <SectionHead
+            index="05"
+            eyebrow="Démarrer"
+            title="Trois étapes. Aucun compte public."
+            lead="Le téléphone devient la télécommande ; le compte reste sur la box."
+          />
 
-              <ul className="space-y-3">
-                <li className="flex gap-3 rounded-2xl border border-slate-900/5 bg-white/60 p-4 dark:border-white/5 dark:bg-white/[0.03]">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                    <CloudOff size={17} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <strong className="block text-sm font-semibold">Aucun cloud</strong>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft dark:text-slate-400">
-                      Le site, les missions et la mémoire vivent sur la box : aucun hébergeur tiers.
-                    </span>
-                  </div>
-                </li>
-                <li className="flex gap-3 rounded-2xl border border-slate-900/5 bg-white/60 p-4 dark:border-white/5 dark:bg-white/[0.03]">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                    <WifiOff size={17} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <strong className="block text-sm font-semibold">
-                      Aucune écoute réseau par défaut
-                    </strong>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft dark:text-slate-400">
-                      L'écoute reste sur <code className={CODE}>127.0.0.1</code> ; l'ouverture au
-                      réseau local est une décision explicite, jamais un défaut.
-                    </span>
-                  </div>
-                </li>
-                <li className="flex gap-3 rounded-2xl border border-slate-900/5 bg-white/60 p-4 dark:border-white/5 dark:bg-white/[0.03]">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                    <CameraOff size={17} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <strong className="block text-sm font-semibold">
-                      Aucune caméra du site en http local
-                    </strong>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft dark:text-slate-400">
-                      Le navigateur l'interdit ; le QR se scanne avec l'appareil photo du
-                      téléphone.
-                    </span>
-                  </div>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </motion.section>
-
-        <Section id="pres-demarrer" eyebrow="Démarrer" title="Associer un téléphone">
-          <ol className="grid gap-4 lg:grid-cols-3">
-            <li className="surface flex flex-col p-6">
-              <div className="flex items-center justify-between gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-600/20 dark:text-brand-100">
-                  <Terminal size={18} aria-hidden="true" />
+          <ol className="mp-steps">
+            {START.map((step, index) => (
+              <li key={step.title}>
+                <span className="mp-step-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
                 </span>
-                <span
-                  className="text-xs font-semibold tabular-nums tracking-[0.14em] text-ink-soft dark:text-slate-400"
-                  aria-hidden="true"
-                >
-                  01
+                <span className="mp-step-icon" aria-hidden="true">
+                  <step.icon size={18} />
                 </span>
-              </div>
-              <h3 className="mt-4 text-base font-bold tracking-tight">Générer le QR</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft dark:text-slate-400">
-                Depuis la box, avec l'adresse du réseau local.
-              </p>
-              <code className="mt-4 block min-w-0 overflow-x-auto rounded-xl bg-slate-950 px-3 py-2.5 font-mono text-[11px] leading-relaxed text-slate-100">
-                python -m app.interface.companion.pairing qr --out box-qr.png
-              </code>
-            </li>
-
-            <li className="surface flex flex-col p-6">
-              <div className="flex items-center justify-between gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-600/20 dark:text-brand-100">
-                  <ScanLine size={18} aria-hidden="true" />
-                </span>
-                <span
-                  className="text-xs font-semibold tabular-nums tracking-[0.14em] text-ink-soft dark:text-slate-400"
-                  aria-hidden="true"
-                >
-                  02
-                </span>
-              </div>
-              <h3 className="mt-4 text-base font-bold tracking-tight">Le coller au dos</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft dark:text-slate-400">
-                Avec l'appareil photo du téléphone. En <code className={CODE}>http</code> local, le
-                navigateur interdit la caméra du site : celle du téléphone suffit.
-              </p>
-            </li>
-
-            <li className="surface flex flex-col p-6">
-              <div className="flex items-center justify-between gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-600/20 dark:text-brand-100">
-                  <LogIn size={18} aria-hidden="true" />
-                </span>
-                <span
-                  className="text-xs font-semibold tabular-nums tracking-[0.14em] text-ink-soft dark:text-slate-400"
-                  aria-hidden="true"
-                >
-                  03
-                </span>
-              </div>
-              <h3 className="mt-4 text-base font-bold tracking-tight">Se connecter</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft dark:text-slate-400">
-                Avec le compte créé sur la box. L'appairage associe l'appareil, il ne donne aucun
-                accès à lui seul.
-              </p>
-              <Link
-                to="/connexion"
-                className={`mt-5 inline-flex min-h-11 w-fit items-center gap-2 rounded-pill border border-slate-900/10 bg-white/70 px-4 text-sm font-medium transition hover:-translate-y-1 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 ${FOCUS}`}
-              >
-                <LogIn size={15} aria-hidden="true" />
-                Se connecter
-              </Link>
-            </li>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+                {"code" in step && step.code ? (
+                  <code className="mp-code">{step.code}</code>
+                ) : null}
+                {index === 2 ? (
+                  <Link to="/connexion" className={`mp-text-link ${FOCUS}`}>
+                    Se connecter
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                ) : null}
+              </li>
+            ))}
           </ol>
-        </Section>
 
-        <footer className="mt-4 flex flex-col gap-3 border-t border-slate-900/5 py-8 text-xs text-ink-soft dark:border-white/5 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>Miles Companion · Miles Box · site local, aucune ressource distante</p>
-          <div className="flex flex-wrap items-center gap-1">
-            <Link
-              to="/connexion"
-              className={`inline-flex min-h-11 items-center rounded-pill px-3 transition hover:bg-white/70 hover:text-ink dark:hover:bg-white/5 dark:hover:text-white ${FOCUS}`}
-            >
-              Connexion
+          <div className="mp-final">
+            <div>
+              <span className="mp-mono">PRÊT À OUVRIR ?</span>
+              <h2>Le cockpit est sur votre box.</h2>
+              <p>
+                Aucun serveur à louer, aucun compte à créer ici. Ouvrez la session locale et
+                laissez la machine parler.
+              </p>
+            </div>
+            <Link to={me ? "/" : "/connexion"} className="mp-button mp-button--primary">
+              <DoorOpen size={17} aria-hidden="true" />
+              {me ? "Ouvrir le cockpit" : "Ouvrir la session"}
+              <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
-            <a
-              href="#pres-fiche"
-              className={`inline-flex min-h-11 items-center rounded-pill px-3 transition hover:bg-white/70 hover:text-ink dark:hover:bg-white/5 dark:hover:text-white ${FOCUS}`}
-            >
-              Fiche technique
-            </a>
           </div>
-        </footer>
-      </div>
+        </div>
+      </section>
+
+      <footer className="mp-footer">
+        <div className="mp-shell">
+          <div className="mp-footer-top">
+            <Link to="/" className="mp-brand">
+              <img src="/assets/miles.svg" alt="" width={34} height={34} />
+              <span>
+                <strong>Miles Companion</strong>
+                <small>Cockpit local</small>
+              </span>
+            </Link>
+            <span className="mp-wordmark" aria-hidden="true">
+              MILES
+            </span>
+          </div>
+          <div className="mp-footer-bottom">
+            <p>Miles Companion — Miles Box — site local, aucune ressource distante.</p>
+            <nav aria-label="Pied de page">
+              <Link to="/connexion">Connexion</Link>
+              <a href="#mp-fiche">Fiche technique</a>
+              <a href="#mp-hero">
+                <ArrowLeft size={13} aria-hidden="true" className="rotate-90" />
+                Haut de page
+              </a>
+            </nav>
+          </div>
+        </div>
+      </footer>
     </main>
   );
 }

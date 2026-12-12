@@ -4,7 +4,29 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/assets/miles.svg" />
     <link rel="preload" as="image" href="/assets/img/poster.jpg" fetchpriority="high" />
-    <link rel="preload" as="image" href="/assets/img/rendu-1.webp" type="image/webp" fetchpriority="high" />
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/img/rendu-1.webp"
+      imagesrcset="/assets/img/rendu-1.webp"
+      imagesizes="(max-width: 900px) 92vw, 560px"
+      type="image/webp"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/jost-700-800-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/92zPtBhPNqw79Ij1E865zBUv7myjJQVG.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,18 +34,25 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f7fa" />
-    <title>Miles Companion - cockpit local</title>
+    <meta name="theme-color" content="#05070a" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Miles Box — l'assistant IA qui reste chez vous</title>
     <meta
       name="description"
-      content="Miles Companion : le cockpit local du Miles Box. Capteurs réels, missions, mémoire et fournisseurs IA, sans ressource distante."
+      content="Miles Companion : le cockpit local de la Miles Box. Capteurs réels, missions confirmées, mémoire locale. Aucun cloud, aucun compte public, aucune requête sortante."
     />
-    <meta property="og:title" content="Miles Companion - le cockpit local de la Miles Box" />
+    <meta property="og:title" content="Miles Box — l'assistant IA qui reste chez vous" />
     <meta
       property="og:description"
-      content="Capteurs réels, missions confirmées, mémoire locale : le cockpit d'une box qui reste chez vous, sans ressource distante."
+      content="Le cockpit d'une box qui reste chez vous : capteurs réels, missions confirmées, mémoire locale. Aucun cloud, aucun compte public."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://miles-companion.netlify.app/assets/img/rendu-1.webp" />
+    <meta
+      property="og:image:alt"
+      content="Rendu du boîtier Miles Box : bloc noir, grille perforée, liseré cyan."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/assets/splash.css" />
     <link rel="stylesheet" href="/assets/fonts.css" />
     <link rel="stylesheet" href="/assets/remixicon/remixicon.min.css" />
