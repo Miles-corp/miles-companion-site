@@ -1,11 +1,13 @@
-import { lazy, Suspense } from "react";
-import { MotionConfig } from "framer-motion";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { ToastProvider } from "./toast";
-import { Layout } from "./components/Layout";
 import { BootFilm } from "./components/BootFilm";
 import { PublicCopyBanner } from "./components/PublicCopyBanner";
+
+const Layout = lazy(() =>
+  import("./components/Layout").then((m) => ({ default: m.Layout })),
+);
 
 const PUBLIC_COPY = import.meta.env.VITE_PUBLIC_COPY === "1";
 const LoginPage = lazy(() =>
@@ -39,10 +41,39 @@ function Splash() {
   );
 }
 
+/**
+ * Remixicon ne sert qu'au cockpit authentifié et aux écrans de compte : la
+ * page publique n'en charge ni le CSS ni la police. Le lien est ajouté à la
+ * première route qui en a besoin.
+ */
+function RemixiconStyles() {
+  const { pathname } = useLocation();
+  const needed = pathname !== "/" && pathname !== "/presentation";
+  useEffect(() => {
+    if (!needed) return undefined;
+    const id = "remixicon-css";
+    if (document.getElementById(id)) return undefined;
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href = "/assets/remixicon/remixicon.min.css";
+    document.head.appendChild(link);
+    return () => {
+      link.remove();
+    };
+  }, [needed]);
+  return null;
+}
+
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <Splash />;
+  if (loading) {
+    // La page publique ne dépend pas de la session : on l'affiche tout de
+    // suite, la réponse d'authentification ne fera que mettre à jour le CTA.
+    if (location.pathname === "/") return <PresentationPage />;
+    return <Splash />;
+  }
   if (!me) {
     // La racine présente le produit ; les autres pages renvoient à la connexion.
     if (location.pathname === "/") return <PresentationPage />;
@@ -105,13 +136,12 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <MotionConfig reducedMotion="user">
-            <BootFilm />
-            {PUBLIC_COPY ? <PublicCopyBanner /> : null}
-            <Suspense fallback={<Splash />}>
+          <BootFilm />
+          <RemixiconStyles />
+          {PUBLIC_COPY ? <PublicCopyBanner /> : null}
+          <Suspense fallback={<Splash />}>
             <GuardedRoutes />
           </Suspense>
-          </MotionConfig>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

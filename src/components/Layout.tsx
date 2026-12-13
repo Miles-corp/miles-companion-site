@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import "./../appStyles";
 import {
   Brain,
   ChevronRight,
@@ -206,6 +207,7 @@ export function Layout() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="relative min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       {/* Fond vivant */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
@@ -552,5 +554,6 @@ export function Layout() {
       </AnimatePresence>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
+    </MotionConfig>
   );
 }

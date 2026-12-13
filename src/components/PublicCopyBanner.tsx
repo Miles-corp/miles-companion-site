@@ -3,6 +3,9 @@ import { useEffect } from "react";
 /**
  * Encart de la copie publique, rendu seulement quand VITE_PUBLIC_COPY=1.
  * La box garde son interface normale : le drapeau est posé par Netlify.
+ *
+ * `aside` est un repère complémentaire : il donne un landmark aux lecteurs
+ * d'écran, ce qui évite le faux positif axe « region » sur le bandeau fixe.
  */
 export function PublicCopyBanner() {
   useEffect(() => {
@@ -15,7 +18,6 @@ export function PublicCopyBanner() {
 
   return (
     <aside
-      role="note"
       aria-label="Copie publique"
       style={{
         position: "fixed",
@@ -39,7 +41,7 @@ export function PublicCopyBanner() {
       />
       <span>
         <strong style={{ color: "#f0b37e", fontWeight: 700 }}>Copie publique de présentation</strong>{" "}
-        — aucune Miles Box n'est reliée. Le cockpit s'ouvre sur votre box, sur votre réseau local.{" "}
+        - aucune Miles Box n'est reliée. Le cockpit s'ouvre sur votre box, sur votre réseau local.{" "}
         <strong style={{ color: "#f0b37e", fontWeight: 700 }}>N'entrez aucun mot de passe ici.</strong>
       </span>
     </aside>

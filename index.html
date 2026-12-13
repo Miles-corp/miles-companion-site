@@ -3,7 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/assets/miles.svg" />
-    <link rel="preload" as="image" href="/assets/img/poster.jpg" fetchpriority="high" />
     <link
       rel="preload"
       as="image"
@@ -20,13 +19,6 @@
       type="font/woff2"
       crossorigin
     />
-    <link
-      rel="preload"
-      href="/assets/fonts/92zPtBhPNqw79Ij1E865zBUv7myjJQVG.ttf"
-      as="font"
-      type="font/ttf"
-      crossorigin
-    />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -36,6 +28,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#05070a" />
     <meta name="color-scheme" content="dark light" />
+    <style>
+      html,body{margin:0}
+body:has(.mp){background:#05070a;color:#f4f7fb}
+      #root{min-height:100dvh}
+    </style>
     <title>Miles Box — l'assistant IA qui reste chez vous</title>
     <meta
       name="description"
@@ -55,7 +52,6 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/assets/splash.css" />
     <link rel="stylesheet" href="/assets/fonts.css" />
-    <link rel="stylesheet" href="/assets/remixicon/remixicon.min.css" />
   </head>
   <body>
     <div id="boot-splash">

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { CheckCircle2, Link2, Loader2, QrCode, Sparkles } from "lucide-react";
 import { api, errorMessage } from "../api";
+import "../appStyles";
 
 type Status = { state: "idle" | "busy" | "done" | "error"; message?: string; box?: string };
 

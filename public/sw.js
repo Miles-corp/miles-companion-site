@@ -2,7 +2,7 @@
    Il ne touche jamais aux routes /api/, /setup, /healthz ni /cockpit :
    une réponse d'authentification ou de mesure ne doit jamais sortir du cache. */
 
-const VERSION = "miles-companion-v1";
+const VERSION = "miles-companion-v2";
 const SHELL = [
   "/",
   "/manifest.webmanifest",

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowDown,
   ArrowLeft,
@@ -48,10 +47,7 @@ const FRONT_WEBP = "/assets/img/rendu-1.webp";
 const PORTS_IMG = "/assets/img/rendu-3.jpg";
 const PORTS_WEBP = "/assets/img/rendu-3.webp";
 
-const FOCUS =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon-500";
-const CODE =
-  "rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] dark:bg-white/10";
+const CODE = "mp-code";
 
 const NAV = [
   { href: "#mp-boitier", label: "Le boîtier" },
@@ -215,7 +211,6 @@ function SectionHead({
 
 export function PresentationPage() {
   const { me } = useAuth();
-  const reduced = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [film, setFilm] = useState(false);
   const [filmError, setFilmError] = useState(false);
@@ -306,11 +301,7 @@ export function PresentationPage() {
 
       <section id="mp-hero" className="mp-hero" aria-labelledby="mp-titre">
         <div className="mp-shell mp-hero-grid">
-          <motion.div
-            initial={reduced ? false : { opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          >
+          <div>
             <p className="mp-eyebrow mp-eyebrow--signal">
               <span className="mp-signal" aria-hidden="true" />
               Miles Box · 001 — cockpit local
@@ -344,14 +335,9 @@ export function PresentationPage() {
                 </li>
               ))}
             </ul>
-          </motion.div>
+          </div>
 
-          <motion.figure
-            initial={reduced ? false : { opacity: 0, scale: 0.97, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-            className="mp-stage"
-          >
+          <figure className="mp-stage">
             <span className="mp-stage-halo" aria-hidden="true" />
             <div className="mp-photo-frame mp-photo-frame--hero">
               <img
@@ -371,7 +357,7 @@ export function PresentationPage() {
             <figcaption className="mp-caption">
               Le cockpit tourne sur cette machine, pas ailleurs.
             </figcaption>
-          </motion.figure>
+          </figure>
         </div>
 
         <div className="mp-shell mp-hero-foot">
@@ -457,11 +443,9 @@ export function PresentationPage() {
 
           <div className="mp-bento">
             {STEPS.map((step, index) => (
-              <motion.article
+              <article
                 key={step.title}
                 className={`mp-bento-card ${index === 0 ? "mp-bento-card--wide" : ""}`}
-                whileHover={reduced ? undefined : { y: -4 }}
-                transition={{ duration: 0.25 }}
               >
                 <div className="mp-card-top">
                   <span className="mp-card-icon" aria-hidden="true">
@@ -493,7 +477,7 @@ export function PresentationPage() {
                     <span className="mp-mono">USAGE UNIQUE</span>
                   </div>
                 ) : null}
-              </motion.article>
+              </article>
             ))}
 
             <article className="mp-bento-card mp-bento-card--small">
@@ -658,7 +642,7 @@ export function PresentationPage() {
                   <code className="mp-code">{step.code}</code>
                 ) : null}
                 {index === 2 ? (
-                  <Link to="/connexion" className={`mp-text-link ${FOCUS}`}>
+                  <Link to="/connexion" className="mp-text-link">
                     Se connecter
                     <ArrowRight size={14} aria-hidden="true" />
                   </Link>
@@ -705,7 +689,7 @@ export function PresentationPage() {
               <Link to="/connexion">Connexion</Link>
               <a href="#mp-fiche">Fiche technique</a>
               <a href="#mp-hero">
-                <ArrowLeft size={13} aria-hidden="true" className="rotate-90" />
+                <ArrowLeft size={13} aria-hidden="true" className="mp-rotate-90" />
                 Haut de page
               </a>
             </nav>

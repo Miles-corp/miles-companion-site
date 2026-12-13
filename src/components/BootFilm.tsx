@@ -257,7 +257,9 @@ export function BootFilm() {
               className="btn btn-primary btn-lg"
               onClick={start}
             >
-              <i className="ri-play-fill" aria-hidden="true" />
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7z" />
+              </svg>
               Lancer le film
             </button>
             <p className="boot-hint">

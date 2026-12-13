@@ -86,6 +86,18 @@
   text-transform: uppercase;
 }
 
+.mp-code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.1);
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-size: 0.85em;
+}
+
+.mp-rotate-90 {
+  transform: rotate(90deg);
+}
+
 .mp-eyebrow {
   display: flex;
   align-items: center;
@@ -682,11 +694,13 @@
     var(--mp-panel);
   transition:
     border-color 0.25s var(--mp-ease),
-    background 0.25s var(--mp-ease);
+    background 0.25s var(--mp-ease),
+    transform 0.25s var(--mp-ease);
 }
 
 .mp-bento-card:hover {
   border-color: rgb(103 232 249 / 0.32);
+  transform: translateY(-4px);
 }
 
 .mp-bento-card:nth-child(1) {

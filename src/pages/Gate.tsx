@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { KeyRound, Loader2, Sparkles } from "lucide-react";
 import { errorMessage } from "../api";
 import { useAuth } from "../auth";
+import "../appStyles";
 
 export function GatePage() {
   const reduceMotion = useReducedMotion();

@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Loader2, LogIn, Sparkles } from "lucide-react";
 import { useAuth } from "../auth";
 import { errorMessage } from "../api";
+import "../appStyles";
 
 export function LoginPage() {
   const reduceMotion = useReducedMotion();
@@ -67,7 +68,7 @@ export function LoginPage() {
           </span>
           <span className="leading-tight">
             <strong className="block text-[15px] font-bold tracking-tight">Miles Companion</strong>
-            <small className="text-[11px] uppercase tracking-[0.14em] text-ink-faint">
+            <small className="text-[11px] uppercase tracking-[0.14em] text-ink-soft">
               cockpit local
             </small>
           </span>

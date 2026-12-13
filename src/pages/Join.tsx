@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import "../appStyles";
 
 /**
  * Page de connexion de la copie publique.
