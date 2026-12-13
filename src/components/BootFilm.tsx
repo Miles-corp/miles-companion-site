@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const FILM = "/assets/c8cede45891b351eefe713455640c3a7.mp4";
 const POSTER = "/assets/img/poster.jpg";
-const STILL = "/assets/img/rendu-1.jpg";
+const STILL = "/assets/img/miles-box-hero.jpg";
 const SEEN_KEY = "miles.companion.boot";
 const FADE_MS = 650;
 const SAFETY_MS = 21000;
@@ -241,9 +241,9 @@ export function BootFilm() {
           <div className="boot-gate-media">
             <img
               src={STILL}
-              alt="Rendu du boîtier Miles Box : bloc noir, grille perforée, objectif central et liseré lumineux cyan."
-              width={1400}
-              height={1100}
+              alt="Rendu du boîtier Miles Box : coque noire mate, grille perforée et liseré lumineux cyan."
+              width={2000}
+              height={1600}
               decoding="async"
             />
           </div>

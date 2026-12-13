@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Cable,
   CameraOff,
   Check,
   CircleAlert,
@@ -14,16 +13,17 @@ import {
   Database,
   DoorOpen,
   Download,
+  Fan,
   Gauge,
   KeyRound,
+  Lightbulb,
   LogIn,
   Menu,
-  MonitorUp,
   Network,
   Package,
   PackageCheck,
   Play,
-  PlugZap,
+  Power,
   QrCode,
   ScanLine,
   Server,
@@ -31,7 +31,6 @@ import {
   ShieldCheck,
   Sparkles,
   Terminal,
-  Usb,
   Users,
   WifiOff,
   X,
@@ -42,10 +41,12 @@ import "./presentation.css";
 
 const FILM = "/assets/c8cede45891b351eefe713455640c3a7.mp4";
 const POSTER = "/assets/img/poster.jpg";
-const FRONT = "/assets/img/rendu-1.jpg";
-const FRONT_WEBP = "/assets/img/rendu-1.webp";
-const PORTS_IMG = "/assets/img/rendu-3.jpg";
-const PORTS_WEBP = "/assets/img/rendu-3.webp";
+const HERO_IMG = "/assets/img/miles-box-hero.jpg";
+const HERO_SRCSET =
+  "/assets/img/miles-box-hero-560.webp 560w, /assets/img/miles-box-hero-1120.webp 1120w, /assets/img/miles-box-hero.webp 2000w";
+const DETAIL_IMG = "/assets/img/miles-box-detail.jpg";
+const DETAIL_SRCSET =
+  "/assets/img/miles-box-detail-560.webp 560w, /assets/img/miles-box-detail-1120.webp 1120w, /assets/img/miles-box-detail.webp 2000w";
 
 const CODE = "mp-code";
 
@@ -62,20 +63,27 @@ const PROOF = [
   "Aucune requête sortante",
 ];
 
-const PORTS: { icon: LucideIcon; name: string; detail: ReactNode }[] = [
-  { icon: Usb, name: "USB-C", detail: "Port USB-C, visible sur la face arrière." },
-  { icon: PlugZap, name: "Alimentation 12 V", detail: "Bloc d'alimentation externe, un seul câble." },
+const DETAILS: { icon: LucideIcon; name: string; detail: ReactNode }[] = [
   {
-    icon: Cable,
-    name: "Ethernet",
-    detail: (
-      <>
-        Raccordement au réseau local ; l'écoute reste sur{" "}
-        <code className={CODE}>127.0.0.1</code> par défaut.
-      </>
-    ),
+    icon: Sparkles,
+    name: "Logo M",
+    detail: "Le monogramme MILES en relief sur le capot.",
   },
-  { icon: MonitorUp, name: "HDMI mini", detail: "Sortie écran." },
+  {
+    icon: Power,
+    name: "Bouton d'alimentation",
+    detail: "Affleurant, avec un anneau lumineux cyan.",
+  },
+  {
+    icon: Lightbulb,
+    name: "LED d'état",
+    detail: "Un point lumineux discret à côté du bouton.",
+  },
+  {
+    icon: Fan,
+    name: "Ventilation",
+    detail: "Des grilles perforées sur le dessus et la face avant.",
+  },
 ];
 
 const STEPS: { icon: LucideIcon; index: string; title: string; body: string }[] = [
@@ -341,15 +349,15 @@ export function PresentationPage() {
             <span className="mp-stage-halo" aria-hidden="true" />
             <div className="mp-photo-frame mp-photo-frame--hero">
               <img
-                src={FRONT}
-                srcSet={FRONT_WEBP}
+                src={HERO_IMG}
+                srcSet={HERO_SRCSET}
                 sizes="(max-width: 900px) 92vw, 560px"
                 fetchPriority="high"
                 loading="eager"
                 decoding="async"
-                width={1400}
-                height={1100}
-                alt="Rendu du boîtier Miles Box : bloc noir, grille perforée, objectif central, bouton d'alimentation et liseré lumineux cyan."
+                width={2000}
+                height={1600}
+                alt="Rendu du boîtier Miles Box : coque noire mate, logo MILES en relief, grille perforée, bouton d'alimentation et liseré lumineux cyan."
               />
             </div>
             <span className="mp-tag mp-tag--top">127.0.0.1</span>
@@ -387,37 +395,37 @@ export function PresentationPage() {
           <SectionHead
             index="01"
             eyebrow="Le matériel"
-            title="Ce que vous branchez."
-            lead="Un boîtier compact, un seul câble d'alimentation, et tout le reste sur votre réseau local."
+            title="Ce qui se voit."
+            lead="Une coque noire mate, un monogramme en relief, une grille de ventilation et un filet de lumière. Le reste vit à l'intérieur."
           />
 
           <div className="mp-dossier">
-            <figure className="mp-photo-frame mp-photo-frame--ports">
+            <figure className="mp-photo-frame mp-photo-frame--detail">
               <img
-                src={PORTS_IMG}
-                srcSet={PORTS_WEBP}
+                src={DETAIL_IMG}
+                srcSet={DETAIL_SRCSET}
                 sizes="(max-width: 900px) 92vw, 560px"
-                width={1200}
-                height={1000}
+                width={2000}
+                height={1600}
                 loading="lazy"
                 decoding="async"
-                alt="Arrière du boîtier : ports USB-C, alimentation DC 12 V, Ethernet et HDMI mini, au-dessus d'une grille de ventilation."
+                alt="Détail du capot : logo MILES en relief, bouton d'alimentation à anneau cyan et grille de ventilation."
               />
-              <figcaption>Face arrière du boîtier.</figcaption>
+              <figcaption>Le capot : logo, bouton et ventilation.</figcaption>
             </figure>
 
-            <ul className="mp-port-list">
-              {PORTS.map((port, index) => (
-                <li className="mp-port-row" key={port.name}>
+            <ul className="mp-detail-list">
+              {DETAILS.map((item, index) => (
+                <li className="mp-detail-row" key={item.name}>
                   <span className="mp-index" aria-hidden="true">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="mp-port-icon" aria-hidden="true">
-                    <port.icon size={18} />
+                  <span className="mp-detail-icon" aria-hidden="true">
+                    <item.icon size={18} />
                   </span>
                   <div>
-                    <h3>{port.name}</h3>
-                    <p>{port.detail}</p>
+                    <h3>{item.name}</h3>
+                    <p>{item.detail}</p>
                   </div>
                 </li>
               ))}
@@ -426,8 +434,8 @@ export function PresentationPage() {
 
           <p className="mp-note">
             <QrCode size={15} aria-hidden="true" />
-            L'étiquette au dos porte le QR d'appairage : un scan associe le téléphone, le compte
-            reste celui créé sur la box.
+            L'appairage se fait par QR code : un scan associe le téléphone, le compte reste celui
+            créé sur la box.
           </p>
         </div>
       </section>
