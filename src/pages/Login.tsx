@@ -1,44 +1,69 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { Loader2, LogIn, Sparkles } from "lucide-react";
+import { ArrowRight, Loader2, LogIn, LogOut, Sparkles, UserPlus } from "lucide-react";
 import { useAuth } from "../auth";
-import { errorMessage } from "../api";
+import { api, errorMessage } from "../api";
 import "../appStyles";
 
 export function LoginPage() {
   const reduceMotion = useReducedMotion();
-  const { me, login, loading } = useAuth();
+  const { me, login, logout, refresh, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"login" | "bootstrap">("login");
+  const [needsAdmin, setNeedsAdmin] = useState(false);
+  const [canBootstrap, setCanBootstrap] = useState(false);
   const busyRef = useRef(false);
 
   useEffect(() => {
     document.title = "Connexion — Miles Companion";
   }, []);
 
-  if (!loading && me) {
-    const from = (location.state as { from?: string } | null)?.from || "/";
-    return <Navigate to={from} replace />;
-  }
+  useEffect(() => {
+    let alive = true;
+    api
+      .bootstrapStatus()
+      .then((status) => {
+        if (!alive) return;
+        setNeedsAdmin(status.needs_admin);
+        setCanBootstrap(status.can_bootstrap);
+        if (status.needs_admin) setMode("bootstrap");
+      })
+      .catch(() => {
+        /* box plus ancienne : le formulaire de connexion reste disponible */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    // Un double clic ne doit pas ouvrir deux sessions : l'état React n'est
-    // pas encore à jour entre deux clics de la même frame.
     if (busyRef.current) return;
+    if (mode === "bootstrap" && password !== confirm) {
+      setError("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
     busyRef.current = true;
     setError(null);
     setBusy(true);
     try {
+      if (mode === "bootstrap") {
+        await api.bootstrap(username.trim(), password);
+        await refresh();
+        navigate("/", { replace: true });
+        return;
+      }
       await login(username.trim(), password);
       const from = (location.state as { from?: string } | null)?.from || "/";
-      navigate(from, { replace: true });
+      navigate(from === "/connexion" ? "/" : from, { replace: true });
     } catch (exc) {
       setError(errorMessage(exc));
     } finally {
@@ -46,6 +71,18 @@ export function LoginPage() {
       setBusy(false);
     }
   }
+
+  async function signOut() {
+    setError(null);
+    try {
+      await logout();
+    } catch (exc) {
+      setError(errorMessage(exc));
+    }
+  }
+
+  const bootstrap = mode === "bootstrap";
+  const blockedBootstrap = needsAdmin && !canBootstrap;
 
   return (
     <main className="relative grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
@@ -75,67 +112,122 @@ export function LoginPage() {
         </div>
 
         <h1 id="login-title" className="mt-7 text-3xl font-extrabold tracking-tight">
-          Ouvrir la session
+          {bootstrap ? "Créer le premier compte" : "Ouvrir la session"}
         </h1>
         <p className="mt-2 text-sm text-ink-soft dark:text-slate-400">
-          Les comptes sont créés par un administrateur sur la box. Aucun compte public, aucun
-          envoi d'e-mail, aucune ressource distante.
+          {bootstrap
+            ? "Aucun compte n'existe encore sur cette box. Créez le compte administrateur ; les comptes suivants seront créés depuis Réglages."
+            : "Connectez-vous avec le compte de cette box. Aucun compte public, aucun envoi d'e-mail, aucune ressource distante."}
         </p>
 
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="username" className="block text-xs font-medium text-ink-soft dark:text-slate-300">
-              Identifiant
-            </label>
-            <input
-              id="username"
-              name="username"
-              autoComplete="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              required
-              minLength={3}
-              autoFocus
-              className="w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="password" className="block text-xs font-medium text-ink-soft dark:text-slate-300">
-              Mot de passe
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              minLength={12}
-              className="w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
-            />
-          </div>
-
-          {error ? (
-            <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-              {error}
+        {me ? (
+          <div className="mt-6 rounded-2xl border border-brand-500/20 bg-brand-500/5 px-4 py-3">
+            <p className="text-sm">
+              Session ouverte : <strong>{me.account.username}</strong>
             </p>
-          ) : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 rounded-pill bg-gradient-to-r from-brand-600 to-lagoon-600 px-4 py-2 text-xs font-semibold text-white shadow-lift"
+              >
+                Ouvrir le cockpit
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="inline-flex items-center gap-2 rounded-pill border border-slate-900/10 px-4 py-2 text-xs font-semibold dark:border-white/15"
+              >
+                <LogOut size={14} aria-hidden="true" />
+                Se déconnecter
+              </button>
+            </div>
+          </div>
+        ) : null}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-pill bg-gradient-to-r from-brand-600 to-lagoon-600 px-5 py-3 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 disabled:opacity-70"
-          >
-            {busy ? (
-              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <LogIn size={16} aria-hidden="true" />
-            )}
-            {busy ? "Connexion…" : "Se connecter"}
-          </button>
-        </form>
+        {me ? null : blockedBootstrap ? (
+          <div className="mt-6 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+            Aucun compte n'existe encore. Ouvrez cette page sur la box elle-même
+            (<code className="font-mono">127.0.0.1:8787</code>) pour créer le premier
+            administrateur.
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="username" className="block text-xs font-medium text-ink-soft dark:text-slate-300">
+                Identifiant
+              </label>
+              <input
+                id="username"
+                name="username"
+                autoComplete="username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                required
+                minLength={3}
+                autoFocus
+                className="w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="password" className="block text-xs font-medium text-ink-soft dark:text-slate-300">
+                Mot de passe
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete={bootstrap ? "new-password" : "current-password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                minLength={12}
+                className="w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
+              />
+            </div>
+
+            {bootstrap ? (
+              <div className="space-y-1.5">
+                <label htmlFor="confirm" className="block text-xs font-medium text-ink-soft dark:text-slate-300">
+                  Confirmer le mot de passe
+                </label>
+                <input
+                  id="confirm"
+                  name="confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={(event) => setConfirm(event.target.value)}
+                  required
+                  minLength={12}
+                  className="w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
+                />
+              </div>
+            ) : null}
+
+            {error ? (
+              <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                {error}
+              </p>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={busy || loading}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-pill bg-gradient-to-r from-brand-600 to-lagoon-600 px-5 py-3 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 disabled:opacity-70"
+            >
+              {busy ? (
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              ) : bootstrap ? (
+                <UserPlus size={16} aria-hidden="true" />
+              ) : (
+                <LogIn size={16} aria-hidden="true" />
+              )}
+              {busy ? "Patientez…" : bootstrap ? "Créer le compte" : "Se connecter"}
+            </button>
+          </form>
+        )}
 
         <p className="mt-5 text-center text-xs">
           <Link to="/presentation" className="text-brand-700 underline-offset-2 hover:underline dark:text-brand-300">
@@ -144,10 +236,9 @@ export function LoginPage() {
         </p>
 
         <p className="mt-4 rounded-2xl bg-white/60 px-4 py-3 text-[11px] leading-relaxed text-ink-faint dark:bg-white/[0.03]">
-          Première installation :{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10.5px] dark:bg-white/10">
-            python -m app.interface.companion.auth add &lt;identifiant&gt; --role admin
-          </code>
+          Le premier compte est administrateur. Les suivants se créent dans le cockpit, par un
+          administrateur. Si la page est ouverte depuis un autre appareil, le premier compte doit
+          être créé sur la box (<code className="font-mono">127.0.0.1</code>).
         </p>
       </motion.section>
 

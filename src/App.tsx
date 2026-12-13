@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { ToastProvider } from "./toast";
-import { BootFilm } from "./components/BootFilm";
 import { PublicCopyBanner } from "./components/PublicCopyBanner";
 
 const Layout = lazy(() =>
@@ -12,7 +11,7 @@ const Layout = lazy(() =>
 const PUBLIC_COPY = import.meta.env.VITE_PUBLIC_COPY === "1";
 const LoginPage = lazy(() =>
   PUBLIC_COPY
-    ? import("./pages/Join").then((m) => ({ default: m.JoinPage }))
+    ? import("./pages/ConnectBox").then((m) => ({ default: m.ConnectBoxPage }))
     : import("./pages/Login").then((m) => ({ default: m.LoginPage })),
 );
 const HomePage = lazy(() => import("./pages/Home").then((m) => ({ default: m.HomePage })));
@@ -136,7 +135,6 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <BootFilm />
           <RemixiconStyles />
           {PUBLIC_COPY ? <PublicCopyBanner /> : null}
           <Suspense fallback={<Splash />}>

@@ -47,6 +47,7 @@ const HERO_SRCSET =
 const DETAIL_IMG = "/assets/img/miles-box-detail.jpg";
 const DETAIL_SRCSET =
   "/assets/img/miles-box-detail-560.webp 560w, /assets/img/miles-box-detail-1120.webp 1120w, /assets/img/miles-box-detail.webp 2000w";
+const PUBLIC_COPY = import.meta.env.VITE_PUBLIC_COPY === "1";
 
 const CODE = "mp-code";
 
@@ -327,7 +328,7 @@ export function PresentationPage() {
             <div className="mp-actions">
               <Link to={me ? "/" : "/connexion"} className="mp-button mp-button--primary">
                 <DoorOpen size={17} aria-hidden="true" />
-                Ouvrir le cockpit
+                {PUBLIC_COPY ? "Connecter ma box" : "Ouvrir le cockpit"}
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <a href="#mp-boitier" className="mp-button">

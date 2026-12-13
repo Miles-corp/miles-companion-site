@@ -105,6 +105,17 @@ export const api = {
     setCsrf(result.csrf_token);
     return result;
   },
+  bootstrapStatus: () =>
+    request<{ needs_admin: boolean; can_bootstrap: boolean }>("/auth/bootstrap"),
+  bootstrap: async (username: string, password: string) => {
+    const result = await request<{ account: Account; csrf_token: string }>("/auth/bootstrap", {
+      method: "POST",
+      body: { username, password },
+      csrf: false,
+    });
+    setCsrf(result.csrf_token);
+    return result;
+  },
   logout: async () => {
     await request<{ ok: boolean }>("/auth/logout", { method: "POST", body: {} });
     clearCsrf();

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Le film de démarrage est joué muet (attribut `muted` plus bas) ; la section
-// film de la présentation utilise le même fichier avec sa bande-son.
+// Le film de démarrage joue après la connexion, avec sa bande-son. Si le
+// navigateur bloque la lecture automatique, la porte de secours propose un
+// bouton de lancement explicite.
 const FILM = "/assets/miles-film-sound.mp4";
 const POSTER = "/assets/img/poster.jpg";
 const STILL = "/assets/img/miles-box-hero.jpg";
@@ -226,7 +227,6 @@ export function BootFilm() {
         className="boot-film"
         src={FILM}
         poster={POSTER}
-        muted
         playsInline
         preload="metadata"
         aria-hidden="true"
@@ -252,7 +252,7 @@ export function BootFilm() {
           <div className="boot-gate-text">
             <p className="boot-eyebrow">Miles Box</p>
             <h2 className="boot-title">Miles Companion</h2>
-            <p className="boot-lead">Quatorze secondes, sans son.</p>
+            <p className="boot-lead">Quatorze secondes, avec son.</p>
             <button
               ref={launch}
               type="button"

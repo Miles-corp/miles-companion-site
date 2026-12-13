@@ -28,6 +28,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { api } from "../api";
 import { resolveTheme } from "../theme";
+import { BootFilm } from "./BootFilm";
 import { CommandPalette } from "./CommandPalette";
 import { useAuth } from "../auth";
 import { promptInstall, useInstallState } from "../pwa";
@@ -209,6 +210,7 @@ export function Layout() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="relative min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
+      <BootFilm />
       {/* Fond vivant */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <span className="blob blob-indigo" />
@@ -225,13 +227,16 @@ export function Layout() {
 
       {/* Barre latérale */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-slate-900/10 bg-white/60 px-4 py-6 backdrop-blur-xl lg:flex dark:border-white/10 dark:bg-white/[0.04]">
-        <Link to="/" className="flex items-center gap-3 px-2" aria-label="Miles Companion, accueil">
+        <Link to="/" className="flex items-center gap-3 px-2">
           <span className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-brand-600 to-lagoon-600 text-white shadow-lift">
             <Sparkles size={20} aria-hidden="true" />
           </span>
           <span className="leading-tight">
             <strong className="block text-[15px] font-bold tracking-tight">Miles Companion</strong>
-            <small className="text-[11px] uppercase tracking-[0.14em] text-ink-faint">
+            <small
+              aria-hidden="true"
+              className="text-[11px] uppercase tracking-[0.14em] text-ink-faint"
+            >
               cockpit local
             </small>
           </span>

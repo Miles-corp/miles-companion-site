@@ -40,8 +40,9 @@ export function PublicCopyBanner() {
         style={{ width: 7, height: 7, borderRadius: "50%", background: "#e6a15a", flex: "none" }}
       />
       <span>
-        <strong style={{ color: "#f0b37e", fontWeight: 700 }}>Copie publique de présentation</strong>{" "}
-        - aucune Miles Box n'est reliée. Le cockpit s'ouvre sur votre box, sur votre réseau local.{" "}
+        <strong style={{ color: "#f0b37e", fontWeight: 700 }}>Copie publique</strong>{" "}
+        - aucune box n'est reliée ici. Connectez votre box pour ouvrir le cockpit ; le compte est
+        créé et vérifié sur la box.{" "}
         <strong style={{ color: "#f0b37e", fontWeight: 700 }}>N'entrez aucun mot de passe ici.</strong>
       </span>
     </aside>

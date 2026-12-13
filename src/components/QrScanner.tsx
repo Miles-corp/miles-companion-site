@@ -92,6 +92,7 @@ export function QrScanner({ onResult }: { onResult: (value: string) => void }) {
       <video
         ref={videoRef}
         className={active ? "scan-video" : "scan-video scan-video-off"}
+        style={active ? undefined : { display: "none" }}
         muted
         playsInline
         aria-label="Flux caméra"

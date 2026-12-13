@@ -2250,7 +2250,7 @@ textarea:focus {
   margin-bottom: 6px;
 }
 
-.scan-video-off {
+.scan-video.scan-video-off {
   display: none;
 }
 
