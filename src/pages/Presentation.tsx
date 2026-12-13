@@ -39,7 +39,7 @@ import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../auth";
 import "./presentation.css";
 
-const FILM = "/assets/c8cede45891b351eefe713455640c3a7.mp4";
+const FILM = "/assets/miles-film-sound.mp4";
 const POSTER = "/assets/img/poster.jpg";
 const HERO_IMG = "/assets/img/miles-box-hero.jpg";
 const HERO_SRCSET =
@@ -361,7 +361,7 @@ export function PresentationPage() {
               />
             </div>
             <span className="mp-tag mp-tag--top">127.0.0.1</span>
-            <span className="mp-tag mp-tag--bottom">14 s · sans son</span>
+            <span className="mp-tag mp-tag--bottom">14 s · avec son</span>
             <figcaption className="mp-caption">
               Le cockpit tourne sur cette machine, pas ailleurs.
             </figcaption>
@@ -538,7 +538,7 @@ export function PresentationPage() {
         <div className="mp-shell">
           <div className="mp-film-head">
             <span className="mp-mono">04 / LE FILM</span>
-            <h2>Quatorze secondes, sans son.</h2>
+            <h2>Quatorze secondes, avec son.</h2>
             <p>L'ouverture du site le joue une fois par session, toujours interruptible. Ici, il ne démarre qu'au clic.</p>
           </div>
 
@@ -550,17 +550,16 @@ export function PresentationPage() {
                 poster={POSTER}
                 controls
                 playsInline
-                muted
                 preload="metadata"
                 onError={() => setFilmError(true)}
-                aria-label="Film de lancement, quatorze secondes, sans son"
+                aria-label="Film de lancement, quatorze secondes, avec son"
               />
             ) : (
               <button
                 type="button"
                 className="mp-film-poster"
                 onClick={() => setFilm(true)}
-                aria-label="Lire le film de lancement, quatorze secondes, sans son"
+                aria-label="Lire le film de lancement, quatorze secondes, avec son"
               >
                 <img
                   src={POSTER}
@@ -590,7 +589,7 @@ export function PresentationPage() {
             </p>
           ) : (
             <div className="mp-film-foot">
-              <span className="mp-mono">1920 × 1080 · MP4 · SANS SON</span>
+              <span className="mp-mono">1920 × 1080 · MP4 · AAC</span>
               <span className="mp-mono">SERVI PAR LA BOX</span>
             </div>
           )}

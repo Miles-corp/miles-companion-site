@@ -29,8 +29,8 @@ Date : 2026-12-13.
   `frames/final_back.png`.
 - Conversions site : `miles-box-hero.webp` / `.jpg` et
   `miles-box-detail.webp` / `.jpg` (WebP q90, JPG q90).
-- Le film et son poster sont une animation de logo, pas une vue du boîtier :
-  ils restent inchangés.
+- Le film et son poster sont une animation de logo, pas une vue du boîtier ;
+  le film a reçu une bande-son originale (voir `AUDIO_CREDITS.md`).
 
 ## Limites
 

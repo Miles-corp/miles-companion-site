@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const FILM = "/assets/c8cede45891b351eefe713455640c3a7.mp4";
+// Le film de démarrage est joué muet (attribut `muted` plus bas) ; la section
+// film de la présentation utilise le même fichier avec sa bande-son.
+const FILM = "/assets/miles-film-sound.mp4";
 const POSTER = "/assets/img/poster.jpg";
 const STILL = "/assets/img/miles-box-hero.jpg";
 const SEEN_KEY = "miles.companion.boot";
