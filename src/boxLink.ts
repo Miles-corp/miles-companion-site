@@ -43,9 +43,12 @@ export function boxTarget(raw: string): BoxTarget {
   }
 
   const host = url.hostname.toLowerCase();
-  if (url.protocol === "http:" && !(isLoopback(host) || PRIVATE_V4.test(host))) {
+  if (
+    url.protocol === "http:" &&
+    !(isLoopback(host) || PRIVATE_V4.test(host) || host.endsWith(".local"))
+  ) {
     throw new Error(
-      "En HTTP, utilisez l'adresse locale de la box (192.168.x.x, 10.x.x.x ou 127.0.0.1).",
+      "En HTTP, utilisez l'adresse locale de la box (192.168.x.x, 10.x.x.x, 127.0.0.1 ou miles.local).",
     );
   }
   if (url.protocol === "http:" && !url.port) {
