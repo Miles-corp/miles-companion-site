@@ -20,6 +20,11 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
+// La copie publique n'a pas de box : aucune route /api/companion n'existe
+// derriere elle. Sonder l'authentification y produirait un 404 dans la
+// console et un aller-retour reseau inutile au chargement de la page.
+const PUBLIC_COPY = import.meta.env.VITE_PUBLIC_COPY === "1";
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadMe]);
 
   useEffect(() => {
+    if (PUBLIC_COPY) {
+      setLoading(false);
+      return;
+    }
     let alive = true;
     (async () => {
       const online = await probeBackend();
