@@ -692,7 +692,7 @@ export function PresentationPage() {
             </span>
           </div>
           <div className="mp-footer-bottom">
-            <p>Miles Companion — Miles Box — site local, aucune ressource distante.</p>
+            <p>Miles Companion — Miles Box par Milescorp — site local, aucune ressource distante.</p>
             <nav aria-label="Pied de page">
               <Link to="/connexion">Connexion</Link>
               <a href="#mp-fiche">Fiche technique</a>
