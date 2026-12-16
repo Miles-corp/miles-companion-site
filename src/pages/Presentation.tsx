@@ -266,7 +266,7 @@ export function PresentationPage() {
 
       <header className="mp-nav">
         <div className="mp-shell mp-nav-inner">
-          <Link to="/" className="mp-brand-link" onClick={closeMenu} aria-label="Miles Companion — accueil">
+          <Link to="/" className="mp-brand-link" onClick={closeMenu}>
             <Brand />
           </Link>
 
@@ -737,9 +737,11 @@ export function PresentationPage() {
               <br />
               montré tel quel.
             </p>
-            <span className="mp-wordmark" aria-hidden="true">
-              MILES
-            </span>
+            <svg className="mp-wordmark" viewBox="0 0 320 100" aria-hidden="true" focusable="false">
+              <text x="0" y="90">
+                MILES
+              </text>
+            </svg>
           </div>
           <div className="mp-footer-bottom">
             <p>

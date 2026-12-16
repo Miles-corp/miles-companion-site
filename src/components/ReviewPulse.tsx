@@ -7,7 +7,7 @@ import type { VoteChoice, VoteCounts } from "../lib/publicApi";
 type LoadState = "loading" | "ready" | "error";
 
 function plural(count: number, singular: string, pluralForm: string): string {
-  return `${count} ${count > 1 ? pluralForm : singular}`;
+  return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
 export function ReviewPulse() {
@@ -88,7 +88,7 @@ export function ReviewPulse() {
             onClick={() => void vote("up")}
             disabled={!ready || pending !== null}
             aria-pressed={myVote === "up"}
-            aria-label={`J'aime ce site. ${up} avis favorable${up > 1 ? "s" : ""}.`}
+            aria-label={`J'aime ce site. ${up} avis favorable${up !== 1 ? "s" : ""}.`}
           >
             <span className="mp-vote-icon">
               {pending === "up" ? (
@@ -107,7 +107,7 @@ export function ReviewPulse() {
             onClick={() => void vote("down")}
             disabled={!ready || pending !== null}
             aria-pressed={myVote === "down"}
-            aria-label={`Je n'aime pas ce site. ${down} avis défavorable${down > 1 ? "s" : ""}.`}
+            aria-label={`Je n'aime pas ce site. ${down} avis défavorable${down !== 1 ? "s" : ""}.`}
           >
             <span className="mp-vote-icon">
               {pending === "down" ? (

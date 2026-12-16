@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { AuthProvider, useAuth } from "./auth";
 import { ToastProvider } from "./toast";
 import { PublicCopyBanner } from "./components/PublicCopyBanner";
+import { captureReferralFromUrl } from "./lib/referral";
 
 const Layout = lazy(() =>
   import("./components/Layout").then((m) => ({ default: m.Layout })),
@@ -130,9 +131,17 @@ function GuardedRoutes() {
   );
 }
 
+function ReferralCapture() {
+  useEffect(() => {
+    captureReferralFromUrl();
+  }, []);
+  return null;
+}
+
 export function App() {
   return (
     <BrowserRouter>
+      <ReferralCapture />
       <AuthProvider>
         <ToastProvider>
           <RemixiconStyles />

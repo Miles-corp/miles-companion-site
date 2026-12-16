@@ -230,7 +230,7 @@
   font-size: 8px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(244, 240, 231, 0.5);
+  color: rgba(244, 240, 231, 0.62);
 }
 
 .mp-nav-links {
@@ -620,7 +620,7 @@
 
 .mp-photo-frame figcaption .mp-mono {
   font-size: 8.5px;
-  color: #6b6f7a;
+  color: #545965;
   align-self: center;
 }
 
@@ -713,12 +713,12 @@
   gap: 12px 24px;
   padding: 17px 0 22px;
   border-top: 1px solid var(--mp-line);
-  color: rgba(244, 240, 231, 0.46);
+  color: rgba(244, 240, 231, 0.62);
   font-size: 11.5px;
 }
 
 .mp-hero-foot-note {
-  color: rgba(244, 240, 231, 0.42);
+  color: rgba(244, 240, 231, 0.62);
   font-size: 11.5px;
 }
 
@@ -1091,7 +1091,7 @@
 }
 
 .mp-viewer-kicker {
-  color: rgba(8, 10, 16, 0.5);
+  color: rgba(8, 10, 16, 0.68);
 }
 
 .mp-viewer-title {
@@ -1407,7 +1407,7 @@
   font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
   font-size: 10px;
   letter-spacing: 0.1em;
-  color: rgba(244, 240, 231, 0.45);
+  color: rgba(244, 240, 231, 0.62);
 }
 
 .mp-step-icon {
@@ -1525,7 +1525,7 @@
   margin-bottom: 18px;
 }
 
-.mp-demo-heading h4 {
+.mp-demo-heading h3 {
   color: var(--mp-cream);
   font-size: 18px;
   font-weight: 600;
@@ -1642,7 +1642,7 @@
 }
 
 .mp-memory-list small {
-  color: rgba(244, 240, 231, 0.48);
+  color: rgba(244, 240, 231, 0.62);
   font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
   font-size: 9px;
   letter-spacing: 0.06em;
@@ -1701,7 +1701,7 @@
 }
 
 .mp-countdown small {
-  color: rgba(244, 240, 231, 0.55);
+  color: rgba(244, 240, 231, 0.62);
   font-size: 9px;
 }
 
@@ -1714,7 +1714,7 @@
 
 .mp-consent-meta {
   margin-top: 6px !important;
-  color: rgba(244, 240, 231, 0.5);
+  color: rgba(244, 240, 231, 0.62);
   font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
   font-size: 9px;
   letter-spacing: 0.08em;
@@ -1777,7 +1777,7 @@
   padding: 12px 16px;
   border-top: 1px solid rgba(244, 240, 231, 0.1);
   background: rgba(0, 0, 0, 0.15);
-  color: rgba(244, 240, 231, 0.45);
+  color: rgba(244, 240, 231, 0.62);
 }
 
 .mp-demo-foot .mp-mono {
@@ -1882,7 +1882,7 @@
 }
 
 .mp-switch-tag {
-  color: rgba(244, 240, 231, 0.42);
+  color: rgba(244, 240, 231, 0.62);
 }
 
 .mp-flow {
@@ -1923,7 +1923,7 @@
 
 .mp-flow-node small {
   margin-top: 3px;
-  color: rgba(244, 240, 231, 0.5);
+  color: rgba(244, 240, 231, 0.62);
   font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
   font-size: 9px;
   letter-spacing: 0.08em;
@@ -2171,7 +2171,7 @@
 }
 
 .mp-limit-top .mp-mono {
-  color: rgba(8, 10, 16, 0.45);
+  color: rgba(8, 10, 16, 0.68);
 }
 
 .mp-limit-card h3 {
@@ -2334,7 +2334,7 @@
 
 .mp-vote-foot {
   margin-top: 6px;
-  color: rgba(244, 240, 231, 0.45);
+  color: rgba(244, 240, 231, 0.62);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -2493,7 +2493,7 @@
 
 .mp-form input::placeholder,
 .mp-form textarea::placeholder {
-  color: rgba(244, 240, 231, 0.35);
+  color: rgba(244, 240, 231, 0.55);
 }
 
 .mp-form input:focus,
@@ -2533,7 +2533,7 @@
 }
 
 .mp-form-hint {
-  color: rgba(244, 240, 231, 0.45);
+  color: rgba(244, 240, 231, 0.62);
   font-size: 11px;
   line-height: 1.55;
 }
@@ -2815,10 +2815,13 @@
 }
 
 .mp-wordmark {
-  color: rgba(244, 240, 231, 0.075);
-  font-size: clamp(3.4rem, 10vw, 8rem);
+  flex: none;
+  width: clamp(9rem, 26vw, 22rem);
+  height: auto;
+  fill: rgba(244, 240, 231, 0.075);
+  font-family: var(--font-sans, "Jost", "Segoe UI", sans-serif);
+  font-size: 120px;
   font-weight: 700;
-  line-height: 0.72;
   letter-spacing: -0.07em;
   user-select: none;
 }
@@ -2832,7 +2835,7 @@
   margin-top: 30px;
   padding-top: 18px;
   border-top: 1px solid var(--mp-line);
-  color: rgba(244, 240, 231, 0.45);
+  color: rgba(244, 240, 231, 0.62);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -2851,6 +2854,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 32px;
+  padding: 4px 0;
   color: rgba(244, 240, 231, 0.72);
   font-size: 11.5px;
   transition: color 0.2s;

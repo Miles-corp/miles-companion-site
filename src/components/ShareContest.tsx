@@ -16,15 +16,12 @@ import {
 import { CONTEST, SITE_URL } from "../content/presentation";
 import {
   fetchContestVisits,
-  getVisitorId,
   makeShareCode,
-  registerReferralVisit,
   SHARE_CODE_RE,
   submitNetlifyForm,
 } from "../lib/publicApi";
 
 const ENTRY_KEY = "miles.contest.entry.v1";
-const REF_SENT_KEY = "miles.ref.sent.v1";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 interface Entry {
@@ -98,7 +95,7 @@ export function ShareContest() {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
-  const open = isContestOpen();
+  const [open, setOpen] = useState(() => isContestOpen());
 
   useEffect(() => {
     setCanNativeShare(
@@ -106,45 +103,20 @@ export function ShareContest() {
     );
   }, []);
 
-  // Une visite arrivée par un lien de partage est comptée une fois pour ce
-  // navigateur, puis le paramètre `ref` est retiré de l'adresse.
+  // Ferme le formulaire à l'heure de fin même si la page reste ouverte.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const raw = params.get("ref");
-    if (!raw) return;
-    const code = raw.trim().toUpperCase();
-    if (!SHARE_CODE_RE.test(code)) return;
-    const own = readEntry()?.code;
-    if (own === code) return;
-
-    const visitor = getVisitorId();
-    const sentKey = `${code}:${visitor}`;
-    try {
-      if (window.localStorage.getItem(REF_SENT_KEY) === sentKey) return;
-    } catch {
-      /* stockage refusé : le serveur dédoublonne par visiteur */
+    if (!open) return undefined;
+    const delay = new Date(CONTEST.endIso).getTime() - Date.now();
+    if (delay <= 0) {
+      setOpen(false);
+      return undefined;
     }
-
-    let cancelled = false;
-    void registerReferralVisit(code, visitor)
-      .then(() => {
-        try {
-          window.localStorage.setItem(REF_SENT_KEY, sentKey);
-        } catch {
-          /* rien à mémoriser */
-        }
-        if (cancelled) return;
-        const url = new URL(window.location.href);
-        url.searchParams.delete("ref");
-        window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-      })
-      .catch(() => {
-        /* compteur indisponible : la page reste utilisable */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    const timer = window.setTimeout(
+      () => setOpen(isContestOpen()),
+      Math.min(delay + 1000, 2147483647),
+    );
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   const refreshVisits = useCallback(async (code: string) => {
     setVisitsBusy(true);
@@ -239,7 +211,7 @@ export function ShareContest() {
 
   const shareUrl = entry ? `${SITE_URL}/?ref=${entry.code}` : "";
   const shareMessage =
-    "Je te fais découvrir Miles Box : un prototype d'assistant IA qui reste sur votre bureau. Photos réelles, sans cloud. Un boîtier est à gagner pour le lancement :";
+    "Je te fais découvrir Miles Box : un prototype d'assistant IA qui reste sur ton bureau. Photos réelles. Un boîtier est à gagner pour le lancement :";
   const fullShare = `${shareMessage} ${shareUrl}`;
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(fullShare)}`;
   const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareMessage)}&url=${encodeURIComponent(shareUrl)}`;

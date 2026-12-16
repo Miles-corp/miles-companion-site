@@ -21,7 +21,7 @@ function SensorDemo({ reduce }: { reduce: boolean }) {
     <div className="mp-demo-body">
       <div className="mp-demo-heading">
         <span className="mp-demo-tag">Démo · valeurs d'exemple</span>
-        <h4>Boîtier</h4>
+        <h3>Boîtier</h3>
       </div>
       <div className="mp-sensor-list">
         {SENSORS.map((item, index) => (
@@ -58,7 +58,7 @@ function MemoryDemo({ reduce }: { reduce: boolean }) {
     <div className="mp-demo-body">
       <div className="mp-demo-heading">
         <span className="mp-demo-tag">Démo · contenu d'exemple</span>
-        <h4>Mémoire locale</h4>
+        <h3>Mémoire locale</h3>
       </div>
       <ul className="mp-memory-list">
         {MEMORIES.map((item, index) => (
@@ -109,7 +109,7 @@ function ConsentDemo() {
     <div className="mp-demo-body">
       <div className="mp-demo-heading">
         <span className="mp-demo-tag">Démo · aucune action réelle</span>
-        <h4>Confirmation demandée</h4>
+        <h3>Confirmation demandée</h3>
       </div>
 
       <div className="mp-consent">
@@ -199,7 +199,7 @@ export function CockpitDemo({ step }: { step: number }) {
   const reduceMotion = useReducedMotion() ?? false;
 
   return (
-    <div className="mp-demo" aria-label="Aperçu interactif de l'interface Miles Companion">
+    <div className="mp-demo" role="group" aria-label="Aperçu interactif de l'interface Miles Companion">
       <div className="mp-demo-bar">
         <span className="mp-demo-dots" aria-hidden="true">
           <i />

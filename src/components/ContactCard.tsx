@@ -48,6 +48,7 @@ export function ContactCard() {
       setSubject(SUBJECTS[0]);
       setMessage("");
       setConsent(false);
+      setHoneypot("");
     } catch (exc) {
       setError(
         exc instanceof Error
