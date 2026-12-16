@@ -6,7 +6,7 @@
  * - GET      /api/contest : nombre de visites d'un code de partage.
  *
  * Toute autre route /api/* répond un 404 JSON explicite, sans version ni
- * chemin. Les données tiennent dans le store Netlify Blobs « miles-public ».
+ * chemin. Les données tiennent dans le store Netlify Blobs « miles-public-v2 ».
  *
  * Fiabilité des compteurs :
  * - aucun compteur agrégé à incrémenter (pas de lecture-modification-écriture
@@ -20,9 +20,12 @@
  *   nombre de clés de la fenêtre et retire la sienne si le quota est dépassé.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { getStore } from "@netlify/blobs";
+import { getDeployStore, getStore } from "@netlify/blobs";
 
-const STORE_NAME = "miles-public";
+// Nouveau store, distinct de l'ancien « miles-public » encore utilisé par les
+// déploiements de prévisualisation et l'ancienne version de production : ces
+// derniers ne peuvent donc pas écrire dans les compteurs publics.
+const STORE_NAME = "miles-public-v2";
 const VISITOR_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const CODE_RE = /^[A-Z2-9]{6}$/;
 const EVENT_TAIL_RE = /^(\d{13,16})-([0-9a-f]{6})-([ud])$/;
@@ -40,6 +43,9 @@ const RATE_LIMITS = {
 };
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
+const RATE_TAIL = "\\d{13,16}-[0-9a-f]{6}";
+const RATE_MINUTE_RE = new RegExp(`^${RATE_TAIL}$`);
+const RATE_HOUR_RE = new RegExp(`^\\d+\\/${RATE_TAIL}$`);
 
 class HttpError extends Error {
   constructor(status, message, headers = {}) {
@@ -61,6 +67,11 @@ function json(body, status = 200, extraHeaders = {}) {
 }
 
 function store() {
+  const context = process.env.CONTEXT;
+  if (context === "deploy-preview" || context === "branch-deploy") {
+    // Les prévisualisations sont isolées dans un store propre à leur déploiement.
+    return getDeployStore({ name: STORE_NAME, consistency: "strong" });
+  }
   return getStore({ name: STORE_NAME, consistency: "strong" });
 }
 
@@ -174,8 +185,7 @@ async function countMatching(blobs, prefix, pattern) {
   let count = 0;
   for await (const page of blobs.list({ prefix, paginate: true })) {
     for (const blob of page.blobs || []) {
-      const rest = blob.key.slice(prefix.length);
-      if (!rest.includes("/") && pattern.test(rest)) count += 1;
+      if (pattern.test(blob.key.slice(prefix.length))) count += 1;
     }
   }
   return count;
@@ -192,15 +202,12 @@ async function consumeRateLimit(blobs, scope, ip, limits) {
   const hourBucket = Math.floor(now / HOUR_MS);
   const minuteBucket = Math.floor(now / MINUTE_MS);
   const base = `${RATE_KEY_PREFIX}${scope}/${hashIp(ip)}/${hourBucket}`;
-  const key = `${base}/${minuteBucket}/${String(now).padStart(13, "0")}-${randomBytes(3).toString("hex")}`;
+  const minutePrefix = `${base}/${minuteBucket}/`;
+  const key = `${minutePrefix}${String(now).padStart(13, "0")}-${randomBytes(3).toString("hex")}`;
 
   await blobs.set(key, "1");
 
-  const minuteCount = await countMatching(
-    blobs,
-    `${base}/${minuteBucket}/`,
-    /^\d{13,16}-[0-9a-f]{6}$/,
-  );
+  const minuteCount = await countMatching(blobs, minutePrefix, RATE_MINUTE_RE);
   if (minuteCount > limits.minute) {
     await blobs.delete(key).catch(() => {});
     const retryAfter = Math.max(1, Math.ceil(((minuteBucket + 1) * MINUTE_MS - now) / 1000));
@@ -209,11 +216,7 @@ async function consumeRateLimit(blobs, scope, ip, limits) {
     });
   }
 
-  const hourCount = await countMatching(
-    blobs,
-    `${base}/`,
-    /^\d+-\d{13,16}-[0-9a-f]{6}$/,
-  );
+  const hourCount = await countMatching(blobs, `${base}/`, RATE_HOUR_RE);
   if (hourCount > limits.hour) {
     await blobs.delete(key).catch(() => {});
     const retryAfter = Math.max(1, Math.ceil(((hourBucket + 1) * HOUR_MS - now) / 1000));
@@ -287,9 +290,8 @@ async function pruneVoteEvents(blobs, visitor) {
   }
   if (events.length <= 1) return;
   events.sort((a, b) => b.stamp - a.stamp || (a.key < b.key ? 1 : a.key > b.key ? -1 : 0));
-  const newest = events[0];
   for (const event of events.slice(1)) {
-    if (event.key !== newest.key) await blobs.delete(event.key).catch(() => {});
+    await blobs.delete(event.key).catch(() => {});
   }
 }
 
