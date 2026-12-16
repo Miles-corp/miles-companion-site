@@ -10,7 +10,7 @@ import { useEffect } from "react";
 export function PublicCopyBanner() {
   useEffect(() => {
     const previous = document.body.style.paddingBottom;
-    document.body.style.paddingBottom = "84px";
+    document.body.style.paddingBottom = "76px";
     return () => {
       document.body.style.paddingBottom = previous;
     };
@@ -24,26 +24,36 @@ export function PublicCopyBanner() {
         inset: "auto 0 0 0",
         zIndex: 1000,
         display: "flex",
-        gap: 10,
+        gap: 9,
         alignItems: "center",
         justifyContent: "center",
         padding: "10px 16px calc(10px + env(safe-area-inset-bottom))",
-        background: "#0d1119",
-        color: "#d7deea",
-        borderTop: "1px solid #2b3240",
-        font: '500 12.5px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif',
+        background: "rgba(8, 10, 16, 0.94)",
+        color: "#b9bece",
+        borderTop: "1px solid rgba(244, 240, 231, 0.14)",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
+        font: '500 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif',
         textAlign: "center",
       }}
     >
       <span
         aria-hidden="true"
-        style={{ width: 7, height: 7, borderRadius: "50%", background: "#e6a15a", flex: "none" }}
+        style={{
+          width: 7,
+          height: 7,
+          borderRadius: "50%",
+          background: "#d8ff57",
+          boxShadow: "0 0 10px rgba(216, 255, 87, 0.6)",
+          flex: "none",
+        }}
       />
       <span>
-        <strong style={{ color: "#f0b37e", fontWeight: 700 }}>Copie publique</strong>{" "}
-        - aucune box n'est reliée ici. Connectez votre box pour ouvrir le cockpit ; le compte est
-        créé et vérifié sur la box.{" "}
-        <strong style={{ color: "#f0b37e", fontWeight: 700 }}>N'entrez aucun mot de passe ici.</strong>
+        <strong style={{ color: "#d8ff57", fontWeight: 700 }}>Copie publique</strong> · Aucune box
+        n'est reliée ici : le cockpit s'ouvre sur votre box.{" "}
+        <strong style={{ color: "#d8ff57", fontWeight: 700 }}>
+          N'entrez aucun mot de passe ici.
+        </strong>
       </span>
     </aside>
   );

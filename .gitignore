@@ -11,3 +11,6 @@ playwright/.cache/
 
 dist-cors/
 
+
+# Local Netlify folder
+.netlify

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Formulaires Miles Companion</title>
+  </head>
+  <body>
+    <!-- Squelette statique pour la détection Netlify Forms : les formulaires
+         réels sont rendus en JavaScript sur la page de présentation. -->
+    <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="contact" />
+      <input type="text" name="bot-field" />
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <input type="text" name="subject" />
+      <textarea name="message"></textarea>
+      <input type="checkbox" name="consent" value="oui" />
+    </form>
+
+    <form name="concours" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="concours" />
+      <input type="text" name="bot-field" />
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <input type="checkbox" name="consent" value="oui" />
+      <input type="text" name="code" />
+    </form>
+  </body>
+</html>

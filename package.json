@@ -16,6 +16,7 @@
     "test:e2e:cross": "playwright test -c playwright.cross.config.ts"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.13",
     "@tailwindcss/vite": "^4.3.5",
     "framer-motion": "^12.43.0",
     "lucide-react": "^0.460.0",

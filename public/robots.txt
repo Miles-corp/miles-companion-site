@@ -1,10 +1,16 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /__forms.html
 
 User-agent: bingbot
 Allow: /
+Disallow: /api/
+Disallow: /__forms.html
 
 User-agent: msnbot
 Allow: /
+Disallow: /api/
+Disallow: /__forms.html
 
 Sitemap: https://miles-companion.netlify.app/sitemap.xml

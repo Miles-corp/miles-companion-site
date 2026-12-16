@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Miles">
+  <rect width="64" height="64" rx="14" fill="#2F3CFF"/>
+  <path d="M47.13 21.46 A19.2 19.2 0 1 1 26.07 15.02" fill="none" stroke="#F4F0E7" stroke-width="4.16" stroke-linecap="round"/>
+  <path d="M21.44 40.96 V25.6 L32 35.52 L42.56 25.6 V40.96" fill="none" stroke="#F4F0E7" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="45.12" cy="20.16" r="3.33" fill="#D8FF57"/>
+</svg>
