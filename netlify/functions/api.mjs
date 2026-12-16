@@ -7,14 +7,39 @@
  *
  * Toute autre route /api/* répond un 404 JSON explicite, sans version ni
  * chemin. Les données tiennent dans le store Netlify Blobs « miles-public ».
+ *
+ * Fiabilité des compteurs :
+ * - aucun compteur agrégé à incrémenter (pas de lecture-modification-écriture
+ *   concurrente) : chaque vote est un événement immuable
+ *   `vote/<visiteur>/<horodatage>-<aléa>-<u|d>` et les totaux sont recalculés
+ *   à partir du dernier événement de chaque visiteur. Un même visiteur ne
+ *   compte donc jamais deux fois, même avec des requêtes simultanées ;
+ * - chaque visite de parrainage est la clé unique `visit/<code>/<visiteur>`,
+ *   comptée par listage : les doublons sont impossibles ;
+ * - la limitation de débit crée une clé unique par requête puis vérifie le
+ *   nombre de clés de la fenêtre et retire la sienne si le quota est dépassé.
  */
+import { createHash, randomBytes } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 
 const STORE_NAME = "miles-public";
 const VISITOR_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const CODE_RE = /^[A-Z2-9]{6}$/;
+const EVENT_TAIL_RE = /^(\d{13,16})-([0-9a-f]{6})-([ud])$/;
 const NOT_LINKED =
   "Cette copie publique n'est reliée à aucune Miles Box. Le cockpit s'ouvre sur votre box, sur le réseau local.";
+
+const SITE_ORIGIN = "https://miles-companion.netlify.app";
+const VOTE_KEY_PREFIX = "vote/";
+const VISIT_KEY_PREFIX = "visit/";
+const RATE_KEY_PREFIX = "rate/";
+
+const RATE_LIMITS = {
+  write: { minute: 30, hour: 300 },
+  read: { minute: 120, hour: 1200 },
+};
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
 
 class HttpError extends Error {
   constructor(status, message, headers = {}) {
@@ -60,25 +85,6 @@ async function readJson(request) {
   return data;
 }
 
-async function countPrefix(blobs, prefix) {
-  let count = 0;
-  for await (const page of blobs.list({ prefix, paginate: true })) {
-    count += Array.isArray(page.blobs) ? page.blobs.length : 0;
-  }
-  return count;
-}
-
-async function voteCounts(blobs, visitor) {
-  const [up, down, upMine, downMine] = await Promise.all([
-    countPrefix(blobs, "vote/up/"),
-    countPrefix(blobs, "vote/down/"),
-    visitor ? blobs.get(`vote/up/${visitor}`) : Promise.resolve(null),
-    visitor ? blobs.get(`vote/down/${visitor}`) : Promise.resolve(null),
-  ]);
-  const myVote = upMine !== null ? "up" : downMine !== null ? "down" : null;
-  return { up, down, myVote };
-}
-
 function validVisitor(value) {
   if (typeof value !== "string" || !VISITOR_RE.test(value)) {
     throw new HttpError(400, "Identifiant de visiteur invalide.");
@@ -93,13 +99,212 @@ function validCode(value) {
   return value;
 }
 
-async function handleVoteGet(url) {
-  const raw = url.searchParams.get("visitor");
-  const visitor = raw ? validVisitor(raw) : "";
-  return json(await voteCounts(store(), visitor));
+/* ---------- origine et limitation de débit ---------- */
+
+function isLocalDev() {
+  const context = process.env.CONTEXT;
+  return !context || context === "dev";
 }
 
-async function handleVotePost(request) {
+function allowedOrigins() {
+  const origins = new Set([SITE_ORIGIN]);
+  for (const value of [process.env.URL, process.env.DEPLOY_PRIME_URL]) {
+    if (!value) continue;
+    try {
+      origins.add(new URL(value).origin);
+    } catch {
+      /* variable ignorée */
+    }
+  }
+  return origins;
+}
+
+function requestOrigin(request) {
+  const origin = request.headers.get("origin");
+  if (origin) {
+    if (origin === "null") return null;
+    try {
+      return new URL(origin).origin;
+    } catch {
+      return null;
+    }
+  }
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function assertSameSite(request) {
+  const origin = requestOrigin(request);
+  if (!origin) throw new HttpError(403, "Origine non autorisée.");
+  if (allowedOrigins().has(origin)) return;
+  if (isLocalDev()) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") return;
+    } catch {
+      /* refusé */
+    }
+  }
+  throw new HttpError(403, "Origine non autorisée.");
+}
+
+function clientIp(request, context) {
+  if (context && typeof context.ip === "string" && context.ip.trim()) {
+    return context.ip.trim();
+  }
+  const header = request.headers.get("x-nf-client-connection-ip");
+  if (header) return header.split(",")[0].trim();
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return "unknown";
+}
+
+function hashIp(ip) {
+  return createHash("sha256").update(ip).digest("hex").slice(0, 32);
+}
+
+async function countMatching(blobs, prefix, pattern) {
+  let count = 0;
+  for await (const page of blobs.list({ prefix, paginate: true })) {
+    for (const blob of page.blobs || []) {
+      const rest = blob.key.slice(prefix.length);
+      if (!rest.includes("/") && pattern.test(rest)) count += 1;
+    }
+  }
+  return count;
+}
+
+/**
+ * Limitation de débit sans compteur atomique : chaque requête dépose sa propre
+ * clé dans la fenêtre (minute et heure), compte les clés présentes, puis
+ * retire sa clé si le quota est dépassé. Les requêtes concurrentes ne peuvent
+ * donc pas laisser plus de clés que la limite dans une fenêtre.
+ */
+async function consumeRateLimit(blobs, scope, ip, limits) {
+  const now = Date.now();
+  const hourBucket = Math.floor(now / HOUR_MS);
+  const minuteBucket = Math.floor(now / MINUTE_MS);
+  const base = `${RATE_KEY_PREFIX}${scope}/${hashIp(ip)}/${hourBucket}`;
+  const key = `${base}/${minuteBucket}/${String(now).padStart(13, "0")}-${randomBytes(3).toString("hex")}`;
+
+  await blobs.set(key, "1");
+
+  const minuteCount = await countMatching(
+    blobs,
+    `${base}/${minuteBucket}/`,
+    /^\d{13,16}-[0-9a-f]{6}$/,
+  );
+  if (minuteCount > limits.minute) {
+    await blobs.delete(key).catch(() => {});
+    const retryAfter = Math.max(1, Math.ceil(((minuteBucket + 1) * MINUTE_MS - now) / 1000));
+    throw new HttpError(429, "Trop de requêtes. Réessayez dans quelques secondes.", {
+      "retry-after": String(retryAfter),
+    });
+  }
+
+  const hourCount = await countMatching(
+    blobs,
+    `${base}/`,
+    /^\d+-\d{13,16}-[0-9a-f]{6}$/,
+  );
+  if (hourCount > limits.hour) {
+    await blobs.delete(key).catch(() => {});
+    const retryAfter = Math.max(1, Math.ceil(((hourBucket + 1) * HOUR_MS - now) / 1000));
+    throw new HttpError(429, "Trop de requêtes. Réessayez plus tard.", {
+      "retry-after": String(retryAfter),
+    });
+  }
+}
+
+/* ---------- votes ---------- */
+
+function voteEventKey(visitor, choice) {
+  const stamp = String(Date.now()).padStart(13, "0");
+  const rand = randomBytes(3).toString("hex");
+  return `${VOTE_KEY_PREFIX}${visitor}/${stamp}-${rand}-${choice === "up" ? "u" : "d"}`;
+}
+
+function parseVoteEvent(key) {
+  if (!key.startsWith(VOTE_KEY_PREFIX)) return null;
+  const parts = key.slice(VOTE_KEY_PREFIX.length).split("/");
+  if (parts.length !== 2) return null;
+  const [visitor, tail] = parts;
+  if (!VISITOR_RE.test(visitor)) return null;
+  const match = EVENT_TAIL_RE.exec(tail);
+  if (!match) return null;
+  return { visitor, stamp: Number(match[1]), key, choice: match[3] === "u" ? "up" : "down" };
+}
+
+/**
+ * Recalcule les totaux à partir du dernier événement de chaque visiteur.
+ * Aucune écriture partagée : deux votes simultanés de deux visiteurs créent
+ * deux clés distinctes, tous deux comptés.
+ */
+async function computeVotes(blobs, visitor) {
+  const latest = new Map();
+  for await (const page of blobs.list({ prefix: VOTE_KEY_PREFIX, paginate: true })) {
+    for (const blob of page.blobs || []) {
+      const event = parseVoteEvent(blob.key);
+      if (!event) continue;
+      const current = latest.get(event.visitor);
+      if (
+        !current ||
+        event.stamp > current.stamp ||
+        (event.stamp === current.stamp && event.key > current.key)
+      ) {
+        latest.set(event.visitor, event);
+      }
+    }
+  }
+
+  let up = 0;
+  let down = 0;
+  let myVote = null;
+  for (const [key, event] of latest) {
+    if (event.choice === "up") up += 1;
+    else down += 1;
+    if (key === visitor) myVote = event.choice;
+  }
+  return { up, down, myVote };
+}
+
+/** Retire les anciens événements d'un visiteur : le plus récent est conservé. */
+async function pruneVoteEvents(blobs, visitor) {
+  const prefix = `${VOTE_KEY_PREFIX}${visitor}/`;
+  const events = [];
+  for await (const page of blobs.list({ prefix, paginate: true })) {
+    for (const blob of page.blobs || []) {
+      const event = parseVoteEvent(blob.key);
+      if (event) events.push(event);
+    }
+  }
+  if (events.length <= 1) return;
+  events.sort((a, b) => b.stamp - a.stamp || (a.key < b.key ? 1 : a.key > b.key ? -1 : 0));
+  const newest = events[0];
+  for (const event of events.slice(1)) {
+    if (event.key !== newest.key) await blobs.delete(event.key).catch(() => {});
+  }
+}
+
+async function handleVoteGet(url, request, context) {
+  const blobs = store();
+  await consumeRateLimit(blobs, "read", clientIp(request, context), RATE_LIMITS.read);
+  const raw = url.searchParams.get("visitor");
+  const visitor = raw ? validVisitor(raw) : "";
+  return json(await computeVotes(blobs, visitor));
+}
+
+async function handleVotePost(request, context) {
+  assertSameSite(request);
+  const blobs = store();
+  await consumeRateLimit(blobs, "write", clientIp(request, context), RATE_LIMITS.write);
   const body = await readJson(request);
   const visitor = validVisitor(body.visitor);
   const choice = body.vote;
@@ -107,58 +312,58 @@ async function handleVotePost(request) {
     throw new HttpError(400, "Vote invalide.");
   }
 
-  const blobs = store();
-  const [upMine, downMine] = await Promise.all([
-    blobs.get(`vote/up/${visitor}`),
-    blobs.get(`vote/down/${visitor}`),
-  ]);
-
-  if (choice === "up") {
-    if (downMine !== null) await blobs.delete(`vote/down/${visitor}`);
-    if (upMine === null) await blobs.set(`vote/up/${visitor}`, "1");
-  } else {
-    if (upMine !== null) await blobs.delete(`vote/up/${visitor}`);
-    if (downMine === null) await blobs.set(`vote/down/${visitor}`, "1");
-  }
-
-  return json(await voteCounts(blobs, visitor));
+  const key = voteEventKey(visitor, choice);
+  await blobs.set(key, "1");
+  await pruneVoteEvents(blobs, visitor).catch(() => {});
+  return json(await computeVotes(blobs, visitor));
 }
 
-async function handleReferral(request) {
+/* ---------- parrainage ---------- */
+
+function countVisits(blobs, code) {
+  return countMatching(blobs, `${VISIT_KEY_PREFIX}${code}/`, VISITOR_RE);
+}
+
+async function handleReferral(request, context) {
+  assertSameSite(request);
+  const blobs = store();
+  await consumeRateLimit(blobs, "write", clientIp(request, context), RATE_LIMITS.write);
   const body = await readJson(request);
   const code = validCode(body.code);
   const visitor = validVisitor(body.visitor);
-  const blobs = store();
-  await blobs.set(`visit/${code}/${visitor}`, "1");
-  const visits = await countPrefix(blobs, `visit/${code}/`);
+
+  await blobs.set(`${VISIT_KEY_PREFIX}${code}/${visitor}`, "1");
+  const visits = await countVisits(blobs, code);
   return json({ ok: true, visits });
 }
 
-async function handleContest(url) {
+async function handleContest(url, request, context) {
+  const blobs = store();
+  await consumeRateLimit(blobs, "read", clientIp(request, context), RATE_LIMITS.read);
   const code = validCode(url.searchParams.get("code") || "");
-  const visits = await countPrefix(store(), `visit/${code}/`);
+  const visits = await countVisits(blobs, code);
   return json({ visits });
 }
 
-export default async function handler(request) {
+export default async function handler(request, context) {
   try {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method.toUpperCase();
 
     if (path === "/api/vote") {
-      if (method === "GET") return await handleVoteGet(url);
-      if (method === "POST") return await handleVotePost(request);
+      if (method === "GET") return await handleVoteGet(url, request, context);
+      if (method === "POST") return await handleVotePost(request, context);
       throw new HttpError(405, "Méthode non autorisée.", { allow: "GET, POST" });
     }
 
     if (path === "/api/ref") {
-      if (method === "POST") return await handleReferral(request);
+      if (method === "POST") return await handleReferral(request, context);
       throw new HttpError(405, "Méthode non autorisée.", { allow: "POST" });
     }
 
     if (path === "/api/contest") {
-      if (method === "GET") return await handleContest(url);
+      if (method === "GET") return await handleContest(url, request, context);
       throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
     }
 
