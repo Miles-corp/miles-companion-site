@@ -1,0 +1,9 @@
+{
+  "provider": "freebuff-sites",
+  "siteId": "28683aee-3255-40fa-9f8e-1ceadf06623a",
+  "name": "miles-companion",
+  "previewUrl": "https://miles-companion-cumkw0-preview.freebuff.site",
+  "productionUrl": "https://miles-companion-cumkw0.freebuff.site",
+  "environment": "preview",
+  "notes": "Préversion : Workers + D1 (liaison DB). La production reste sur Netlify (miles-companion.netlify.app) ; ne pas publier l'environnement production ici sans décision explicite."
+}

@@ -4,8 +4,8 @@ import { CheckCircle2, HeartHandshake, Loader2, Send } from "lucide-react";
 import { submitNetlifyForm } from "../lib/publicApi";
 
 const SUBJECTS = [
-  "Soutenir le projet",
   "Poser une question",
+  "Proposer notre aide",
   "Signaler un problème sur le site",
   "Autre",
 ];
@@ -67,10 +67,14 @@ export function ContactCard() {
           <HeartHandshake size={14} aria-hidden="true" />
           Rester en contact
         </p>
-        <h3 id="mp-contact-title">Soutenir le projet, nous écrire.</h3>
+        <h3 id="mp-contact-title">
+          Une question, une idée ?
+          <br />
+          Écrivez-nous.
+        </h3>
         <p>
           Une idée, un retour, envie de tester le prototype ou de donner un coup de main ?
-          Laissez vos coordonnées : chaque message est lu.
+          Laissez vos coordonnées : chaque message est lu, et nous vous répondons par e-mail.
         </p>
       </div>
 

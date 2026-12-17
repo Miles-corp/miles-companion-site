@@ -36,7 +36,7 @@ import { ContactCard } from "../components/ContactCard";
 import { LocalCloudSwitch } from "../components/LocalCloudSwitch";
 import { PrototypeViewer } from "../components/PrototypeViewer";
 import { ReviewPulse } from "../components/ReviewPulse";
-import { ShareContest } from "../components/ShareContest";
+import { SupportCard } from "../components/SupportCard";
 import {
   FAQ_ITEMS,
   NAV_ITEMS,
@@ -59,7 +59,7 @@ const MARQUEE_ITEMS = [
   "Mémoire sur la box",
   "Actions confirmées",
   "Sans cloud par défaut",
-  "Concours de lancement ouvert",
+  "Concours Innovez · Science & Vie Junior",
 ];
 
 const STEPS: { icon: LucideIcon; title: string; detail: string }[] = [
@@ -98,7 +98,7 @@ const LIMITS: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Trophy,
     title: "Pas de boutique, pas de prix.",
-    body: "Miles Box n'est pas en vente aujourd'hui. Vous pouvez suivre le projet, nous écrire ou tenter votre chance au concours.",
+    body: "Miles Box n'est pas en vente aujourd'hui. Vous pouvez suivre le projet, nous écrire ou nous soutenir au Concours Innovez.",
   },
   {
     icon: Zap,
@@ -279,9 +279,9 @@ export function PresentationPage() {
           </nav>
 
           <div className="mp-nav-actions">
-            <a href="#concours" className="mp-nav-cta">
+            <a href="#soutenir" className="mp-nav-cta">
               <Trophy size={14} aria-hidden="true" />
-              Tenter ma chance
+              Nous soutenir
             </a>
             <button
               type="button"
@@ -313,9 +313,9 @@ export function PresentationPage() {
                   <ArrowRight size={15} aria-hidden="true" />
                 </a>
               ))}
-              <a href="#concours" className="mp-mobile-cta" onClick={closeMenu}>
+              <a href="#soutenir" className="mp-mobile-cta" onClick={closeMenu}>
                 <Trophy size={15} aria-hidden="true" />
-                Tenter ma chance
+                Nous soutenir
                 <ArrowUpRight size={15} aria-hidden="true" />
               </a>
               <Link to="/connexion" className="mp-mobile-secondary" onClick={closeMenu}>
@@ -393,29 +393,12 @@ export function PresentationPage() {
               3D, encore perfectible.
             </motion.p>
 
-            <motion.div
-              className="mp-actions"
-              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.46, ease: EASE }}
-            >
-              <a href="#prototype" className="mp-button mp-button--primary">
-                Découvrir le prototype
-                <ArrowDown size={16} aria-hidden="true" />
-              </a>
-              <a href="#concours" className="mp-button mp-button--ghost">
-                <Trophy size={15} aria-hidden="true" />
-                Participer au concours
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
-            </motion.div>
-
             <motion.ul
               className="mp-proof"
               aria-label="Repères"
-              initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, delay: 0.6 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.48, ease: EASE }}
             >
               {PROOF.map((item) => (
                 <li key={item}>
@@ -705,7 +688,7 @@ export function PresentationPage() {
                 </h2>
                 <p className="mp-section-lead">
                   Le projet avance à découvert. Dites-nous ce que vous en pensez, partagez-le
-                  autour de vous ou écrivez-nous directement.
+                  pour nous soutenir au Concours Innovez ou écrivez-nous directement.
                 </p>
               </div>
             </header>
@@ -717,7 +700,7 @@ export function PresentationPage() {
 
           <div className="mp-endcap-grid">
             <Reveal className="mp-endcap-col">
-              <ShareContest />
+              <SupportCard />
             </Reveal>
             <Reveal className="mp-endcap-col" delay={0.08}>
               <ContactCard />

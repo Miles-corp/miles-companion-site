@@ -5,15 +5,12 @@
  */
 import { getVisitorId, registerReferralVisit, SHARE_CODE_RE } from "./publicApi";
 
-const ENTRY_KEY = "miles.contest.entry.v1";
-const REF_SENT_KEY = "miles.ref.sent.v1";
+const SUPPORT_CODE_KEY = "miles.support.code.v1";
+const REF_SENT_KEY = "miles.ref.sent.v2";
 
 function ownCode(): string | null {
   try {
-    const raw = window.localStorage.getItem(ENTRY_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { code?: unknown };
-    return typeof parsed.code === "string" ? parsed.code : null;
+    return window.localStorage.getItem(SUPPORT_CODE_KEY);
   } catch {
     return null;
   }

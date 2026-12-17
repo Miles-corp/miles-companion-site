@@ -1,0 +1,440 @@
+/**
+ * Préversion Freebuff Sites (Cloudflare Worker + D1) du site Miles Companion.
+ *
+ * - Sert le build statique `dist/` et renvoie `index.html` pour les routes de
+ *   l'application (`/connexion`, `/presentation`…) ;
+ * - Reprend les contrats de `netlify/functions/api.mjs` :
+ *     GET/POST /api/vote, POST /api/ref, GET /api/contest ;
+ * - Reçoit le formulaire de contact (`POST /__forms.html`, formulaire
+ *   « contact ») et l'enregistre dans D1. Sur Netlify, c'est Netlify Forms
+ *   qui joue ce rôle ; ici, aucune notification e-mail n'est envoyée.
+ *
+ * Aucun secret n'est manipulé : la base D1 est fournie par la plateforme.
+ */
+
+const SITE_ORIGIN = "https://miles-companion.netlify.app";
+const VISITOR_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const CODE_RE = /^[A-Z2-9]{6}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const NOT_LINKED =
+  "Cette copie publique n'est reliée à aucune Miles Box. Le cockpit s'ouvre sur votre box, sur le réseau local.";
+
+const RATE_LIMITS = {
+  write: { minute: 30, hour: 300 },
+  read: { minute: 120, hour: 1200 },
+};
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
+
+const SECURITY_HEADERS = {
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.ngrok-free.app https://*.ngrok-free.dev https://*.trycloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
+class HttpError extends Error {
+  constructor(status, message, headers = {}) {
+    super(message);
+    this.status = status;
+    this.headers = headers;
+  }
+}
+
+function json(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...extraHeaders,
+    },
+  });
+}
+
+function randomHex(bytes = 6) {
+  const buffer = new Uint8Array(bytes);
+  crypto.getRandomValues(buffer);
+  return Array.from(buffer, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+let schemaReady = null;
+
+function ensureSchema(env) {
+  if (!env.DB) {
+    return Promise.reject(new HttpError(503, "Base de données indisponible sur cette préversion."));
+  }
+  if (!schemaReady) {
+    schemaReady = env.DB.batch([
+      env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS votes (visitor TEXT PRIMARY KEY, choice TEXT NOT NULL, stamp INTEGER NOT NULL)",
+      ),
+      env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS visits (code TEXT NOT NULL, visitor TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (code, visitor))",
+      ),
+      env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS contact_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, subject TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL)",
+      ),
+      env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS rate_events (id INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, ip_hash TEXT NOT NULL, minute_bucket INTEGER NOT NULL, hour_bucket INTEGER NOT NULL, created_at INTEGER NOT NULL)",
+      ),
+      env.DB.prepare(
+        "CREATE INDEX IF NOT EXISTS idx_rate_window ON rate_events (scope, ip_hash, hour_bucket, minute_bucket)",
+      ),
+    ]).catch((error) => {
+      schemaReady = null;
+      throw error;
+    });
+  }
+  return schemaReady;
+}
+
+async function readJson(request) {
+  const type = (request.headers.get("content-type") || "").toLowerCase();
+  if (!type.includes("application/json")) {
+    throw new HttpError(415, "Le corps de la requête doit être en JSON.");
+  }
+  const text = await request.text();
+  if (text.length > 4096) throw new HttpError(413, "Requête trop volumineuse.");
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new HttpError(400, "Requête JSON invalide.");
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new HttpError(400, "Requête JSON invalide.");
+  }
+  return data;
+}
+
+function validVisitor(value) {
+  if (typeof value !== "string" || !VISITOR_RE.test(value)) {
+    throw new HttpError(400, "Identifiant de visiteur invalide.");
+  }
+  return value;
+}
+
+function validCode(value) {
+  if (typeof value !== "string" || !CODE_RE.test(value)) {
+    throw new HttpError(400, "Code de partage invalide.");
+  }
+  return value;
+}
+
+function requestOrigin(request) {
+  const origin = request.headers.get("origin");
+  if (origin) {
+    if (origin === "null") return null;
+    try {
+      return new URL(origin).origin;
+    } catch {
+      return null;
+    }
+  }
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function assertSameSite(request) {
+  const origin = requestOrigin(request);
+  if (!origin) throw new HttpError(403, "Origine non autorisée.");
+  const own = new URL(request.url).origin;
+  if (origin === own || origin === SITE_ORIGIN) return;
+  throw new HttpError(403, "Origine non autorisée.");
+}
+
+function clientIp(request) {
+  const direct = request.headers.get("cf-connecting-ip");
+  if (direct) return direct.trim();
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return "unknown";
+}
+
+async function hashIp(ip) {
+  const data = new TextEncoder().encode(ip);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 32);
+}
+
+/** Limitation de débit : une ligne par requête, comptée dans la minute et l'heure. */
+async function consumeRateLimit(env, scope, ip, limits) {
+  const now = Date.now();
+  const minuteBucket = Math.floor(now / MINUTE_MS);
+  const hourBucket = Math.floor(now / HOUR_MS);
+  const ipHash = await hashIp(ip);
+  const inserted = await env.DB.prepare(
+    "INSERT INTO rate_events (scope, ip_hash, minute_bucket, hour_bucket, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(scope, ipHash, minuteBucket, hourBucket, now)
+    .run();
+  const id = inserted.meta && inserted.meta.last_row_id;
+
+  const minuteCount = Number(
+    await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM rate_events WHERE scope = ? AND ip_hash = ? AND minute_bucket = ?",
+    )
+      .bind(scope, ipHash, minuteBucket)
+      .first("n"),
+  );
+  if (minuteCount > limits.minute) {
+    if (id) await env.DB.prepare("DELETE FROM rate_events WHERE id = ?").bind(id).run().catch(() => {});
+    const retryAfter = Math.max(1, Math.ceil(((minuteBucket + 1) * MINUTE_MS - now) / 1000));
+    throw new HttpError(429, "Trop de requêtes. Réessayez dans quelques secondes.", {
+      "retry-after": String(retryAfter),
+    });
+  }
+
+  const hourCount = Number(
+    await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM rate_events WHERE scope = ? AND ip_hash = ? AND hour_bucket = ?",
+    )
+      .bind(scope, ipHash, hourBucket)
+      .first("n"),
+  );
+  if (hourCount > limits.hour) {
+    if (id) await env.DB.prepare("DELETE FROM rate_events WHERE id = ?").bind(id).run().catch(() => {});
+    const retryAfter = Math.max(1, Math.ceil(((hourBucket + 1) * HOUR_MS - now) / 1000));
+    throw new HttpError(429, "Trop de requêtes. Réessayez plus tard.", {
+      "retry-after": String(retryAfter),
+    });
+  }
+
+  // Nettoyage opportuniste des fenêtres anciennes (2 % des requêtes).
+  if (Math.random() < 0.02) {
+    await env.DB.prepare("DELETE FROM rate_events WHERE created_at < ?")
+      .bind(now - 2 * HOUR_MS)
+      .run()
+      .catch(() => {});
+  }
+}
+
+/* ---------- votes ---------- */
+
+async function computeVotes(env, visitor) {
+  const rows = await env.DB.prepare("SELECT visitor, choice FROM votes").all();
+  let up = 0;
+  let down = 0;
+  let myVote = null;
+  for (const row of rows.results || []) {
+    if (row.choice === "up") up += 1;
+    else if (row.choice === "down") down += 1;
+    if (row.visitor === visitor) myVote = row.choice;
+  }
+  return { up, down, myVote };
+}
+
+async function handleVoteGet(url, request, env) {
+  await consumeRateLimit(env, "read", clientIp(request), RATE_LIMITS.read);
+  const raw = url.searchParams.get("visitor");
+  const visitor = raw ? validVisitor(raw) : "";
+  return json(await computeVotes(env, visitor));
+}
+
+async function handleVotePost(request, env) {
+  assertSameSite(request);
+  await consumeRateLimit(env, "write", clientIp(request), RATE_LIMITS.write);
+  const body = await readJson(request);
+  const visitor = validVisitor(body.visitor);
+  const choice = body.vote;
+  if (choice !== "up" && choice !== "down") {
+    throw new HttpError(400, "Vote invalide.");
+  }
+  await env.DB.prepare(
+    "INSERT INTO votes (visitor, choice, stamp) VALUES (?, ?, ?) ON CONFLICT(visitor) DO UPDATE SET choice = excluded.choice, stamp = excluded.stamp",
+  )
+    .bind(visitor, choice, Date.now())
+    .run();
+  return json(await computeVotes(env, visitor));
+}
+
+/* ---------- parrainage (visites par lien de soutien) ---------- */
+
+async function countVisits(env, code) {
+  const value = await env.DB.prepare("SELECT COUNT(*) AS n FROM visits WHERE code = ?").bind(code).first("n");
+  return Number(value) || 0;
+}
+
+async function handleReferral(request, env) {
+  assertSameSite(request);
+  await consumeRateLimit(env, "write", clientIp(request), RATE_LIMITS.write);
+  const body = await readJson(request);
+  const code = validCode(body.code);
+  const visitor = validVisitor(body.visitor);
+  await env.DB.prepare("INSERT OR IGNORE INTO visits (code, visitor, created_at) VALUES (?, ?, ?)")
+    .bind(code, visitor, Date.now())
+    .run();
+  return json({ ok: true, visits: await countVisits(env, code) });
+}
+
+async function handleContest(url, request, env) {
+  await consumeRateLimit(env, "read", clientIp(request), RATE_LIMITS.read);
+  const code = validCode(url.searchParams.get("code") || "");
+  return json({ visits: await countVisits(env, code) });
+}
+
+/* ---------- formulaire de contact ---------- */
+
+async function handleFormPost(request, env) {
+  assertSameSite(request);
+  await consumeRateLimit(env, "write", clientIp(request), RATE_LIMITS.write);
+  const type = (request.headers.get("content-type") || "").toLowerCase();
+  if (!type.includes("application/x-www-form-urlencoded")) {
+    throw new HttpError(415, "Format de formulaire non pris en charge.");
+  }
+  const text = await request.text();
+  if (text.length > 12_000) throw new HttpError(413, "Message trop volumineux.");
+  const params = new URLSearchParams(text);
+  if (params.get("form-name") !== "contact") {
+    throw new HttpError(404, "Formulaire inconnu.");
+  }
+  const textResponse = (body, status = 200) =>
+    new Response(body, {
+      status,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  // Champ piège rempli : on répond « ok » sans rien enregistrer.
+  if ((params.get("bot-field") || "").trim()) return textResponse("ok");
+
+  const name = (params.get("name") || "").trim().slice(0, 80);
+  const email = (params.get("email") || "").trim().toLowerCase().slice(0, 160);
+  const subject = (params.get("subject") || "").trim().slice(0, 120) || "Autre";
+  const message = (params.get("message") || "").trim();
+  const consent = params.get("consent") === "oui";
+  if (name.length < 1) throw new HttpError(400, "Le nom est requis.");
+  if (!EMAIL_RE.test(email)) throw new HttpError(400, "L'adresse e-mail n'est pas valide.");
+  if (message.length < 10 || message.length > 2500) {
+    throw new HttpError(400, "Le message doit contenir entre 10 et 2500 caractères.");
+  }
+  if (!consent) throw new HttpError(400, "Le consentement est requis.");
+
+  await env.DB.prepare(
+    "INSERT INTO contact_messages (name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(name, email, subject, message, Date.now())
+    .run();
+  return textResponse("ok");
+}
+
+async function handleApi(request, env, url) {
+  try {
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    const method = request.method.toUpperCase();
+
+    if (path === "/__forms.html") {
+      if (method === "POST") return await handleFormPost(request, env);
+      throw new HttpError(405, "Méthode non autorisée.", { allow: "POST" });
+    }
+
+    await ensureSchema(env);
+
+    if (path === "/api/vote") {
+      if (method === "GET") return await handleVoteGet(url, request, env);
+      if (method === "POST") return await handleVotePost(request, env);
+      throw new HttpError(405, "Méthode non autorisée.", { allow: "GET, POST" });
+    }
+    if (path === "/api/ref") {
+      if (method === "POST") return await handleReferral(request, env);
+      throw new HttpError(405, "Méthode non autorisée.", { allow: "POST" });
+    }
+    if (path === "/api/contest") {
+      if (method === "GET") return await handleContest(url, request, env);
+      throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
+    }
+    return json({ error: NOT_LINKED }, 404);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return json({ error: error.message }, error.status, error.headers);
+    }
+    console.error("[freebuff-api] erreur inattendue", error && error.stack ? error.stack : error);
+    return json({ error: "Service momentanément indisponible. Réessayez dans un instant." }, 503);
+  }
+}
+
+function assetHeaders(response, path, url) {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) headers.set(key, value);
+  if (path.startsWith("/app/")) {
+    headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  } else if (path.startsWith("/assets/") || path.startsWith("/icons/")) {
+    headers.set("Cache-Control", "public, max-age=604800");
+  } else if (path === "/sw.js" || path === "/" || path === "/index.html" || headers.get("content-type")?.includes("text/html")) {
+    headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+  } else if (path === "/manifest.webmanifest") {
+    headers.set("Content-Type", "application/manifest+json");
+    headers.set("Cache-Control", "public, max-age=3600");
+  } else if (path === "/__forms.html") {
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return headers;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    const method = request.method.toUpperCase();
+
+    if (path.startsWith("/api/") || path === "/__forms.html") {
+      return handleApi(request, env, url);
+    }
+
+    let response;
+    try {
+      response = await env.ASSETS.fetch(request);
+    } catch (error) {
+      console.error("[freebuff-assets] erreur", error && error.message ? error.message : error);
+      return new Response("Service momentanément indisponible.", {
+        status: 503,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
+
+    const accept = request.headers.get("accept") || "";
+    const hasExtension = /\.[a-z0-9]{1,8}$/i.test(path);
+    const wantsHtml = response.headers.get("content-type")?.includes("text/html") ?? false;
+
+    // Le repli SPA des assets renvoie index.html pour un fichier absent : un
+    // fichier demandé (image, script, XML…) doit rester un vrai 404.
+    if (hasExtension && path !== "/index.html" && wantsHtml) {
+      const notFound = new Response("Introuvable.", {
+        status: 404,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      });
+      for (const [key, value] of Object.entries(SECURITY_HEADERS)) notFound.headers.set(key, value);
+      return notFound;
+    }
+
+    // Repli SPA : toute route HTML sans fichier correspondant rend index.html.
+    if (response.status === 404 && (method === "GET" || method === "HEAD") && accept.includes("text/html") && !hasExtension) {
+      const fallback = await env.ASSETS.fetch(new Request(new URL("/index.html", url), { method: "GET" }));
+      if (fallback.ok) {
+        response = new Response(method === "HEAD" ? null : fallback.body, {
+          status: 200,
+          headers: fallback.headers,
+        });
+      }
+    }
+
+    const headers = assetHeaders(response, path, url);
+    return new Response(method === "HEAD" ? null : response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  },
+};

@@ -1,17 +1,17 @@
 /**
  * Contenu éditorial et réglages de la page de présentation.
  *
- * Le concours est volontairement centralisé ici : le lot, les dates et les
- * règles se modifient à un seul endroit. Le titre, la description, les balises
- * de partage et le JSON-LD de index.html sont générés depuis ce fichier au
- * build (voir vite.config.ts).
+ * Le concours Innovez est centralisé ici : son nom, son organisateur et son
+ * lien officiel se modifient à un seul endroit. Le titre, la description, les
+ * balises de partage et le JSON-LD de index.html sont générés depuis ce
+ * fichier au build (voir vite.config.ts).
  */
 export const SITE_URL = "https://miles-companion.netlify.app";
 export const PUBLIC_REPO = "https://github.com/Miles-corp/miles-companion-site";
 
 export const PAGE_TITLE = "Miles Box — l'assistant IA local qui reste chez vous";
 export const PAGE_DESCRIPTION =
-  "Miles Box, le prototype d'assistant IA local de Miles Companion : mémoire sur la box, capteurs réels, actions confirmées. Photos retouchées en studio.";
+  "Miles Box, prototype d'assistant IA local : mémoire sur la box, capteurs réels, actions confirmées. Projet de deux développeurs au concours Innovez.";
 export const OG_IMAGE = `${SITE_URL}/assets/img/og-miles-box-studio.jpg`;
 export const OG_IMAGE_ALT =
   "Le prototype bleu de Miles Box, imprimé en 3D, sur fond sombre, avec son monogramme MILES en relief.";
@@ -21,27 +21,14 @@ export const NAV_ITEMS = [
   { href: "#cockpit", label: "Le cockpit" },
   { href: "#local", label: "Local d'abord" },
   { href: "#faq", label: "Questions" },
-  { href: "#concours", label: "Concours" },
+  { href: "#soutenir", label: "Nous soutenir" },
 ];
 
-export const CONTEST = {
-  enabled: true,
-  name: "Concours de lancement Miles Box",
-  prize: "un boîtier prototype Miles Box",
-  startLabel: "16 décembre 2026",
-  endLabel: "31 janvier 2027 à 23 h 59",
-  endIso: "2027-01-31T22:59:59.000Z",
-  drawLabel: "3 février 2027",
-  timezone: "heure de Paris",
-  rules: [
-    "Concours gratuit, sans obligation d'achat, organisé par Milescorp, éditeur du site.",
-    "Ouvert du 16 décembre 2026 au 31 janvier 2027 à 23 h 59 (heure de Paris), en France métropolitaine.",
-    "Une participation par personne, avec une adresse e-mail valide. Les doublons éventuels sont écartés au tirage.",
-    "Lot : un boîtier prototype Miles Box imprimé en 3D, non commercialisé.",
-    "Tirage au sort le 3 février 2027 parmi les personnes inscrites.",
-    "Partager le site aide à le faire connaître, mais n'est pas obligatoire pour participer et ne change pas les chances au tirage.",
-    "Nom et e-mail servent uniquement à contacter la personne gagnante. Ils sont supprimés après le tirage, sur simple demande via le formulaire de contact du site. Pour toute question : formulaire de contact du site.",
-  ],
+/** Concours d'inventions auquel le projet est inscrit. */
+export const COMPETITION = {
+  name: "Concours Innovez",
+  organizer: "Science & Vie Junior",
+  url: "https://science-et-vie-junior.fr/concours-innovez/",
 };
 
 export const FAQ_ITEMS = [
@@ -55,19 +42,19 @@ export const FAQ_ITEMS = [
   },
   {
     q: "Mes données partent-elles dans le cloud ?",
-    a: "Le cockpit, la mémoire, les missions et les journaux restent sur la box. Le site de présentation que vous lisez est hébergé sur Netlify, mais la box n'envoie rien vers lui. Pour le modèle IA, vous choisissez sur la box un fournisseur local ou un service distant : rien n'est imposé.",
+    a: "Le cockpit, la mémoire, les missions et les journaux restent sur la box. Le site de présentation que vous lisez est hébergé séparément, mais la box n'envoie rien vers lui. Pour le modèle IA, vous choisissez sur la box un fournisseur local ou un service distant : rien n'est imposé.",
   },
   {
     q: "Comment les actions sensibles sont-elles protégées ?",
     a: "Une action sensible ne démarre qu'après votre confirmation. Le jeton de confirmation est à usage unique et expire au bout de 60 secondes. Les comptes sont créés sur la box, avec deux administrateurs maximum, et l'interface n'affiche jamais vos clés d'accès.",
   },
   {
-    q: "Le concours de lancement est-il payant ?",
-    a: "Non. Le concours est gratuit et sans obligation d'achat. Il se termine le 31 janvier 2027 à 23 h 59 (heure de Paris) et le tirage au sort a lieu le 3 février 2027. Une participation par personne, ouverte en France métropolitaine. Le lot est un boîtier prototype Miles Box.",
+    q: "Qu'est-ce que le Concours Innovez ?",
+    a: "C'est un concours d'inventions proposé par Science & Vie Junior. Miles Box y est inscrit, porté par deux développeurs. Le concours ne se déroule pas sur ce site : ici, vous pouvez nous soutenir en partageant la page ou en nous écrivant.",
   },
   {
     q: "Puis-je acheter une Miles Box ?",
-    a: "Pas pour le moment. Vous pouvez suivre le projet en laissant votre e-mail dans le formulaire de contact, nous écrire pour proposer votre aide, ou participer au concours de lancement.",
+    a: "Pas pour le moment. Vous pouvez suivre le projet en nous écrivant via le formulaire de contact, proposer votre aide, ou nous soutenir au Concours Innovez en partageant le site.",
   },
 ];
 
@@ -122,7 +109,7 @@ export function buildStructuredData() {
         },
         inLanguage: "fr",
         datePublished: "2026-12-16",
-        dateModified: "2026-12-16",
+        dateModified: "2026-12-17",
       },
       {
         "@type": "SoftwareApplication",

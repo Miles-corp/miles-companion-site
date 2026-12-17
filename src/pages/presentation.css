@@ -408,7 +408,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(28px, 5vw, 68px);
   align-items: center;
   min-height: calc(100dvh - 68px - 106px);
@@ -461,13 +461,6 @@
   color: var(--mp-muted);
   font-size: clamp(1rem, 1.1vw, 1.1rem);
   line-height: 1.68;
-}
-
-.mp-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 30px;
 }
 
 .mp-button {
@@ -535,7 +528,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 22px;
-  margin-top: 28px;
+  margin-top: 30px;
   padding: 0;
   list-style: none;
   font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
@@ -2370,7 +2363,7 @@
 
 .mp-endcap-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
   margin-top: 16px;
@@ -2554,7 +2547,60 @@
 .mp-share-kit {
   display: grid;
   gap: 12px;
-  margin-top: 22px;
+  margin: 22px 0;
+}
+
+.mp-support-steps {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mp-support-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid rgba(244, 240, 231, 0.1);
+  border-radius: 14px;
+  background: rgba(8, 10, 16, 0.24);
+}
+
+.mp-support-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(216, 255, 87, 0.12);
+  color: var(--mp-acid);
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.mp-support-steps strong {
+  display: block;
+  color: var(--mp-cream);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mp-support-steps p {
+  margin-top: 3px;
+  color: rgba(244, 240, 231, 0.64);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mp-support-invite {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 22px;
+  justify-items: start;
 }
 
 .mp-share-ok {
@@ -2686,65 +2732,33 @@
   margin-top: 0;
 }
 
-.mp-share-closed {
-  margin-top: 22px;
-  padding: 16px 18px;
-  border: 1px solid rgba(244, 240, 231, 0.16);
-  border-radius: 14px;
-  background: rgba(244, 240, 231, 0.04);
-  color: rgba(244, 240, 231, 0.8);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.mp-rules {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(244, 240, 231, 0.12);
-}
-
-.mp-rules summary {
+.mp-share-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  width: fit-content;
-  color: rgba(244, 240, 231, 0.6);
-  font-size: 11.5px;
-  font-weight: 500;
-  list-style: none;
-  cursor: pointer;
-}
-
-.mp-rules summary::-webkit-details-marker {
-  display: none;
-}
-
-.mp-rules summary::before {
-  content: "+";
-  color: var(--mp-acid);
-  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
-  font-weight: 500;
-}
-
-.mp-rules[open] summary::before {
-  content: "−";
-}
-
-.mp-rules summary:hover {
-  color: var(--mp-cream);
-}
-
-.mp-rules ul {
-  display: grid;
-  gap: 7px;
-  margin-top: 12px;
-  padding-left: 18px;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid rgba(244, 240, 231, 0.12);
   color: rgba(244, 240, 231, 0.58);
   font-size: 11.5px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
-.mp-rules li::marker {
+.mp-share-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mp-cream);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(216, 255, 87, 0.5);
+  text-underline-offset: 3px;
+  transition: color 0.2s;
+}
+
+.mp-share-link:hover {
   color: var(--mp-acid);
 }
 
@@ -3057,16 +3071,12 @@
     font-size: 0.98rem;
   }
 
-  .mp-actions {
-    margin-top: 24px;
-  }
-
-  .mp-actions .mp-button {
-    flex: 1 1 100%;
-  }
-
   .mp-proof {
     gap: 8px 16px;
+  }
+
+  .mp-support-invite .mp-button {
+    width: 100%;
   }
 
   .mp-stage {

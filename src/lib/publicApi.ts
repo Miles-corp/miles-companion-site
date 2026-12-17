@@ -145,4 +145,6 @@ export async function submitNetlifyForm(
   if (!response.ok) {
     throw new Error("L'envoi n'a pas abouti. Réessayez dans un instant.");
   }
+  // Consomme la réponse pour libérer le flux réseau.
+  await response.text().catch(() => undefined);
 }
