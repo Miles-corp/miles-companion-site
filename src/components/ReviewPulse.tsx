@@ -156,7 +156,7 @@ export function ReviewPulse() {
               className="mp-vote-count"
               initial={reduceMotion ? false : { y: 12, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 320, damping: 24 }}
+              transition={{ type: "spring", stiffness: 220, damping: 36 }}
             >
               {ready ? up : "—"}
             </motion.strong>
@@ -185,7 +185,7 @@ export function ReviewPulse() {
               className="mp-vote-count"
               initial={reduceMotion ? false : { y: 12, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 320, damping: 24 }}
+              transition={{ type: "spring", stiffness: 220, damping: 36 }}
             >
               {ready ? down : "—"}
             </motion.strong>

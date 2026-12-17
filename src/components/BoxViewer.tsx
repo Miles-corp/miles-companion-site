@@ -12,6 +12,8 @@ const DRAG_SPEED = 0.0085;
 /** Délai avant que le boîtier reprenne sa rotation douce après un geste. */
 const RESUME_DELAY = 2400;
 const INITIAL_ROTATION = -0.18;
+/** Largeur de référence du boîtier (m), pour dimensionner l'ombre de contact. */
+const REFERENCE_SPAN = 0.207;
 
 interface ViewerApi {
   reset: () => void;
@@ -120,6 +122,8 @@ export function BoxViewer() {
 
         const pivot = new THREE.Group();
         scene.add(pivot);
+        const gltfGeometries = new Set<import("three").BufferGeometry>();
+        const gltfMaterials = new Set<import("three").Material>();
 
         const material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color("#1029d6"),
@@ -258,6 +262,13 @@ export function BoxViewer() {
             model.traverse((child) => {
               if ((child as { isMesh?: boolean }).isMesh) {
                 const mesh = child as import("three").Mesh;
+                if (mesh.geometry) gltfGeometries.add(mesh.geometry);
+                const original = mesh.material;
+                if (Array.isArray(original)) {
+                  for (const item of original) gltfMaterials.add(item);
+                } else if (original) {
+                  gltfMaterials.add(original);
+                }
                 mesh.material = material;
                 mesh.castShadow = true;
                 mesh.receiveShadow = false;
@@ -282,7 +293,7 @@ export function BoxViewer() {
             camera.lookAt(target);
             camera.updateProjectionMatrix();
 
-            blob.scale.setScalar(radius / 0.207);
+            blob.scale.setScalar(radius / REFERENCE_SPAN);
             loaded = true;
             resize();
             setReady(true);
@@ -307,6 +318,8 @@ export function BoxViewer() {
           stage.removeEventListener("pointercancel", endDrag);
           stage.removeEventListener("lostpointercapture", endDrag);
           apiRef.current = null;
+          for (const geometry of gltfGeometries) geometry.dispose();
+          for (const item of gltfMaterials) item.dispose();
           material.dispose();
           blobTexture.dispose();
           blob.geometry.dispose();
@@ -349,7 +362,8 @@ export function BoxViewer() {
         ref={stageRef}
         className="mp-viewer-stage"
         tabIndex={0}
-        role="img"
+        role="group"
+        aria-roledescription="visionneuse 3D"
         aria-label="Boîtier Miles Box en 3D. Faites glisser pour le faire tourner, ou utilisez les flèches gauche et droite du clavier."
         onKeyDown={onKeyDown}
       >
