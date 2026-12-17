@@ -147,20 +147,35 @@ async function main() {
   }
   const { key, source } = resolveKey(options);
 
-  let response;
-  try {
-    response = await fetch(`${base}/api/contact/messages`, {
-      method: "GET",
-      headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(25_000),
-    });
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+  // Deux essais au maximum : un 404 ou un 5xx juste après un redéploiement de la
+  // préversion peut venir d'une propagation encore en cours.
+  let response = null;
+  let raw = "";
+  let networkError = "";
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      response = await fetch(`${base}/api/contact/messages`, {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(25_000),
+      });
+      raw = await response.text().catch(() => "");
+    } catch (error) {
+      response = null;
+      networkError = error instanceof Error ? error.message : String(error);
+    }
+    const retryable = !response || response.status === 404 || response.status >= 500;
+    if (attempt === 1 && retryable) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      continue;
+    }
+    break;
+  }
+  if (!response) {
     throw new CliError(
-      `Impossible de joindre ${base} : ${detail}\nVérifiez la connexion réseau puis réessayez.`,
+      `Impossible de joindre ${base} : ${networkError}\nVérifiez la connexion réseau puis réessayez.`,
     );
   }
-  const raw = await response.text().catch(() => "");
   let payload = null;
   try {
     payload = JSON.parse(raw);
@@ -185,6 +200,14 @@ async function main() {
         [
           `Lecture indisponible (503) : ${detail || "secret CONTACT_READ_KEY absent côté Worker."}`,
           "Voir docs/CONTACT_PREVERSION.md (section « Accès des développeurs »).",
+        ].join("\n"),
+      );
+    }
+    if (response.status === 404) {
+      throw new CliError(
+        [
+          "Point d'entrée de lecture introuvable (404) sur cette préversion.",
+          "Le Worker déployé ne propose pas encore /api/contact/messages : redéployez la préversion (voir docs/CONTACT_PREVERSION.md).",
         ].join("\n"),
       );
     }
