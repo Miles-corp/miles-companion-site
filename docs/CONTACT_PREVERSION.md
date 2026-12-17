@@ -128,7 +128,57 @@ visiteur, sans donnée personnelle) :
   `{ "count": <total>, "shared": true }`.
 
 Mêmes protections que les autres écritures : origine du site exigée (403 sinon)
-et limitation de débit par adresse IP.
+et limitation de débit par adresse IP. Tant que personne n'a partagé la page, le
+compteur affiche 0 et le message « Soyez la première personne à partager la
+page. ».
+
+## Remise à zéro des compteurs (votes, partages, visites)
+
+Pour repartir de zéro (0 vote, 0 partage) avant publication ou après des votes
+et partages de test :
+
+```bash
+node scripts/reset-public-counters.mjs
+```
+
+La commande utilise la même clé que la lecture des messages
+(`MILES_CONTACT_READ_KEY` ou `~/.miles-contact-read-key`) et appelle
+`POST /api/admin/reset-counters` sur la préversion avec l'en-tête
+`Authorization: Bearer <clé>` (secret `CONTACT_READ_KEY`). Le Worker supprime :
+
+- les votes (table D1 `votes`, likes et dislikes) ;
+- les partages (table D1 `shares`) ;
+- les visites de parrainage (table D1 `visits`, compteur « visites par lien ») ;
+- les fenêtres de limitation de débit (table D1 `rate_events`).
+
+Les messages de contact (`contact_messages`) ne sont **pas** supprimés. La
+commande vérifie ensuite `GET /api/vote` et `GET /api/share` : elle échoue si un
+compteur n'est pas à zéro.
+
+À savoir :
+
+- **Avant publication** : lancer la commande pour que le site public démarre à
+  0 vote et 0 partage. Elle reste valable après chaque redéploiement : les
+données sont supprimées dans la base D1 de la préversion, pas dans le build ;
+  un redéploiement ne les recrée pas.
+- **Après des essais** (votes, partages, tests automatiques) : relancer la
+  commande. Les navigateurs qui avaient déjà voté gardent leur cookie, mais
+  leur vote n'existe plus dans la base : à leur prochaine visite, la page
+  affiche 0 et ils peuvent voter à nouveau.
+- **Options** : `--url=<adresse>` (défaut : `freebuff/site.json`, ou
+  `MILES_PREVIEW_URL`), `--key-file=<chemin>`, `--help`. Elle ne supprime rien
+  sur le site Netlify (production), qui n'est pas concerné tant que la
+  publication n'a pas été autorisée.
+- **Erreurs** : `401` clé refusée ; `503` secret `CONTACT_READ_KEY` absent ou
+  Worker pas encore redéployé ; `404` Worker sans le point d'entrée
+  `/api/admin/reset-counters` ; `429` trop de requêtes (réessayer un instant
+  plus tard).
+
+État à zéro affiché par la page : « Aucun vote pour l'instant. Soyez la
+première personne à voter. », pourcentage « — », aucune date d'ouverture ni
+« dernier vote » ; « Soyez la première personne à partager la page. » pour les
+partages. Dès le premier vote réel, la carte affiche le total, le pourcentage,
+la date d'ouverture, le dernier vote et l'heure exacte du vote du visiteur.
 
 ## Limites connues
 

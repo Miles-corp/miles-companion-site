@@ -3,8 +3,9 @@
  *
  * - GET/POST /api/vote    : compteurs publics et vote unique par navigateur.
  *   Le serveur remet à chaque navigateur un identifiant aléatoire signé
- *   (cookie HttpOnly, SameSite=Lax) : un seul vote par navigateur, modifiable ;
- *   les totaux, horodatages et derniers votes viennent des événements stockés.
+ *   (cookie HttpOnly, SameSite=Lax) : un seul vote par navigateur, modifiable
+ *   ou retirable ({ "vote": "none" }) ; les totaux, horodatages et derniers
+ *   votes viennent des événements stockés (zéro au départ).
  * - POST     /api/ref     : compte une visite arrivée par un lien de partage.
  * - GET      /api/contest : nombre de visites d'un code de partage.
  *
@@ -386,6 +387,15 @@ async function handleVoteGet(request, context) {
   return json(await computeVotes(blobs, voter), 200, headers);
 }
 
+async function clearVoteEvents(blobs, visitor) {
+  const prefix = `${VOTE_KEY_PREFIX}${visitor}/`;
+  for await (const page of blobs.list({ prefix, paginate: true })) {
+    for (const blob of page.blobs || []) {
+      await blobs.delete(blob.key).catch(() => {});
+    }
+  }
+}
+
 async function handleVotePost(request, context) {
   assertSameSite(request);
   const blobs = store();
@@ -396,13 +406,17 @@ async function handleVotePost(request, context) {
   }
   const body = await readJson(request);
   const choice = body.vote;
-  if (choice !== "up" && choice !== "down") {
+  if (choice !== "up" && choice !== "down" && choice !== "none") {
     throw new HttpError(400, "Vote invalide.");
   }
 
-  const key = voteEventKey(visitor, choice);
-  await blobs.set(key, "1");
-  await pruneVoteEvents(blobs, visitor).catch(() => {});
+  if (choice === "none") {
+    await clearVoteEvents(blobs, visitor);
+  } else {
+    const key = voteEventKey(visitor, choice);
+    await blobs.set(key, "1");
+    await pruneVoteEvents(blobs, visitor).catch(() => {});
+  }
   return json(await computeVotes(blobs, visitor));
 }
 

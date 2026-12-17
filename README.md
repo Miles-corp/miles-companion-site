@@ -121,15 +121,29 @@ table D1 `shares`) utilisé par la page de présentation.
 - **Votes** : `GET/POST /api/vote`. À la première lecture, le serveur (Worker
   Freebuff ou fonction Netlify) remet au navigateur un identifiant aléatoire
   signé dans un cookie `HttpOnly` (`miles_voter`, `SameSite=Lax`, 1 an) : un
-  seul vote par navigateur, modifiable à tout moment (`upsert` par visiteur).
-  La réponse publique vient de la base : `up`, `down`, `total`, `myVote`,
-  `myStamp`, `firstVoteAt`, `lastVoteAt` et les 4 derniers votes horodatés
-  (`recent`). La page affiche ces horodatages réels (depuis quand les votes sont
-  ouverts, dernier vote, derniers votes) et refuse un vote sans cookie valide
-  (401). Secret de signature : variable `VOTE_SECRET` si définie, sinon une clé
-  aléatoire créée dans D1 (`meta.vote_secret`) ou dans Netlify Blobs
-  (`meta/vote-secret`). Un script de test peut lire les totaux avec
+  seul vote par navigateur, modifiable à tout moment (`upsert` par visiteur)
+  ou retirable en renvoyant `{ "vote": "none" }` (clic à nouveau sur le même
+  pouce). La réponse publique vient de la base : `up`, `down`, `total`,
+  `myVote`, `myStamp`, `firstVoteAt`, `lastVoteAt` et les 4 derniers votes
+  horodatés (`recent`). La page affiche ces horodatages réels (depuis quand les
+  votes sont ouverts, dernier vote, derniers votes) et refuse un vote sans
+  cookie valide (401). Secret de signature : variable `VOTE_SECRET` si définie,
+  sinon une clé aléatoire créée dans D1 (`meta.vote_secret`) ou dans Netlify
+  Blobs (`meta/vote-secret`). Un script de test peut lire les totaux avec
   `GET /api/vote` ; il ne peut pas voter sans le cookie signé.
+- **Départ à zéro** : aucune donnée de démonstration n'est livrée avec le site.
+  Tant qu'aucun vote réel n'existe, la carte affiche « Aucun vote pour l'instant.
+  Soyez la première personne à voter. », sans date d'ouverture ni dernier vote
+  (pourcentage « — ») ; le compteur de partages affiche « Soyez la première
+  personne à partager la page. ».
+- **Remise à zéro des compteurs** (avant publication ou après des essais) :
+  `node scripts/reset-public-counters.mjs`. La commande appelle
+  `POST /api/admin/reset-counters` sur la préversion (clé `CONTACT_READ_KEY`,
+  en-tête `Authorization: Bearer …`) et supprime votes, partages, visites de
+  parrainage et fenêtres de limitation ; les messages de contact ne sont pas
+  touchés. Les données étant en base (D1), la purge reste acquise après un
+  redéploiement et la commande peut être relancée à tout moment. Détails :
+  [`docs/CONTACT_PREVERSION.md`](docs/CONTACT_PREVERSION.md).
 
 ## Feuille de route
 

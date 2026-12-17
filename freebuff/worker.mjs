@@ -6,8 +6,10 @@
  * - Reprend les contrats de `netlify/functions/api.mjs` :
  *     GET/POST /api/vote, POST /api/ref, GET /api/contest ;
  *   pour le vote, le Worker remet à chaque navigateur un identifiant
- *   aléatoire signé (cookie HttpOnly) : un seul vote par navigateur, modifiable,
- *   et les compteurs publics viennent tous de la table D1 `votes`.
+ *   aléatoire signé (cookie HttpOnly) : un seul vote par navigateur, modifiable
+ *   (changer d'avis, ou retirer son vote avec { "vote": "none" }), et les
+ *   compteurs publics viennent tous de la table D1 `votes` (zéro au départ,
+ *   aucun jeu de données de démonstration).
  * - Reçoit le formulaire de contact (`POST /__forms.html`, formulaire
  *   « contact ») et l'enregistre dans D1. Sur Netlify, c'est Netlify Forms
  *   qui joue ce rôle. Ici, si le secret `BREVO_API_KEY` est configuré, une
@@ -17,6 +19,9 @@
  * - Liste les messages enregistrés pour les développeurs :
  *   `GET /api/contact/messages`, protégé par le secret `CONTACT_READ_KEY`
  *   (en-tête `Authorization: Bearer …`, voir docs/CONTACT_PREVERSION.md).
+ * - Remet à zéro les compteurs publics (votes, partages, visites de
+ *   parrainage, fenêtres de limitation) : `POST /api/admin/reset-counters`,
+ *   même clé `CONTACT_READ_KEY` ; commande : `node scripts/reset-public-counters.mjs`.
  *
  * Secrets manipulés (fournis par la plateforme, jamais journalisés) :
  * `CONTACT_READ_KEY` (lecture des messages) et, en option, `BREVO_API_KEY`
@@ -348,14 +353,19 @@ async function handleVotePost(request, env) {
   }
   const body = await readJson(request);
   const choice = body.vote;
-  if (choice !== "up" && choice !== "down") {
+  if (choice !== "up" && choice !== "down" && choice !== "none") {
     throw new HttpError(400, "Vote invalide.");
   }
-  await env.DB.prepare(
-    "INSERT INTO votes (visitor, choice, stamp) VALUES (?, ?, ?) ON CONFLICT(visitor) DO UPDATE SET choice = excluded.choice, stamp = excluded.stamp",
-  )
-    .bind(voter, choice, Date.now())
-    .run();
+  if (choice === "none") {
+    // Retrait : le vote du navigateur est supprimé, les compteurs baissent d'autant.
+    await env.DB.prepare("DELETE FROM votes WHERE visitor = ?").bind(voter).run();
+  } else {
+    await env.DB.prepare(
+      "INSERT INTO votes (visitor, choice, stamp) VALUES (?, ?, ?) ON CONFLICT(visitor) DO UPDATE SET choice = excluded.choice, stamp = excluded.stamp",
+    )
+      .bind(voter, choice, Date.now())
+      .run();
+  }
   return json(await computeVotes(env, voter));
 }
 
@@ -562,6 +572,39 @@ async function handleContactMessages(request, env) {
   return json({ count: messages.length, messages }, 200, { "x-robots-tag": "noindex, nofollow" });
 }
 
+/**
+ * Remet à zéro les compteurs publics : votes, partages, visites de parrainage
+ * et fenêtres de limitation. Réservé aux développeurs (Bearer CONTACT_READ_KEY).
+ * Utilisé par scripts/reset-public-counters.mjs avant publication ou après des essais.
+ */
+async function handleResetCounters(request, env) {
+  await consumeRateLimit(env, "read", clientIp(request), RATE_LIMITS.read);
+  const expected = typeof env.CONTACT_READ_KEY === "string" ? env.CONTACT_READ_KEY.trim() : "";
+  if (!expected) {
+    throw new HttpError(503, "Remise à zéro non configurée sur cette préversion.");
+  }
+  const provided = bearerToken(request);
+  if (!provided || !safeEqual(provided, expected)) {
+    throw new HttpError(401, "Clé administrateur manquante ou invalide.", {
+      "www-authenticate": "Bearer",
+      "x-robots-tag": "noindex, nofollow",
+    });
+  }
+  const results = await env.DB.batch([
+    env.DB.prepare("DELETE FROM votes"),
+    env.DB.prepare("DELETE FROM shares"),
+    env.DB.prepare("DELETE FROM visits"),
+    env.DB.prepare("DELETE FROM rate_events"),
+  ]);
+  const deleted = {
+    votes: Number(results[0]?.meta?.changes) || 0,
+    shares: Number(results[1]?.meta?.changes) || 0,
+    visits: Number(results[2]?.meta?.changes) || 0,
+    rateEvents: Number(results[3]?.meta?.changes) || 0,
+  };
+  return json({ ok: true, deleted }, 200, { "x-robots-tag": "noindex, nofollow" });
+}
+
 async function handleApi(request, env, url, ctx) {
   try {
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -577,6 +620,10 @@ async function handleApi(request, env, url, ctx) {
     if (path === "/api/contact/messages") {
       if (method === "GET") return await handleContactMessages(request, env);
       throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
+    }
+    if (path === "/api/admin/reset-counters") {
+      if (method === "POST") return await handleResetCounters(request, env);
+      throw new HttpError(405, "Méthode non autorisée.", { allow: "POST" });
     }
     if (path === "/api/vote") {
       if (method === "GET") return await handleVoteGet(request, env);

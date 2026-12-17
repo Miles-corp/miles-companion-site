@@ -110,8 +110,11 @@ export function fetchVotes(): Promise<VoteCounts> {
   return jsonRequest<VoteCounts>("/api/vote");
 }
 
-/** Le serveur identifie le navigateur par un cookie HttpOnly signé (un vote par navigateur). */
-export function sendVote(vote: VoteChoice): Promise<VoteCounts> {
+/**
+ * Le serveur identifie le navigateur par un cookie HttpOnly signé (un vote par
+ * navigateur). « none » retire le vote du navigateur.
+ */
+export function sendVote(vote: VoteChoice | "none"): Promise<VoteCounts> {
   return jsonRequest<VoteCounts>("/api/vote", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

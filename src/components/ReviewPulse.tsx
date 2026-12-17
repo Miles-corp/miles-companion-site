@@ -37,14 +37,14 @@ function relativeTime(stamp: number, now: number): string {
 
 /**
  * Pouces en l'air / en bas : un seul vote par navigateur (cookie signé remis
- * par le serveur), modifiable, compteurs et horodatages publics calculés
- * directement depuis la base du site.
+ * par le serveur), modifiable ou retirable, compteurs et horodatages publics
+ * calculés directement depuis la base du site (zéro tant que personne n'a voté).
  */
 export function ReviewPulse() {
   const reduceMotion = useReducedMotion();
   const [counts, setCounts] = useState<VoteCounts | null>(null);
   const [state, setState] = useState<LoadState>("loading");
-  const [pending, setPending] = useState<VoteChoice | null>(null);
+  const [pending, setPending] = useState<VoteChoice | "none" | null>(null);
   const [notice, setNotice] = useState("");
   const [now, setNow] = useState(() => Date.now());
 
@@ -72,7 +72,7 @@ export function ReviewPulse() {
     return () => window.clearInterval(timer);
   }, []);
 
-  async function vote(choice: VoteChoice) {
+  async function vote(choice: VoteChoice | "none") {
     if (pending || state !== "ready") return;
     setPending(choice);
     setNotice("");
@@ -81,9 +81,11 @@ export function ReviewPulse() {
       setCounts(next);
       setNow(Date.now());
       setNotice(
-        choice === "up"
-          ? "Merci, votre pouce en l'air est enregistré."
-          : "Merci, votre avis est enregistré.",
+        choice === "none"
+          ? "Votre vote a été retiré."
+          : choice === "up"
+            ? "Merci, votre pouce en l'air est enregistré."
+            : "Merci, votre avis est enregistré.",
       );
     } catch (error) {
       setNotice(
@@ -103,6 +105,8 @@ export function ReviewPulse() {
   const ready = state === "ready";
   const myVote = counts?.myVote ?? null;
   const recent = counts?.recent ?? [];
+  const upBusy = pending === "up" || (pending === "none" && myVote === "up");
+  const downBusy = pending === "down" || (pending === "none" && myVote === "down");
 
   let summary = "Chargement des votes…";
   if (state === "error") summary = "Compteurs indisponibles pour le moment.";
@@ -121,7 +125,10 @@ export function ReviewPulse() {
       <div className="mp-vote-head">
         <p className="mp-eyebrow">Votre avis</p>
         <h3 id="mp-vote-title">Ça vous a plu ?</h3>
-        <p>Un clic suffit, sans compte. Un seul vote par navigateur, que vous pouvez changer quand vous voulez.</p>
+        <p>
+          Un clic suffit, sans compte. Un seul vote par navigateur : choisissez l'autre pouce pour
+          changer d'avis, ou cliquez à nouveau sur le même pour retirer votre vote.
+        </p>
       </div>
 
       <div className="mp-vote-main">
@@ -130,13 +137,14 @@ export function ReviewPulse() {
             type="button"
             id="mp-vote-up"
             className={`mp-vote-btn mp-vote-btn--up ${myVote === "up" ? "is-picked" : ""}`}
-            onClick={() => void vote("up")}
+            onClick={() => void vote(myVote === "up" ? "none" : "up")}
             disabled={!ready || pending !== null}
             aria-pressed={myVote === "up"}
+            title={myVote === "up" ? "Retirer mon vote" : "Voter J'aime"}
             whileTap={reduceMotion ? undefined : { scale: 0.96 }}
           >
             <span className="mp-vote-icon">
-              {pending === "up" ? (
+              {upBusy ? (
                 <Loader2 size={26} className="mp-spin" aria-hidden="true" />
               ) : (
                 <ThumbsUp size={26} aria-hidden="true" />
@@ -158,13 +166,14 @@ export function ReviewPulse() {
             type="button"
             id="mp-vote-down"
             className={`mp-vote-btn mp-vote-btn--down ${myVote === "down" ? "is-picked" : ""}`}
-            onClick={() => void vote("down")}
+            onClick={() => void vote(myVote === "down" ? "none" : "down")}
             disabled={!ready || pending !== null}
             aria-pressed={myVote === "down"}
+            title={myVote === "down" ? "Retirer mon vote" : "Voter J'aime pas"}
             whileTap={reduceMotion ? undefined : { scale: 0.96 }}
           >
             <span className="mp-vote-icon">
-              {pending === "down" ? (
+              {downBusy ? (
                 <Loader2 size={26} className="mp-spin" aria-hidden="true" />
               ) : (
                 <ThumbsDown size={26} aria-hidden="true" />
@@ -253,7 +262,8 @@ export function ReviewPulse() {
               {counts?.myStamp != null
                 ? ` le ${DATE_TIME_FORMAT.format(new Date(counts.myStamp))}`
                 : ""}
-              . Vous pouvez le changer en cliquant sur l'autre pouce.
+              . Cliquez sur l'autre pouce pour changer d'avis, ou à nouveau sur celui-ci pour le
+              retirer.
             </p>
           ) : null}
         </div>
