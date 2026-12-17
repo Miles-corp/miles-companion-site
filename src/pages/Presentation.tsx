@@ -24,6 +24,7 @@ import {
   Layers,
   Mail,
   Menu,
+  Play,
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -31,6 +32,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { BoxScene } from "../components/BoxScene";
+import { BrandFilm } from "../components/BrandFilm";
 import { ContactCard } from "../components/ContactCard";
 import { PrototypeGallery } from "../components/PrototypeGallery";
 import { ReviewPulse } from "../components/ReviewPulse";
@@ -53,6 +55,7 @@ const PROOF = ["Deux développeurs", "Mémoire locale", "Imprimé en 3D", "Conco
 
 const MARQUEE_ITEMS = [
   "Prototype 01",
+  "Film de marque · 14 s",
   "Photos réelles",
   "Imprimé en 3D",
   "Mémoire locale",
@@ -220,10 +223,20 @@ export function PresentationPage() {
   const reduceMotion = useReducedMotion() ?? false;
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeSection, setActiveSection] = useState("");
   const heroRef = useRef<HTMLElement>(null);
 
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, mass: 0.25 });
+
+  // Parallaxe douce du héros : le texte et la scène s'éloignent à des vitesses différentes.
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const copyY = useTransform(heroProgress, [0, 1], [0, 40]);
+  const copyOpacity = useTransform(heroProgress, [0, 0.9], [1, 0.25]);
+  const stageY = useTransform(heroProgress, [0, 1], [0, 68]);
 
   const tiltX = useSpring(0, { stiffness: 120, damping: 20, mass: 0.5 });
   const tiltY = useSpring(0, { stiffness: 120, damping: 20, mass: 0.5 });
@@ -248,6 +261,32 @@ export function PresentationPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+
+  // Sommaire vivant : le lien de la section lue s'allume au fil du défilement.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const sections = NAV_ITEMS.map((item) => document.getElementById(item.href.slice(1))).filter(
+      (section): section is HTMLElement => section !== null,
+    );
+    if (sections.length === 0) return undefined;
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            visible.add(entry.target.id);
+            setActiveSection(entry.target.id);
+          } else {
+            visible.delete(entry.target.id);
+          }
+        }
+        if (visible.size === 0) setActiveSection("");
+      },
+      { rootMargin: "-35% 0px -55% 0px" },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
 
   function onStageMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (reduceMotion) return;
@@ -279,11 +318,19 @@ export function PresentationPage() {
           </Link>
 
           <nav className="mp-nav-links" aria-label="Sommaire">
-            {NAV_ITEMS.map((item) => (
-              <a key={item.href} href={item.href}>
-                {item.label}
-              </a>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeSection === item.href.slice(1);
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={isActive ? "is-active" : undefined}
+                  aria-current={isActive ? "location" : undefined}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
 
           <div className="mp-nav-actions">
@@ -344,7 +391,10 @@ export function PresentationPage() {
         </div>
 
         <div className="mp-shell mp-hero-grid">
-          <div className="mp-hero-copy">
+          <motion.div
+            className="mp-hero-copy"
+            style={reduceMotion ? undefined : { y: copyY, opacity: copyOpacity }}
+          >
             <motion.p
               className="mp-eyebrow mp-eyebrow--hero"
               initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -410,6 +460,10 @@ export function PresentationPage() {
                 Voir le prototype
                 <ArrowDown size={16} aria-hidden="true" />
               </a>
+              <a href="#film" className="mp-button mp-button--ghost">
+                <Play size={15} aria-hidden="true" />
+                Voir le film
+              </a>
               <a href="#soutenir" className="mp-button mp-button--ghost">
                 <Trophy size={15} aria-hidden="true" />
                 Nous soutenir
@@ -430,7 +484,7 @@ export function PresentationPage() {
                 </li>
               ))}
             </motion.ul>
-          </div>
+          </motion.div>
 
           <motion.div
             className="mp-stage"
@@ -439,6 +493,7 @@ export function PresentationPage() {
             initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1, delay: 0.15, ease: EASE }}
+            style={reduceMotion ? undefined : { y: stageY }}
           >
             <span className="mp-stage-halo" aria-hidden="true" />
             <BoxScene />
@@ -484,7 +539,7 @@ export function PresentationPage() {
 
         <div className="mp-shell mp-hero-foot">
           <span className="mp-mono">Miles Box · Miles Companion · Milescorp</span>
-          <span className="mp-hero-foot-note">Photos réelles + rendus studio · décembre 2026</span>
+          <span className="mp-hero-foot-note">Photos réelles, rendus studio et film · décembre 2026</span>
           <a href="#prototype" className="mp-scroll">
             Découvrir
             <ArrowDown size={15} aria-hidden="true" />
@@ -507,10 +562,26 @@ export function PresentationPage() {
         </div>
       </div>
 
-      <section id="prototype" className="mp-section mp-prototype">
+      <section id="film" className="mp-section mp-film" aria-label="Le film Miles Box">
         <div className="mp-shell">
           <SectionHead
             index="01"
+            eyebrow="Le film"
+            title={
+              <>
+                Quatorze secondes, <em>plein écran.</em>
+              </>
+            }
+            lead="Le monogramme MILES s'allume et prend vie dans un décor de lumière. Lancez le film avec le son, ou ouvrez-le en plein écran depuis le lecteur."
+          />
+          <BrandFilm />
+        </div>
+      </section>
+
+      <section id="prototype" className="mp-section mp-prototype">
+        <div className="mp-shell">
+          <SectionHead
+            index="02"
             eyebrow="Le prototype"
             title={
               <>
@@ -526,7 +597,7 @@ export function PresentationPage() {
       <section id="essentiel" className="mp-section mp-essentiel">
         <div className="mp-shell">
           <SectionHead
-            index="02"
+            index="03"
             eyebrow="L'essentiel"
             title={
               <>
@@ -560,7 +631,7 @@ export function PresentationPage() {
           <Reveal>
             <header className="mp-section-head">
               <span className="mp-index" aria-hidden="true">
-                03
+                04
               </span>
               <div>
                 <p className="mp-eyebrow">Ce qu'on ne promet pas</p>
@@ -597,7 +668,7 @@ export function PresentationPage() {
           <Reveal>
             <div className="mp-faq-intro">
               <span className="mp-index" aria-hidden="true">
-                04
+                05
               </span>
               <p className="mp-eyebrow">Questions</p>
               <h2>
@@ -655,7 +726,7 @@ export function PresentationPage() {
           <Reveal>
             <header className="mp-section-head">
               <span className="mp-index" aria-hidden="true">
-                05
+                06
               </span>
               <div>
                 <p className="mp-eyebrow mp-eyebrow--acid">À vous</p>

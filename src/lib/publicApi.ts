@@ -4,10 +4,20 @@
  */
 export type VoteChoice = "up" | "down";
 
+export interface RecentVote {
+  choice: VoteChoice;
+  stamp: number;
+}
+
 export interface VoteCounts {
   up: number;
   down: number;
+  total: number;
   myVote: VoteChoice | null;
+  myStamp: number | null;
+  firstVoteAt: number | null;
+  lastVoteAt: number | null;
+  recent: RecentVote[];
 }
 
 const VISITOR_KEY = "miles.visitor.v1";
@@ -86,6 +96,7 @@ async function jsonRequest<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(url, {
       cache: "no-store",
+      credentials: "same-origin",
       ...init,
       headers: { Accept: "application/json", ...(init?.headers || {}) },
     });
@@ -95,15 +106,16 @@ async function jsonRequest<T>(url: string, init?: RequestInit): Promise<T> {
   return parseJson<T>(response);
 }
 
-export function fetchVotes(visitor: string): Promise<VoteCounts> {
-  return jsonRequest<VoteCounts>(`/api/vote?visitor=${encodeURIComponent(visitor)}`);
+export function fetchVotes(): Promise<VoteCounts> {
+  return jsonRequest<VoteCounts>("/api/vote");
 }
 
-export function sendVote(visitor: string, vote: VoteChoice): Promise<VoteCounts> {
+/** Le serveur identifie le navigateur par un cookie HttpOnly signé (un vote par navigateur). */
+export function sendVote(vote: VoteChoice): Promise<VoteCounts> {
   return jsonRequest<VoteCounts>("/api/vote", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ visitor, vote }),
+    body: JSON.stringify({ vote }),
   });
 }
 

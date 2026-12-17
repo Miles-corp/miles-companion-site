@@ -2,6 +2,9 @@
  * API publique de la page de présentation Miles Box.
  *
  * - GET/POST /api/vote    : compteurs publics et vote unique par navigateur.
+ *   Le serveur remet à chaque navigateur un identifiant aléatoire signé
+ *   (cookie HttpOnly, SameSite=Lax) : un seul vote par navigateur, modifiable ;
+ *   les totaux, horodatages et derniers votes viennent des événements stockés.
  * - POST     /api/ref     : compte une visite arrivée par un lien de partage.
  * - GET      /api/contest : nombre de visites d'un code de partage.
  *
@@ -19,7 +22,7 @@
  * - la limitation de débit crée une clé unique par requête puis vérifie le
  *   nombre de clés de la fenêtre et retire la sienne si le quota est dépassé.
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getDeployStore, getStore } from "@netlify/blobs";
 
 // Nouveau store, distinct de l'ancien « miles-public » encore utilisé par les
@@ -33,6 +36,8 @@ const NOT_LINKED =
   "Cette copie publique n'est reliée à aucune Miles Box. Le cockpit s'ouvre sur votre box, sur le réseau local.";
 
 const SITE_ORIGIN = "https://miles-companion.netlify.app";
+const VOTER_COOKIE = "miles_voter";
+const VOTER_COOKIE_MAX_AGE = 31_536_000;
 const VOTE_KEY_PREFIX = "vote/";
 const VISIT_KEY_PREFIX = "visit/";
 const RATE_KEY_PREFIX = "rate/";
@@ -228,6 +233,58 @@ async function consumeRateLimit(blobs, scope, ip, limits) {
 
 /* ---------- votes ---------- */
 
+function parseCookies(header) {
+  const cookies = {};
+  if (!header) return cookies;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    const name = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+    if (name && !(name in cookies)) cookies[name] = value;
+  }
+  return cookies;
+}
+
+function safeEqual(left, right) {
+  const a = Buffer.from(String(left));
+  const b = Buffer.from(String(right));
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+/** Secret de signature des cookies de vote, créé une fois dans le store. */
+async function voteSecret(blobs) {
+  const existing = await blobs.get("meta/vote-secret").catch(() => null);
+  if (typeof existing === "string" && existing.length >= 32) return existing;
+  if (typeof process.env.VOTE_SECRET === "string" && process.env.VOTE_SECRET.trim().length >= 32) {
+    return process.env.VOTE_SECRET.trim();
+  }
+  const created = randomBytes(32).toString("hex");
+  await blobs.set("meta/vote-secret", created);
+  return created;
+}
+
+function voterSignature(id, secret) {
+  return createHmac("sha256", secret).update(`miles-voter:${id}`).digest("hex").slice(0, 32);
+}
+
+async function readVoter(request, blobs) {
+  const raw = parseCookies(request.headers.get("cookie") || "")[VOTER_COOKIE] || "";
+  const [id, signature] = raw.split(".");
+  if (!id || !signature || !/^[0-9a-f]{32}$/.test(id) || !/^[0-9a-f]{32}$/.test(signature)) return "";
+  const expected = voterSignature(id, await voteSecret(blobs));
+  return safeEqual(signature, expected) ? id : "";
+}
+
+async function issueVoterCookie(request, blobs) {
+  const id = randomBytes(16).toString("hex");
+  const signature = voterSignature(id, await voteSecret(blobs));
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  const cookie = `${VOTER_COOKIE}=${id}.${signature}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${VOTER_COOKIE_MAX_AGE}${secure}`;
+  return { id, cookie };
+}
+
 function voteEventKey(visitor, choice) {
   const stamp = String(Date.now()).padStart(13, "0");
   const rand = randomBytes(3).toString("hex");
@@ -270,12 +327,33 @@ async function computeVotes(blobs, visitor) {
   let up = 0;
   let down = 0;
   let myVote = null;
+  let myStamp = null;
+  let firstVoteAt = null;
+  let lastVoteAt = null;
+  const events = [];
   for (const [key, event] of latest) {
     if (event.choice === "up") up += 1;
     else down += 1;
-    if (key === visitor) myVote = event.choice;
+    if (firstVoteAt === null || event.stamp < firstVoteAt) firstVoteAt = event.stamp;
+    if (lastVoteAt === null || event.stamp > lastVoteAt) lastVoteAt = event.stamp;
+    if (key === visitor) {
+      myVote = event.choice;
+      myStamp = event.stamp;
+    }
+    events.push(event);
   }
-  return { up, down, myVote };
+  events.sort((a, b) => b.stamp - a.stamp || (a.key < b.key ? 1 : a.key > b.key ? -1 : 0));
+  const recent = events.slice(0, 4).map((event) => ({ choice: event.choice, stamp: event.stamp }));
+  return {
+    up,
+    down,
+    total: up + down,
+    myVote,
+    myStamp,
+    firstVoteAt,
+    lastVoteAt,
+    recent,
+  };
 }
 
 /** Retire les anciens événements d'un visiteur : le plus récent est conservé. */
@@ -295,20 +373,28 @@ async function pruneVoteEvents(blobs, visitor) {
   }
 }
 
-async function handleVoteGet(url, request, context) {
+async function handleVoteGet(request, context) {
   const blobs = store();
   await consumeRateLimit(blobs, "read", clientIp(request, context), RATE_LIMITS.read);
-  const raw = url.searchParams.get("visitor");
-  const visitor = raw ? validVisitor(raw) : "";
-  return json(await computeVotes(blobs, visitor));
+  let voter = await readVoter(request, blobs);
+  const headers = {};
+  if (!voter) {
+    const issued = await issueVoterCookie(request, blobs);
+    voter = issued.id;
+    headers["set-cookie"] = issued.cookie;
+  }
+  return json(await computeVotes(blobs, voter), 200, headers);
 }
 
 async function handleVotePost(request, context) {
   assertSameSite(request);
   const blobs = store();
   await consumeRateLimit(blobs, "write", clientIp(request, context), RATE_LIMITS.write);
+  const visitor = await readVoter(request, blobs);
+  if (!visitor) {
+    throw new HttpError(401, "Votre session de vote a expiré. Rechargez la page pour voter.");
+  }
   const body = await readJson(request);
-  const visitor = validVisitor(body.visitor);
   const choice = body.vote;
   if (choice !== "up" && choice !== "down") {
     throw new HttpError(400, "Vote invalide.");
@@ -354,7 +440,7 @@ export default async function handler(request, context) {
     const method = request.method.toUpperCase();
 
     if (path === "/api/vote") {
-      if (method === "GET") return await handleVoteGet(url, request, context);
+      if (method === "GET") return await handleVoteGet(request, context);
       if (method === "POST") return await handleVotePost(request, context);
       throw new HttpError(405, "Méthode non autorisée.", { allow: "GET, POST" });
     }

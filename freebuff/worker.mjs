@@ -5,6 +5,9 @@
  *   l'application (`/connexion`, `/presentation`…) ;
  * - Reprend les contrats de `netlify/functions/api.mjs` :
  *     GET/POST /api/vote, POST /api/ref, GET /api/contest ;
+ *   pour le vote, le Worker remet à chaque navigateur un identifiant
+ *   aléatoire signé (cookie HttpOnly) : un seul vote par navigateur, modifiable,
+ *   et les compteurs publics viennent tous de la table D1 `votes`.
  * - Reçoit le formulaire de contact (`POST /__forms.html`, formulaire
  *   « contact ») et l'enregistre dans D1. Sur Netlify, c'est Netlify Forms
  *   qui joue ce rôle. Ici, si le secret `BREVO_API_KEY` est configuré, une
@@ -22,6 +25,8 @@
 
 const SITE_ORIGIN = "https://miles-companion.netlify.app";
 const VISITOR_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const VOTER_COOKIE = "miles_voter";
+const VOTER_COOKIE_MAX_AGE = 31_536_000;
 const CODE_RE = /^[A-Z2-9]{6}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const NOT_LINKED =
@@ -74,6 +79,9 @@ function ensureSchema(env) {
     schemaReady = env.DB.batch([
       env.DB.prepare(
         "CREATE TABLE IF NOT EXISTS votes (visitor TEXT PRIMARY KEY, choice TEXT NOT NULL, stamp INTEGER NOT NULL)",
+      ),
+      env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
       ),
       env.DB.prepare(
         "CREATE TABLE IF NOT EXISTS visits (code TEXT NOT NULL, visitor TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (code, visitor))",
@@ -218,31 +226,127 @@ async function consumeRateLimit(env, scope, ip, limits) {
 
 /* ---------- votes ---------- */
 
-async function computeVotes(env, visitor) {
-  const row = await env.DB.prepare(
-    "SELECT COALESCE(SUM(CASE WHEN choice = 'up' THEN 1 ELSE 0 END), 0) AS up, COALESCE(SUM(CASE WHEN choice = 'down' THEN 1 ELSE 0 END), 0) AS down, (SELECT choice FROM votes WHERE visitor = ?) AS myVote FROM votes",
-  )
-    .bind(visitor)
-    .first();
+function toHex(buffer) {
+  return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function parseCookies(header) {
+  const cookies = {};
+  if (!header) return cookies;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    const name = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+    if (name && !(name in cookies)) cookies[name] = value;
+  }
+  return cookies;
+}
+
+/** Secret de signature des cookies de vote : variable VOTE_SECRET ou clé aléatoire gardée dans D1. */
+let voteSecretPromise = null;
+async function voteSecret(env) {
+  const fromEnv = typeof env.VOTE_SECRET === "string" ? env.VOTE_SECRET.trim() : "";
+  if (fromEnv) return fromEnv;
+  if (!voteSecretPromise) {
+    voteSecretPromise = (async () => {
+      const row = await env.DB.prepare("SELECT value FROM meta WHERE key = 'vote_secret'").first();
+      if (row && typeof row.value === "string" && row.value.length >= 32) return row.value;
+      const created = toHex(crypto.getRandomValues(new Uint8Array(32)));
+      await env.DB.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('vote_secret', ?)")
+        .bind(created)
+        .run();
+      const stored = await env.DB.prepare("SELECT value FROM meta WHERE key = 'vote_secret'").first();
+      return stored && typeof stored.value === "string" && stored.value ? stored.value : created;
+    })().catch((error) => {
+      voteSecretPromise = null;
+      throw error;
+    });
+  }
+  return voteSecretPromise;
+}
+
+async function voterSignature(id, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`miles-voter:${id}`));
+  return toHex(signature).slice(0, 32);
+}
+
+/** Identifiant de votant lu dans le cookie signé ; renvoie "" si absent ou falsifié. */
+async function readVoter(request, env) {
+  const raw = parseCookies(request.headers.get("cookie") || "")[VOTER_COOKIE] || "";
+  const [id, signature] = raw.split(".");
+  if (!id || !signature || !/^[0-9a-f]{32}$/.test(id) || !/^[0-9a-f]{32}$/.test(signature)) return "";
+  const expected = await voterSignature(id, await voteSecret(env));
+  return safeEqual(signature, expected) ? id : "";
+}
+
+async function issueVoterCookie(request, env) {
+  const id = toHex(crypto.getRandomValues(new Uint8Array(16)));
+  const signature = await voterSignature(id, await voteSecret(env));
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  const cookie = `${VOTER_COOKIE}=${id}.${signature}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${VOTER_COOKIE_MAX_AGE}${secure}`;
+  return { id, cookie };
+}
+
+/**
+ * Compteurs publics calculés directement depuis la table `votes` : totaux,
+ * horodatages réels (premier vote, dernier vote, vote du visiteur) et derniers
+ * votes horodatés. Aucune valeur n'est inventée côté page.
+ */
+async function computeVotes(env, voter) {
+  const [totals, recent] = await env.DB.batch([
+    env.DB.prepare(
+      "SELECT COALESCE(SUM(CASE WHEN choice = 'up' THEN 1 ELSE 0 END), 0) AS up, COALESCE(SUM(CASE WHEN choice = 'down' THEN 1 ELSE 0 END), 0) AS down, MIN(stamp) AS firstVoteAt, MAX(stamp) AS lastVoteAt, (SELECT choice FROM votes WHERE visitor = ?) AS myVote, (SELECT stamp FROM votes WHERE visitor = ?) AS myStamp FROM votes",
+    ).bind(voter, voter),
+    env.DB.prepare("SELECT choice, stamp FROM votes ORDER BY stamp DESC LIMIT 4"),
+  ]);
+  const row = totals?.results?.[0] || {};
+  const up = Number(row.up) || 0;
+  const down = Number(row.down) || 0;
   return {
-    up: Number(row?.up) || 0,
-    down: Number(row?.down) || 0,
-    myVote: row?.myVote === "up" || row?.myVote === "down" ? row.myVote : null,
+    up,
+    down,
+    total: up + down,
+    myVote: row.myVote === "up" || row.myVote === "down" ? row.myVote : null,
+    myStamp: row.myStamp != null && Number.isFinite(Number(row.myStamp)) ? Number(row.myStamp) : null,
+    firstVoteAt:
+      row.firstVoteAt != null && Number.isFinite(Number(row.firstVoteAt)) ? Number(row.firstVoteAt) : null,
+    lastVoteAt:
+      row.lastVoteAt != null && Number.isFinite(Number(row.lastVoteAt)) ? Number(row.lastVoteAt) : null,
+    recent: (recent?.results || []).map((item) => ({
+      choice: item.choice === "down" ? "down" : "up",
+      stamp: Number(item.stamp) || 0,
+    })),
   };
 }
 
-async function handleVoteGet(url, request, env) {
+async function handleVoteGet(request, env) {
   await consumeRateLimit(env, "read", clientIp(request), RATE_LIMITS.read);
-  const raw = url.searchParams.get("visitor");
-  const visitor = raw ? validVisitor(raw) : "";
-  return json(await computeVotes(env, visitor));
+  let voter = await readVoter(request, env);
+  const headers = {};
+  if (!voter) {
+    const issued = await issueVoterCookie(request, env);
+    voter = issued.id;
+    headers["set-cookie"] = issued.cookie;
+  }
+  return json(await computeVotes(env, voter), 200, headers);
 }
 
 async function handleVotePost(request, env) {
   assertSameSite(request);
   await consumeRateLimit(env, "write", clientIp(request), RATE_LIMITS.write);
+  const voter = await readVoter(request, env);
+  if (!voter) {
+    throw new HttpError(401, "Votre session de vote a expiré. Rechargez la page pour voter.");
+  }
   const body = await readJson(request);
-  const visitor = validVisitor(body.visitor);
   const choice = body.vote;
   if (choice !== "up" && choice !== "down") {
     throw new HttpError(400, "Vote invalide.");
@@ -250,9 +354,9 @@ async function handleVotePost(request, env) {
   await env.DB.prepare(
     "INSERT INTO votes (visitor, choice, stamp) VALUES (?, ?, ?) ON CONFLICT(visitor) DO UPDATE SET choice = excluded.choice, stamp = excluded.stamp",
   )
-    .bind(visitor, choice, Date.now())
+    .bind(voter, choice, Date.now())
     .run();
-  return json(await computeVotes(env, visitor));
+  return json(await computeVotes(env, voter));
 }
 
 /* ---------- parrainage (visites par lien de soutien) ---------- */
@@ -475,7 +579,7 @@ async function handleApi(request, env, url, ctx) {
       throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
     }
     if (path === "/api/vote") {
-      if (method === "GET") return await handleVoteGet(url, request, env);
+      if (method === "GET") return await handleVoteGet(request, env);
       if (method === "POST") return await handleVotePost(request, env);
       throw new HttpError(405, "Méthode non autorisée.", { allow: "GET, POST" });
     }

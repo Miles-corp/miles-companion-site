@@ -111,6 +111,26 @@ Sur Netlify (site public), le formulaire reste pris en charge par Netlify Forms.
 La préversion tient aussi un compteur public de partages (`GET/POST /api/share`,
 table D1 `shares`) utilisé par la page de présentation.
 
+## Page publique : film et votes
+
+- **Film de marque** : `public/assets/miles-film-sound.mp4` (14 s, 1920 × 1080,
+  avec son, 4,5 Mo, H.264 + AAC). La section « Le film » de la page publique
+  n'affiche d'abord que l'affiche `public/assets/img/poster.jpg` ; la vidéo n'est
+  téléchargée qu'au clic, puis lue par le lecteur natif (son, plein écran).
+  Le film sert aussi de film de démarrage après connexion (`BootFilm`).
+- **Votes** : `GET/POST /api/vote`. À la première lecture, le serveur (Worker
+  Freebuff ou fonction Netlify) remet au navigateur un identifiant aléatoire
+  signé dans un cookie `HttpOnly` (`miles_voter`, `SameSite=Lax`, 1 an) : un
+  seul vote par navigateur, modifiable à tout moment (`upsert` par visiteur).
+  La réponse publique vient de la base : `up`, `down`, `total`, `myVote`,
+  `myStamp`, `firstVoteAt`, `lastVoteAt` et les 4 derniers votes horodatés
+  (`recent`). La page affiche ces horodatages réels (depuis quand les votes sont
+  ouverts, dernier vote, derniers votes) et refuse un vote sans cookie valide
+  (401). Secret de signature : variable `VOTE_SECRET` si définie, sinon une clé
+  aléatoire créée dans D1 (`meta.vote_secret`) ou dans Netlify Blobs
+  (`meta/vote-secret`). Un script de test peut lire les totaux avec
+  `GET /api/vote` ; il ne peut pas voter sans le cookie signé.
+
 ## Feuille de route
 
 - [ ] Purger `styles.css` (reste `BootFilm` et `QrScanner`).

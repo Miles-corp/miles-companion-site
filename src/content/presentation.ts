@@ -22,6 +22,7 @@ export const OG_IMAGE_ALT =
   "Le prototype bleu Miles Box, un boîtier imprimé en 3D avec son monogramme MILES, photographié sur un bureau.";
 
 export const NAV_ITEMS = [
+  { href: "#film", label: "Le film" },
   { href: "#prototype", label: "Le prototype" },
   { href: "#essentiel", label: "L'essentiel" },
   { href: "#limites", label: "Les limites" },
@@ -72,7 +73,9 @@ export function buildStructuredData() {
   const app = `${SITE_URL}/#app`;
   const product = `${SITE_URL}/#product`;
   const faq = `${SITE_URL}/#faq`;
+  const video = `${SITE_URL}/#film-video`;
   const sections = [
+    { id: "film", name: "Le film de Miles Box" },
     { id: "prototype", name: "Le prototype en photos" },
     { id: "essentiel", name: "L'essentiel de Miles Box" },
     { id: "limites", name: "Les limites du projet" },
@@ -116,6 +119,7 @@ export function buildStructuredData() {
         description: PAGE_DESCRIPTION,
         isPartOf: { "@id": website },
         about: { "@id": product },
+        video: { "@id": video },
         primaryImageOfPage: {
           "@type": "ImageObject",
           url: OG_IMAGE,
@@ -138,6 +142,20 @@ export function buildStructuredData() {
           url: `${root}#${section.id}`,
           isPartOf: { "@id": webpage },
         })),
+      },
+      {
+        "@type": "VideoObject",
+        "@id": video,
+        name: "Miles Box — film de marque",
+        description:
+          "Film de marque de Miles Box : le monogramme MILES s'allume et traverse un décor de lumière. 14 secondes, avec son.",
+        thumbnailUrl: [`${SITE_URL}/assets/img/film-poster-1600.webp`],
+        uploadDate: "2026-12-08T00:00:00+01:00",
+        duration: "PT14S",
+        contentUrl: `${SITE_URL}/assets/miles-film-sound.mp4`,
+        inLanguage: "fr",
+        isFamilyFriendly: true,
+        publisher: { "@id": org },
       },
       {
         "@type": "SoftwareApplication",
