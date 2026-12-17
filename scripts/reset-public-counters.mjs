@@ -100,7 +100,10 @@ async function requestJson(url, init) {
   let response = null;
   let raw = "";
   let networkError = "";
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
+  // Un 404 ou un 5xx juste après un redéploiement peut venir d'une propagation
+  // encore en cours : on retente jusqu'à 4 fois (2 s d'intervalle).
+  const maxAttempts = 4;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       response = await fetch(url, { ...init, signal: AbortSignal.timeout(25_000) });
       raw = await response.text().catch(() => "");
@@ -109,8 +112,8 @@ async function requestJson(url, init) {
       networkError = error instanceof Error ? error.message : String(error);
     }
     const retryable = !response || response.status === 404 || response.status >= 500;
-    if (attempt === 1 && retryable) {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+    if (attempt < maxAttempts && retryable) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
       continue;
     }
     break;
