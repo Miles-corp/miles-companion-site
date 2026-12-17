@@ -1,44 +1,47 @@
-# MILES Box — rendus 3D du modèle réel
+# Miles Box — rendus clairs et modèle 3D
 
-Date : 2026-12-13.
+Date : 2026-12-17.
 
-## Source
+## Sources
 
-- `source/box.stl` : boîte 207 × 205 × 64 mm (32 sommets après nettoyage).
-- `source/couvercle.stl` : couvercle 184,5 × 193,75 × 20 mm (908 sommets).
-- Échelle mm → m, Z vers le haut. Le couvercle est assemblé dans le renfoncement,
-  décalé de +0,15 mm pour éviter les faces confondues.
+- `Boîte.stl` : boîte 207 × 205 × 64 mm (32 sommets).
+- `Couvercle.stl` : couvercle 184,5 × 193,75 × 20 mm (908 sommets), assemblé
+  dans le renfoncement du boîtier.
+- Échelle mm → m, Z vers le haut dans Blender, export GLB en Y vers le haut.
+- Les STL ne sont pas versionnés dans ce dépôt ; le script les lit dans
+  `MILES_STL_DIR` (défaut : `~/Downloads`).
 
-## Ce qui est modélisé
+## Script
 
-- Coque et couvercle réels, avec un micro-biseau sur les arêtes.
-- Détails ajoutés et assumés : grille perforée sur la face avant, grille
-  symétrique à l'arrière, grille supérieure, bouton d'alimentation avec anneau
-  lumineux cyan, LED d'état, liseré cyan dans la rainure de base, logo M en
-  relief sur le capot.
-- **Aucun port USB-C, DC 12 V, Ethernet ou HDMI, et aucun objectif frontal** :
-  ces éléments ne figurent pas dans les STL. Les visuels du site ne les
-  montrent plus et le texte a été adapté en conséquence.
+`scripts/render-box-assets.py` (Blender 5.3, headless, Cycles CPU) :
 
-## Rendu
+```bash
+blender -b --python scripts/render-box-assets.py -- preview   # 800 × 533, 24 samples
+blender -b --python scripts/render-box-assets.py -- final     # 1800 × 1200, 96 samples + GLB
+```
 
-- Blender 5.3, Cycles CPU, 2000 × 1600, 128 samples, denoise
-  OpenImageDenoise, vue AgX « Punchy ».
-- Caméras : `CAM_Hero`, `CAM_Detail`, `CAM_Back`.
-- Fichiers source : `frames/final_hero.png`, `frames/final_detail.png`,
-  `frames/final_back.png`.
-- Conversions site : `miles-box-hero.webp` / `.jpg` et
-  `miles-box-detail.webp` / `.jpg` (WebP q90, JPG q90).
-- Le film et son poster sont une animation de logo, pas une vue du boîtier ;
-  le film a reçu une bande-son originale (voir `AUDIO_CREDITS.md`).
+- Matériau bleu `#0a1fd0` (rugosité 0,34), fond `#f5f5f7`, sol en capteur
+  d'ombre, éclairage par trois grandes surfaces (key, fill, rim) + monde clair.
+- Vue Standard, exposition −0,95, denoise OpenImageDenoise.
+- Trois variantes : `hero` (trois quarts, capot fermé), `detail` (capot et
+  monogramme), `inside` (coque et capot côte à côte).
+- Mode `final` : exporte aussi `miles-box.glb` (boîte + couvercle, sans sol ni
+  lumières, biseaux appliqués), copié dans `public/assets/models/miles-box.glb`.
+
+## Conversions site
+
+- `miles-box-{hero,detail,inside}.png` (RGBA) sont composés sur `#f5f5f7` puis
+  convertis en WebP : `public/assets/img/box-{hero,detail,inside}-light-{480,960,1600}.webp`.
+- `public/assets/img/og-miles-box.jpg` (1200 × 630) reprend la vue `hero` avec
+  le titre « Miles Box » et la mention du concours.
+- `public/assets/img/box-hero-light-960.webp` sert aussi d'image de repli à la
+  visionneuse 3D et d'affiche au film de démarrage (`BootFilm`).
 
 ## Limites
 
-- La vue arrière montre une grille de ventilation, pas de connecteurs
-  (absents du STL).
 - Le modèle ne représente ni les pieds, ni les vis, ni les étiquettes, ni le
-  contenu interne.
-- Le logo M du capot est celui du STL ; il peut différer légèrement du logo
-  vectoriel `miles.svg` utilisé par l'interface.
-- Le rendu est un éclairage studio ; il ne prétend pas reproduire la matière
-  exacte de la coque.
+  contenu interne : seuls les volumes des deux STL sont montrés.
+- Le monogramme M du capot est celui du STL ; il peut différer légèrement du
+  logo vectoriel `miles.svg` utilisé par l'interface.
+- Le rendu est un éclairage de studio sur fond clair ; il ne prétend pas
+  reproduire la matière exacte d'une coque imprimée.

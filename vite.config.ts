@@ -22,7 +22,7 @@ function escapeHtml(value: string): string {
 
 /**
  * Génère le titre, la description, les balises de partage et le JSON-LD à
- * partir de src/content/presentation.ts : modifier une date, le lot ou la FAQ
+ * partir de src/content/presentation.ts : modifier une date, les sections
  * met à jour Google et les partages sans toucher à index.html.
  */
 function seoHead(): Plugin {

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // bouton de lancement explicite.
 const FILM = "/assets/miles-film-sound.mp4";
 const POSTER = "/assets/img/poster.jpg";
-const STILL = "/assets/img/box-hero-studio-960.webp";
+const STILL = "/assets/img/box-hero-light-960.webp";
 const SEEN_KEY = "miles.companion.boot";
 const FADE_MS = 650;
 const SAFETY_MS = 21000;

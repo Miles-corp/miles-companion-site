@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { Clapperboard, Maximize2, Play, RotateCcw, Volume2 } from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 
 const FILM_SRC = "/assets/miles-film-sound.mp4";
 const FILM_POSTER = "/assets/img/film-poster-1600.webp";
@@ -12,21 +11,11 @@ const FILM_LENGTH = "0:14";
  *
  * Rien n'est téléchargé avant le clic : l'affiche suffit au premier rendu.
  * Au clic, le lecteur natif prend le relais (son, plein écran, replay).
- * Le cadre accompagne le défilement comme une visionneuse que l'on approche.
  */
 export function BrandFilm() {
-  const reduceMotion = useReducedMotion() ?? false;
-  const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
   const [ended, setEnded] = useState(false);
-
-  const { scrollYProgress } = useScroll({
-    target: frameRef,
-    offset: ["start end", "center 0.5"],
-  });
-  const scale = useTransform(scrollYProgress, [0, 1], [0.94, 1]);
-  const opacity = useTransform(scrollYProgress, [0, 0.75], [0.5, 1]);
 
   useEffect(() => {
     if (!started) return;
@@ -51,11 +40,8 @@ export function BrandFilm() {
   }
 
   return (
-    <div className="mp-film-wrap" ref={frameRef}>
-      <motion.div
-        className="mp-film-frame"
-        style={reduceMotion || started ? undefined : { scale, opacity }}
-      >
+    <div className="mp-film-wrap">
+      <div className="mp-film-frame">
         {started ? (
           <div className="mp-film-player">
             <video
@@ -87,11 +73,12 @@ export function BrandFilm() {
             id="mp-film-play"
             className="mp-film-poster"
             onClick={startFilm}
+            aria-label={`Lancer le film Miles Box, ${FILM_LENGTH} avec son`}
           >
             <img
               src={FILM_POSTER}
               srcSet={`${FILM_POSTER_SMALL} 960w, ${FILM_POSTER} 1600w`}
-              sizes="(max-width: 760px) 92vw, 1180px"
+              sizes="(max-width: 760px) 92vw, 1120px"
               width={1600}
               height={900}
               alt="Affiche du film Miles Box : le monogramme MILES lumineux au centre d'un tunnel de lumière bleue."
@@ -99,31 +86,16 @@ export function BrandFilm() {
               decoding="async"
             />
             <span className="mp-film-shade" aria-hidden="true" />
-            <span className="mp-film-chips">
-              <span className="mp-film-chip">
-                <Clapperboard size={13} />
-                Film de marque
-              </span>
-              <span className="mp-film-chip">
-                <Volume2 size={13} />
-                Avec son · {FILM_LENGTH}
-              </span>
+            <span className="mp-film-play" aria-hidden="true">
+              <Play size={26} fill="currentColor" strokeWidth={0} />
             </span>
-            <span className="mp-film-cta">
-              <span className="mp-film-play" aria-hidden="true">
-                <Play size={24} fill="currentColor" strokeWidth={0} />
-              </span>
-              <span className="mp-film-cta-text">
-                <strong>Lancer le film</strong>
-                <small>
-                  {FILM_LENGTH} · plein écran possible
-                  <Maximize2 size={11} aria-hidden="true" />
-                </small>
-              </span>
+            <span className="mp-film-meta">
+              <strong>Lancer le film</strong>
+              <small>{FILM_LENGTH} · avec son</small>
             </span>
           </button>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

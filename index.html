@@ -19,16 +19,14 @@
 
     <link
       rel="preload"
-      as="image"
-      href="/assets/img/real-front-480.webp"
-      imagesrcset="/assets/img/real-front-480.webp 480w, /assets/img/real-front-960.webp 960w"
-      imagesizes="(max-width: 760px) 40vw, 230px"
-      type="image/webp"
-      fetchpriority="high"
+      href="/assets/fonts/plus-jakarta-sans-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link
       rel="preload"
-      href="/assets/fonts/jost-700-800-latin.woff2"
+      href="/assets/fonts/plus-jakarta-sans-400.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -36,8 +34,8 @@
 
     <style>
       html,body{margin:0}
-      body:has(.mp){background:#05070d;color:#f5f2ea}
-      html:has(.mp){scroll-padding-top:88px}
+      body:has(.mp){background:#ffffff;color:#1d1d1f}
+      html:has(.mp){scroll-padding-top:72px}
       @media (prefers-reduced-motion: no-preference){html:has(.mp){scroll-behavior:smooth}}
       #root{min-height:100dvh}
     </style>
@@ -54,7 +52,7 @@
     <div id="root"></div>
     <noscript>
       <div class="mp-fallback">
-        <h1>Miles Box — l'assistant IA local qui reste sur votre bureau</h1>
+        <h1>Miles Box — l'assistant IA qui reste chez vous</h1>
         <p>
           Miles Box est un prototype d'assistant IA local imaginé par deux développeurs chez
           Milescorp, en lice au Concours Innovez de Science &amp; Vie Junior. Le boîtier bleu
@@ -62,8 +60,8 @@
           avant chaque action sensible. Le logiciel qui le pilote s'appelle Miles Companion.
         </p>
         <p>
-          Activez JavaScript pour voir les photos réelles du prototype, les rendus studio, le vote,
-          le partage et le formulaire de contact.
+          Activez JavaScript pour voir le boîtier en 3D, le film, le vote, le partage et le
+          formulaire de contact.
         </p>
       </div>
     </noscript>

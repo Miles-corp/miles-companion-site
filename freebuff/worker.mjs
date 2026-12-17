@@ -19,6 +19,9 @@
  * - Liste les messages enregistrés pour les développeurs :
  *   `GET /api/contact/messages`, protégé par le secret `CONTACT_READ_KEY`
  *   (en-tête `Authorization: Bearer …`, voir docs/CONTACT_PREVERSION.md).
+ * - Supprime tous les messages de contact (nettoyage des essais) :
+ *   `DELETE /api/contact/messages`, même clé `CONTACT_READ_KEY` ;
+ *   commande : `node scripts/delete-contact-messages.mjs`.
  * - Remet à zéro les compteurs publics (votes, partages, visites de
  *   parrainage, fenêtres de limitation) : `POST /api/admin/reset-counters`,
  *   même clé `CONTACT_READ_KEY` ; commande : `node scripts/reset-public-counters.mjs`.
@@ -573,6 +576,29 @@ async function handleContactMessages(request, env) {
 }
 
 /**
+ * Supprime tous les messages du formulaire de contact (nettoyage des messages
+ * de test). Réservé aux développeurs : `Authorization: Bearer <CONTACT_READ_KEY>`.
+ * Utilisé par scripts/delete-contact-messages.mjs.
+ */
+async function handleDeleteContactMessages(request, env) {
+  await consumeRateLimit(env, "read", clientIp(request), RATE_LIMITS.read);
+  const expected = typeof env.CONTACT_READ_KEY === "string" ? env.CONTACT_READ_KEY.trim() : "";
+  if (!expected) {
+    throw new HttpError(503, "Suppression des messages non configurée sur cette préversion.");
+  }
+  const provided = bearerToken(request);
+  if (!provided || !safeEqual(provided, expected)) {
+    throw new HttpError(401, "Clé administrateur manquante ou invalide.", {
+      "www-authenticate": "Bearer",
+      "x-robots-tag": "noindex, nofollow",
+    });
+  }
+  const result = await env.DB.prepare("DELETE FROM contact_messages").run();
+  const deleted = Number(result?.meta?.changes) || 0;
+  return json({ ok: true, deleted }, 200, { "x-robots-tag": "noindex, nofollow" });
+}
+
+/**
  * Remet à zéro les compteurs publics : votes, partages, visites de parrainage
  * et fenêtres de limitation. Réservé aux développeurs (Bearer CONTACT_READ_KEY).
  * Utilisé par scripts/reset-public-counters.mjs avant publication ou après des essais.
@@ -619,7 +645,8 @@ async function handleApi(request, env, url, ctx) {
 
     if (path === "/api/contact/messages") {
       if (method === "GET") return await handleContactMessages(request, env);
-      throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
+      if (method === "DELETE") return await handleDeleteContactMessages(request, env);
+      throw new HttpError(405, "Méthode non autorisée.", { allow: "GET, DELETE" });
     }
     if (path === "/api/admin/reset-counters") {
       if (method === "POST") return await handleResetCounters(request, env);

@@ -99,8 +99,8 @@ function QrSvg({ matrix }: { matrix: QrMatrix }) {
       aria-label="QR code de la page Miles Box"
       shapeRendering="crispEdges"
     >
-      <rect width={total} height={total} fill="#f5f3ee" />
-      <g fill="#05070d">{squares}</g>
+      <rect width={total} height={total} fill="#ffffff" />
+      <g fill="#1d1d1f">{squares}</g>
     </svg>
   );
 }
@@ -216,7 +216,7 @@ export function ShareCard() {
   return (
     <section id="partage" className="mp-promo" aria-labelledby="mp-promo-title">
       <div className="mp-promo-copy">
-        <p className="mp-eyebrow mp-eyebrow--acid">
+        <p className="mp-eyebrow">
           <Sparkles size={14} aria-hidden="true" />
           Le défi · {COMPETITION.name}
         </p>
@@ -238,7 +238,7 @@ export function ShareCard() {
             <button
               type="button"
               id="mp-share-native"
-              className="mp-button mp-button--acid"
+              className="mp-button mp-button--primary"
               onClick={() => void handleNativeShare()}
               disabled={busy}
             >
@@ -249,7 +249,7 @@ export function ShareCard() {
           <button
             type="button"
             id="mp-share-copy-message"
-            className={canNativeShare ? "mp-button mp-button--ghost" : "mp-button mp-button--acid"}
+            className={canNativeShare ? "mp-button mp-button--ghost" : "mp-button mp-button--primary"}
             onClick={() => void handleCopy("message")}
           >
             {copied === "message" ? (
@@ -327,7 +327,7 @@ export function ShareCard() {
       </div>
 
       <aside className="mp-promo-counter" aria-label="Compteur de partages">
-        <p className="mp-mono">Le compteur</p>
+        <p className="mp-promo-kicker">Le compteur</p>
         <div className="mp-promo-number" role="status" aria-live="polite" id="mp-share-count">
           {count === null ? (countError ? "—" : "…") : count}
         </div>

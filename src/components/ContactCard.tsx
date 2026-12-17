@@ -220,7 +220,7 @@ export function ContactCard() {
             </p>
           ) : null}
 
-          <button type="submit" className="mp-button mp-button--light mp-submit" disabled={busy}>
+          <button type="submit" className="mp-button mp-button--primary mp-submit" disabled={busy}>
             {busy ? (
               <Loader2 size={16} className="mp-spin" aria-hidden="true" />
             ) : (

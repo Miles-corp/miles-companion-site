@@ -180,10 +180,25 @@ première personne à voter. », pourcentage « — », aucune date d'ouverture 
 partages. Dès le premier vote réel, la carte affiche le total, le pourcentage,
 la date d'ouverture, le dernier vote et l'heure exacte du vote du visiteur.
 
+## Supprimer les messages de test
+
+Pour vider la table `contact_messages` (nettoyage des messages de test) sans
+toucher aux votes ni aux partages :
+
+```bash
+node scripts/delete-contact-messages.mjs
+```
+
+La commande appelle `DELETE /api/contact/messages` sur la préversion avec la
+même clé (`MILES_CONTACT_READ_KEY` ou `~/.miles-contact-read-key`), puis vérifie
+que `GET /api/contact/messages` renvoie 0 message. Options : `--url=<adresse>`,
+`--key-file=<chemin>`, `--help`. Elle ne touche pas au site Netlify.
+
 ## Limites connues
 
-- La commande renvoie au plus les **500 messages les plus récents**. Aucune
-  suppression n'est proposée : les messages restent dans la base de la préversion.
+- La commande de lecture renvoie au plus les **500 messages les plus récents**.
+  Pour vider la table, utiliser `node scripts/delete-contact-messages.mjs`
+  (section « Supprimer les messages de test »).
 - Sans secret `BREVO_API_KEY` (ou si Brevo échoue), aucun e-mail n'est envoyé
   depuis la préversion : le message reste enregistré dans D1 et lisible avec la
   commande. Un message validé est toujours enregistré ; si la base est
