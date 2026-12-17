@@ -123,8 +123,7 @@
   padding: 8px 14px 8px 12px;
   border: 1px solid var(--mp-line-strong);
   border-radius: 999px;
-  background: rgba(5, 7, 13, 0.45);
-  backdrop-filter: blur(8px);
+  background: rgba(5, 7, 13, 0.72);
 }
 
 .mp-signal {
@@ -270,10 +269,8 @@
   inset: 0 0 auto 0;
   z-index: 80;
   height: 72px;
-  background: rgba(5, 7, 13, 0.9);
+  background: rgba(5, 7, 13, 0.95);
   border-bottom: 1px solid var(--mp-line);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 .mp-nav-inner {
@@ -409,10 +406,8 @@
   gap: 2px;
   padding: 14px clamp(20px, 5vw, 40px) 22px;
   overflow: hidden;
-  background: rgba(5, 7, 13, 0.97);
+  background: rgba(5, 7, 13, 0.98);
   border-bottom: 1px solid var(--mp-line-strong);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 .mp-mobile-nav a {
@@ -484,9 +479,9 @@
 .mp-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.55;
+  opacity: 0.6;
   animation: mp-float 18s ease-in-out infinite alternate;
+  pointer-events: none;
 }
 
 .mp-orb--blue {
@@ -525,8 +520,7 @@
 .mp-grain {
   position: absolute;
   inset: 0;
-  opacity: 0.06;
-  mix-blend-mode: overlay;
+  opacity: 0.05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
 }
 
@@ -627,8 +621,7 @@
   position: absolute;
   inset: 12% 2%;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 48%, rgba(74, 102, 255, 0.45), rgba(43, 70, 255, 0.12) 44%, transparent 68%);
-  filter: blur(10px);
+  background: radial-gradient(circle at 50% 48%, rgba(74, 102, 255, 0.4), rgba(43, 70, 255, 0.1) 44%, transparent 68%);
   pointer-events: none;
 }
 
@@ -701,9 +694,7 @@
   padding: 6px 11px;
   border-radius: 999px;
   border: 1px solid var(--mp-line-strong);
-  background: rgba(5, 7, 13, 0.55);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(5, 7, 13, 0.78);
   font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
   font-size: 9px;
   font-weight: 500;
@@ -963,9 +954,7 @@
   padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid var(--mp-line-strong);
-  background: rgba(5, 7, 13, 0.68);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(5, 7, 13, 0.8);
   font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
   font-size: 9px;
   font-weight: 500;
@@ -1053,8 +1042,7 @@
 }
 
 .mp-lightbox::backdrop {
-  background: rgba(2, 4, 10, 0.86);
-  backdrop-filter: blur(6px);
+  background: rgba(2, 4, 10, 0.9);
 }
 
 .mp-lightbox-inner {
