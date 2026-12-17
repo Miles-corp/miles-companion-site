@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, Link2, QrCode, RefreshCw, Share2, Sparkles, X } from "lucide-react";
+import QRCode from "qrcode";
 import { COMPETITION, SITE_URL } from "../content/presentation";
-import { fetchShares, getVisitorId, makeShareCode, sendShare } from "../lib/publicApi";
+import {
+  fetchContestVisits,
+  fetchShares,
+  getVisitorId,
+  makeShareCode,
+  sendShare,
+} from "../lib/publicApi";
 import { readOwnCode, rememberOwnCode } from "../lib/referral";
 
 const SHARED_KEY = "miles.share.sent.v1";
@@ -52,6 +59,52 @@ function rememberShared(): void {
   }
 }
 
+interface QrMatrix {
+  size: number;
+  cells: boolean[];
+}
+
+/** Matrice du QR code calculée en JavaScript, sans canvas ni attente réseau. */
+function buildQrMatrix(text: string): QrMatrix | null {
+  try {
+    const qr = QRCode.create(text, { errorCorrectionLevel: "M" });
+    const size = qr.modules.size;
+    const cells: boolean[] = [];
+    for (let index = 0; index < size * size; index += 1) {
+      cells.push(Boolean(qr.modules.data[index]));
+    }
+    return { size, cells };
+  } catch {
+    return null;
+  }
+}
+
+function QrSvg({ matrix }: { matrix: QrMatrix }) {
+  const quiet = 2;
+  const total = matrix.size + quiet * 2;
+  const squares = [];
+  for (let y = 0; y < matrix.size; y += 1) {
+    for (let x = 0; x < matrix.size; x += 1) {
+      if (matrix.cells[y * matrix.size + x]) {
+        squares.push(<rect key={`${x}-${y}`} x={x + quiet} y={y + quiet} width="1" height="1" />);
+      }
+    }
+  }
+  return (
+    <svg
+      viewBox={`0 0 ${total} ${total}`}
+      width={170}
+      height={170}
+      role="img"
+      aria-label="QR code de la page Miles Box"
+      shapeRendering="crispEdges"
+    >
+      <rect width={total} height={total} fill="#f5f3ee" />
+      <g fill="#05070d">{squares}</g>
+    </svg>
+  );
+}
+
 /** Espace « faire connaître le projet » : message prêt, partage natif, lien, QR code et compteur public. */
 export function ShareCard() {
   const reduceMotion = useReducedMotion();
@@ -70,11 +123,11 @@ export function ShareCard() {
   const [error, setError] = useState("");
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
-  const [qrData, setQrData] = useState("");
-  const [qrError, setQrError] = useState(false);
+  const [visits, setVisits] = useState<number | null>(null);
 
   const url = shareUrlFor(code);
   const fullMessage = `${SHARE_MESSAGE}\n${url}`;
+  const qrMatrix = useMemo(() => (qrOpen ? buildQrMatrix(url) : null), [qrOpen, url]);
 
   const loadCount = useCallback(async () => {
     setCountError(false);
@@ -86,10 +139,19 @@ export function ShareCard() {
     }
   }, []);
 
+  const refreshVisits = useCallback(async () => {
+    try {
+      setVisits(await fetchContestVisits(code));
+    } catch {
+      /* compteur de visites discret : on n'affiche rien en cas d'échec */
+    }
+  }, [code]);
+
   useEffect(() => {
     setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
     void loadCount();
-  }, [loadCount]);
+    void refreshVisits();
+  }, [loadCount, refreshVisits]);
 
   const registerShare = useCallback(async () => {
     if (shared) return;
@@ -98,10 +160,11 @@ export function ShareCard() {
       setCount(Math.max(0, Number(result.count) || 0));
       setShared(true);
       rememberShared();
+      void refreshVisits();
     } catch {
       /* compteur indisponible : le partage reste possible */
     }
-  }, [shared]);
+  }, [shared, refreshVisits]);
 
   async function handleCopy(kind: "message" | "link") {
     setError("");
@@ -139,32 +202,16 @@ export function ShareCard() {
     }
   }
 
-  async function toggleQr() {
-    if (qrOpen) {
-      setQrOpen(false);
-      return;
-    }
-    setQrOpen(true);
-    setQrError(false);
-    if (qrData) return;
-    try {
-      const mod = await import("qrcode");
-      const data = await mod.toDataURL(url, {
-        width: 360,
-        margin: 1,
-        color: { dark: "#05070d", light: "#f5f3ee" },
-      });
-      setQrData(data);
-    } catch {
-      setQrError(true);
-    }
-  }
-
   let countLabel = "Chargement du compteur…";
   if (countError && count === null) countLabel = "Compteur momentanément indisponible.";
   else if (count === 0) countLabel = "Soyez la première personne à partager la page.";
   else if (count === 1) countLabel = "1 personne a déjà partagé la page.";
   else if (count !== null && count > 1) countLabel = `${count} personnes ont déjà partagé la page.`;
+
+  let visitsLabel = "";
+  if (visits === 0) visitsLabel = "Aucune visite arrivée par votre lien pour l'instant.";
+  else if (visits === 1) visitsLabel = "1 personne est arrivée par votre lien.";
+  else if (visits !== null && visits > 1) visitsLabel = `${visits} personnes sont arrivées par votre lien.`;
 
   return (
     <section id="partage" className="mp-promo" aria-labelledby="mp-promo-title">
@@ -231,7 +278,7 @@ export function ShareCard() {
             className="mp-button mp-button--ghost"
             aria-expanded={qrOpen}
             aria-controls="mp-share-qr"
-            onClick={() => void toggleQr()}
+            onClick={() => setQrOpen((value) => !value)}
           >
             {qrOpen ? (
               <X size={16} aria-hidden="true" />
@@ -258,13 +305,9 @@ export function ShareCard() {
               exit={reduceMotion ? undefined : { opacity: 0, height: 0 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             >
-              {qrError ? (
-                <p className="mp-form-error" role="alert">
-                  Le QR code n'a pas pu être créé. Copiez le lien ci-dessus.
-                </p>
-              ) : qrData ? (
+              {qrMatrix ? (
                 <div className="mp-qr-body">
-                  <img src={qrData} alt="QR code de la page Miles Box" width={170} height={170} />
+                  <QrSvg matrix={qrMatrix} />
                   <div>
                     <strong>Scannez pour ouvrir la page</strong>
                     <p>
@@ -274,7 +317,9 @@ export function ShareCard() {
                   </div>
                 </div>
               ) : (
-                <p className="mp-quiet">Création du QR code…</p>
+                <p className="mp-form-error" role="alert">
+                  Le QR code n'a pas pu être créé. Copiez le lien ci-dessus.
+                </p>
               )}
             </motion.div>
           ) : null}
@@ -295,6 +340,7 @@ export function ShareCard() {
         ) : (
           <span className="mp-promo-chip">Le défi : 3 personnes chacun</span>
         )}
+        {visitsLabel ? <p className="mp-promo-visits">{visitsLabel}</p> : null}
         {countError && count === null ? (
           <button type="button" className="mp-link-btn" onClick={() => void loadCount()}>
             <RefreshCw size={13} aria-hidden="true" />

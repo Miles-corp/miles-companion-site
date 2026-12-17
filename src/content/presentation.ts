@@ -47,7 +47,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "Mes données partent-elles dans le cloud ?",
-    a: "Non par défaut. Le cockpit, la mémoire, les missions et les journaux restent sur la box. Pour réfléchir, MILES a besoin d'un modèle d'intelligence artificielle : vous choisissez un fournisseur local, ou un service distant que vous configurez vous-même sur la box.",
+    a: "Non par défaut. L'écran de contrôle, la mémoire, les missions et les journaux restent sur la box. Pour réfléchir, MILES a besoin d'un modèle d'intelligence artificielle : vous choisissez vous-même, soit un service qui tourne sur la box, soit un service en ligne que vous configurez.",
   },
   {
     q: "Comment sont protégées les actions sensibles ?",
@@ -148,13 +148,13 @@ export function buildStructuredData() {
         operatingSystem: "Debian Linux, Web",
         url: root,
         description:
-          "Logiciel de Miles Box : il lit les capteurs de la box, garde missions et souvenirs en local, demande votre accord avant une action sensible et laisse choisir le fournisseur d'IA.",
+          "Logiciel de Miles Box : il lit les capteurs de la box, garde missions et souvenirs en local, demande votre accord avant une action sensible et laisse choisir le service d'IA.",
         publisher: { "@id": org },
         featureList: [
           "Mesures réelles des capteurs de la box",
           "Mémoire, missions et routines locales",
           "Confirmation explicite des actions sensibles",
-          "Choix du fournisseur IA sur la box",
+          "Choix du service d'IA sur la box",
         ],
       },
       {

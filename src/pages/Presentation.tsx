@@ -64,7 +64,7 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Box,
     title: "Il vit sur votre bureau.",
-    body: "Miles Box fait tourner MILES, votre assistant personnel. Le logiciel Miles Companion sert de cockpit : vous voyez ce que la machine mesure et ce qu'elle retient.",
+    body: "Miles Box fait tourner MILES, votre assistant personnel. Le logiciel Miles Companion est l'écran de contrôle : vous voyez ce que la machine mesure et ce qu'elle retient.",
   },
   {
     icon: Layers,
@@ -79,7 +79,7 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Cpu,
     title: "Vous choisissez son IA.",
-    body: "La box n'embarque pas de modèle secret. Vous branchez un fournisseur local ou un service distant, et vous changez d'avis quand vous voulez.",
+    body: "La box ne cache aucun modèle. Vous choisissez vous-même le service d'IA utilisé, sur la box ou en ligne, et vous pouvez en changer quand vous voulez.",
   },
 ];
 
@@ -102,13 +102,13 @@ const LIMITS: { icon: LucideIcon; title: string; body: string }[] = [
   },
   {
     icon: Cpu,
-    title: "L'IA dépend d'un fournisseur.",
-    body: "La box ne contient pas de modèle magique. Il faut configurer un fournisseur local ou distant sur la box ; le site public n'a accès à aucune clé.",
+    title: "L'IA dépend d'un service extérieur.",
+    body: "La box ne contient pas de modèle magique. Il faut choisir un service d'IA (sur la box ou en ligne) ; cette page publique n'a accès à aucune clé.",
   },
   {
     icon: ShieldCheck,
-    title: "Pas de télémaintenance cachée.",
-    body: "L'écoute réseau reste sur 127.0.0.1 par défaut. Ouvrir la box au réseau local est une décision explicite, jamais un réglage imposé.",
+    title: "Pas d'accès caché depuis l'extérieur.",
+    body: "Par défaut, la box n'accepte de connexions que depuis la machine elle-même. L'ouvrir au réseau local est une décision explicite, jamais un réglage imposé.",
   },
 ];
 

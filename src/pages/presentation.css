@@ -1652,7 +1652,7 @@
   background: rgba(5, 7, 13, 0.55);
 }
 
-.mp-qr-body img {
+.mp-qr-body svg {
   flex: none;
   width: 150px;
   height: 150px;
@@ -1726,11 +1726,17 @@
   color: var(--mp-acid);
 }
 
+.mp-promo-visits {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: rgba(245, 242, 234, 0.74);
+}
+
 .mp-promo-foot {
   margin-top: 6px;
   font-size: 0.78rem;
   line-height: 1.5;
-  color: rgba(245, 242, 234, 0.5);
+  color: rgba(245, 242, 234, 0.62);
 }
 
 /* ---------- bloc soutien + contact ---------- */
@@ -2167,7 +2173,41 @@
   }
 
   .mp-gallery-grid {
-    columns: 1;
+    columns: 2;
+    column-gap: 10px;
+  }
+
+  .mp-gallery-grid .mp-photo-figure {
+    margin-bottom: 10px;
+  }
+
+  .mp-gallery-grid .mp-photo-figure:first-child {
+    column-span: all;
+  }
+
+  .mp-gallery-grid .mp-photo-tile {
+    border-radius: 14px;
+  }
+
+  .mp-gallery-grid .mp-photo-tag {
+    top: 8px;
+    left: 8px;
+    gap: 4px;
+    padding: 4px 7px;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .mp-gallery-grid .mp-photo-cap {
+    left: 9px;
+    right: 8px;
+    bottom: 8px;
+    font-size: 0.74rem;
+    line-height: 1.28;
+  }
+
+  .mp-gallery-grid .mp-photo-zoom {
+    display: none;
   }
 
   .mp-studio-grid {

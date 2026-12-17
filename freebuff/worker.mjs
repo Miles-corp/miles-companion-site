@@ -355,7 +355,7 @@ async function notifyContact(env, { name, email, subject, message }) {
   }
 }
 
-async function handleFormPost(request, env) {
+async function handleFormPost(request, env, ctx) {
   assertSameSite(request);
   await consumeRateLimit(env, "write", clientIp(request), RATE_LIMITS.write);
   const type = (request.headers.get("content-type") || "").toLowerCase();
@@ -394,15 +394,16 @@ async function handleFormPost(request, env) {
     .bind(name, email, subject, message, Date.now())
     .run();
 
-  // Notification e-mail facultative : un échec ne doit jamais faire perdre le message.
-  try {
-    await notifyContact(env, { name, email, subject, message });
-  } catch (error) {
+  // Notification e-mail facultative, en tâche de fond : le visiteur reçoit « ok »
+  // dès que le message est enregistré, même si Brevo est lent ou en panne.
+  const notification = notifyContact(env, { name, email, subject, message }).catch((error) => {
     console.error(
       "[freebuff-contact] notification e-mail échouée",
       error && error.name ? error.name : "erreur",
     );
-  }
+  });
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(notification);
+  else await notification;
   return textResponse("ok");
 }
 
@@ -457,13 +458,13 @@ async function handleContactMessages(request, env) {
   return json({ count: messages.length, messages }, 200, { "x-robots-tag": "noindex, nofollow" });
 }
 
-async function handleApi(request, env, url) {
+async function handleApi(request, env, url, ctx) {
   try {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method.toUpperCase();
 
     if (path === "/__forms.html") {
-      if (method === "POST") return await handleFormPost(request, env);
+      if (method === "POST") return await handleFormPost(request, env, ctx);
       throw new HttpError(405, "Méthode non autorisée.", { allow: "POST" });
     }
 
@@ -521,13 +522,13 @@ function assetHeaders(response, path) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method.toUpperCase();
 
     if (path.startsWith("/api/") || path === "/__forms.html") {
-      return handleApi(request, env, url);
+      return handleApi(request, env, url, ctx);
     }
 
     let response;
