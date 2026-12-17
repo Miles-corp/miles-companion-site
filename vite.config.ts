@@ -98,7 +98,7 @@ function publicPageHtml(): Plugin {
       if (routeJs && routeCss) {
         head.push(
           `    <link rel="modulepreload" crossorigin href="/app/${routeJs}">`,
-          `    <link rel="preload" as="style" href="/app/${routeCss}">`,
+          `    <link rel="preload" as="style" crossorigin href="/app/${routeCss}">`,
         );
       }
       html = html.replace(/(\s*<script type="module")/, `\n${head.join("\n")}$1`);
