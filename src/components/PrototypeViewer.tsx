@@ -38,7 +38,7 @@ const FEATURES: Feature[] = [
     number: "01",
     title: "Le monogramme",
     body: "Un M en relief dans un arc ouvert, avec son point. Le logo est imprimé directement dans le capot, sans étiquette collée.",
-    markers: [{ x: 49.5, y: 67, label: "Monogramme MILES en relief" }],
+    markers: [{ x: 50.1, y: 47.4, label: "Monogramme MILES en relief" }],
   },
   {
     id: "slots",
@@ -46,8 +46,8 @@ const FEATURES: Feature[] = [
     title: "Les deux fentes",
     body: "Deux fentes allongées, de part et d'autre du logo. Elles font partie du dessin du capot et laissent voir l'intérieur.",
     markers: [
-      { x: 23.5, y: 68.5, label: "Fente de gauche" },
-      { x: 73, y: 68.5, label: "Fente de droite" },
+      { x: 33.5, y: 51.1, label: "Fente de gauche" },
+      { x: 66, y: 51.1, label: "Fente de droite" },
     ],
   },
   {
@@ -55,14 +55,14 @@ const FEATURES: Feature[] = [
     number: "03",
     title: "Le passage rond",
     body: "Un passage circulaire au-dessus du logo. Sur ce prototype, c'est un simple percement : sa fonction finale n'est pas encore arrêtée.",
-    markers: [{ x: 48.5, y: 32.8, label: "Passage circulaire" }],
+    markers: [{ x: 50.2, y: 25, label: "Passage circulaire" }],
   },
   {
     id: "square",
     number: "04",
     title: "L'ouverture carrée",
     body: "Une ouverture carrée sous le logo. Elle aussi reste à définir. C'est ce genre de détail qui montre qu'on est encore en train de chercher.",
-    markers: [{ x: 48.2, y: 86.5, label: "Ouverture carrée" }],
+    markers: [{ x: 50.1, y: 74.9, label: "Ouverture carrée" }],
   },
 ];
 
@@ -72,11 +72,11 @@ const VIEWS: BoxView[] = [
     tab: "Le capot",
     kicker: "Vue de dessus",
     title: "Le capot, à plat.",
-    src: "/assets/img/box-top-726.webp",
-    srcSet: "/assets/img/box-top-480.webp 480w, /assets/img/box-top-726.webp 726w",
-    width: 726,
-    height: 468,
-    alt: "Photo réelle du capot bleu du prototype Miles Box : monogramme MILES en relief, deux fentes, un passage rond et une ouverture carrée.",
+    src: "/assets/img/box-top-studio-960.webp",
+    srcSet: "/assets/img/box-top-studio-480.webp 480w, /assets/img/box-top-studio-960.webp 960w",
+    width: 960,
+    height: 619,
+    alt: "Visuel retouché du capot bleu du prototype Miles Box : monogramme MILES en relief, deux fentes, un passage rond et une ouverture carrée.",
     description:
       "Le capot vu du dessus. Touchez les repères pour voir ce qu'il y a sous le doigt.",
     points: [],
@@ -86,47 +86,47 @@ const VIEWS: BoxView[] = [
     tab: "La façade",
     kicker: "Vue de face",
     title: "Une grande ouverture.",
-    src: "/assets/img/box-open-726.webp",
-    srcSet: "/assets/img/box-open-480.webp 480w, /assets/img/box-open-726.webp 726w",
-    width: 726,
-    height: 445,
-    alt: "Photo réelle du prototype Miles Box ouvert sur la face avant, avec le monogramme MILES sur le capot.",
+    src: "/assets/img/box-open-studio-960.webp",
+    srcSet: "/assets/img/box-open-studio-480.webp 480w, /assets/img/box-open-studio-960.webp 960w",
+    width: 960,
+    height: 588,
+    alt: "Visuel retouché du prototype Miles Box ouvert sur la face avant, avec le monogramme MILES sur le capot.",
     description:
       "La face avant est largement ouverte sur toute la largeur. Le boîtier n'a pas encore de façade rapportée.",
-    points: ["Impression 3D apparente", "Capot posé sur le dessus", "Prototype non finalisé"],
+    points: ["Boîtier imprimé en 3D", "Capot posé sur le dessus", "Prototype non finalisé"],
   },
   {
     id: "inside",
     tab: "L'intérieur",
     kicker: "Boîtier ouvert",
     title: "Encore vide.",
-    src: "/assets/img/box-inside-726.webp",
-    srcSet: "/assets/img/box-inside-480.webp 480w, /assets/img/box-inside-726.webp 726w",
-    width: 726,
-    height: 450,
-    alt: "Photo réelle du boîtier Miles Box vide posé à côté de son capot bleu sur le bureau.",
+    src: "/assets/img/box-inside-studio-960.webp",
+    srcSet: "/assets/img/box-inside-studio-480.webp 480w, /assets/img/box-inside-studio-960.webp 960w",
+    width: 960,
+    height: 595,
+    alt: "Visuel retouché du boîtier Miles Box vide posé à côté de son capot bleu, sur fond sombre.",
     description:
-      "Le boîtier et son capot, posés côte à côte sur le bureau. À ce stade, il n'y a ni électronique ni finitions : c'est une coque d'étude.",
+      "Le boîtier et son capot, posés côte à côte. À ce stade, il n'y a ni électronique ni finitions : c'est une coque d'étude.",
     points: ["Coque creuse", "Capot amovible", "Électronique à venir"],
   },
 ];
 
 const OTHER_VIEWS = [
   {
-    src: "/assets/img/box-angle-726.webp",
-    srcSet: "/assets/img/box-angle-480.webp 480w, /assets/img/box-angle-726.webp 726w",
-    width: 726,
-    height: 450,
-    alt: "Photo réelle du prototype Miles Box vu de trois quarts, capot refermé, sur le bureau.",
+    src: "/assets/img/box-angle-studio-960.webp",
+    srcSet: "/assets/img/box-angle-studio-480.webp 480w, /assets/img/box-angle-studio-960.webp 960w",
+    width: 960,
+    height: 595,
+    alt: "Visuel retouché du prototype Miles Box vu de trois quarts, capot refermé, sur fond sombre.",
     caption: "Trois quarts — le capot refermé.",
   },
   {
-    src: "/assets/img/box-front-726.webp",
-    srcSet: "/assets/img/box-front-480.webp 480w, /assets/img/box-front-726.webp 726w",
-    width: 726,
-    height: 445,
-    alt: "Photo réelle du prototype Miles Box vu de face : filament bleu et traces d'impression 3D.",
-    caption: "Face — le filament bleu et les traces d'impression.",
+    src: "/assets/img/box-front-studio-960.webp",
+    srcSet: "/assets/img/box-front-studio-480.webp 480w, /assets/img/box-front-studio-960.webp 960w",
+    width: 960,
+    height: 588,
+    alt: "Visuel retouché du prototype Miles Box vu de face : boîtier bleu imprimé en 3D.",
+    caption: "Face — le boîtier bleu et ses finitions.",
   },
 ];
 
@@ -175,12 +175,12 @@ export function PrototypeViewer() {
       <div className="mp-viewer">
         <div className="mp-viewer-stage">
           <div className="mp-viewer-topline">
-            <span className="mp-chip mp-chip--dark">Photo réelle · prototype 01</span>
+            <span className="mp-chip mp-chip--dark">Visuel retouché · prototype 01</span>
             <button
               type="button"
               className="mp-icon-btn"
               onClick={() => setModal(view)}
-              aria-label="Agrandir la photo"
+              aria-label="Agrandir le visuel"
             >
               <Maximize2 size={16} aria-hidden="true" />
             </button>
@@ -245,7 +245,7 @@ export function PrototypeViewer() {
                 aria-pressed={view === item.id}
               >
                 <span className="mp-view-thumb" aria-hidden="true">
-                  <img src={item.src.replace("-726.webp", "-480.webp")} alt="" width={480} height={item.height} loading="lazy" />
+                  <img src={item.src.replace("-960.webp", "-480.webp")} alt="" width={480} height={item.height} loading="lazy" />
                 </span>
                 <span>{item.tab}</span>
               </button>
@@ -310,7 +310,7 @@ export function PrototypeViewer() {
           </AnimatePresence>
 
           <p className="mp-viewer-credit">
-            Photos prises à l'atelier, simplement recadrées. Le boîtier bleu est un prototype imprimé en 3D.
+            Photos retouchées en studio à partir du prototype réel. Le boîtier bleu est un prototype imprimé en 3D.
           </p>
         </div>
       </div>
@@ -336,7 +336,7 @@ export function PrototypeViewer() {
       <dialog
         ref={dialogRef}
         className="mp-lightbox"
-        aria-label="Photo agrandie du prototype"
+        aria-label="Visuel agrandi du prototype"
         onClose={() => setModal(null)}
         onClick={(event) => {
           if (event.target === dialogRef.current) setModal(null);
@@ -356,7 +356,7 @@ export function PrototypeViewer() {
                 type="button"
                 className="mp-icon-btn mp-icon-btn--light"
                 onClick={() => setModal(null)}
-                aria-label="Fermer la photo agrandie"
+                aria-label="Fermer le visuel agrandi"
               >
                 <X size={18} aria-hidden="true" />
               </button>
@@ -366,7 +366,7 @@ export function PrototypeViewer() {
                 type="button"
                 className="mp-lightbox-nav mp-lightbox-nav--prev"
                 onClick={() => stepModal(-1)}
-                aria-label="Photo précédente"
+                aria-label="Visuel précédent"
               >
                 <ChevronLeft size={22} aria-hidden="true" />
               </button>
@@ -375,7 +375,7 @@ export function PrototypeViewer() {
                 type="button"
                 className="mp-lightbox-nav mp-lightbox-nav--next"
                 onClick={() => stepModal(1)}
-                aria-label="Photo suivante"
+                aria-label="Visuel suivant"
               >
                 <ChevronRight size={22} aria-hidden="true" />
               </button>

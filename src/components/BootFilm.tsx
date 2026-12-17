@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // bouton de lancement explicite.
 const FILM = "/assets/miles-film-sound.mp4";
 const POSTER = "/assets/img/poster.jpg";
-const STILL = "/assets/img/box-hero-726.webp";
+const STILL = "/assets/img/box-hero-studio-960.webp";
 const SEEN_KEY = "miles.companion.boot";
 const FADE_MS = 650;
 const SAFETY_MS = 21000;
@@ -31,7 +31,7 @@ function shouldPlay(): boolean {
  * Film de lancement de la Miles Box, servi par la box elle-même : une seule
  * lecture par session, toujours interruptible. Si la lecture automatique n'est
  * pas possible — mouvement réduit ou refus du navigateur — l'écran devient une
- * affiche fixe (photo réelle du prototype) avec un bouton de lancement explicite,
+ * affiche fixe (visuel retouché du prototype) avec un bouton de lancement explicite,
  * et se referme seul.
  */
 export function BootFilm() {
@@ -243,9 +243,9 @@ export function BootFilm() {
           <div className="boot-gate-media">
             <img
               src={STILL}
-              alt="Photo réelle du prototype Miles Box : boîtier bleu imprimé en 3D avec le monogramme MILES en relief."
-              width={726}
-              height={435}
+              alt="Visuel retouché du prototype Miles Box : boîtier bleu imprimé en 3D avec le monogramme MILES en relief."
+              width={960}
+              height={575}
               decoding="async"
             />
           </div>

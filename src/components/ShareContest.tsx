@@ -211,7 +211,7 @@ export function ShareContest() {
 
   const shareUrl = entry ? `${SITE_URL}/?ref=${entry.code}` : "";
   const shareMessage =
-    "Je te fais découvrir Miles Box : un prototype d'assistant IA qui reste sur ton bureau. Photos réelles. Un boîtier est à gagner pour le lancement :";
+    "Je te fais découvrir Miles Box : un prototype d'assistant IA qui reste sur ton bureau. Visuels retouchés en studio. Un boîtier est à gagner pour le lancement :";
   const fullShare = `${shareMessage} ${shareUrl}`;
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(fullShare)}`;
   const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareMessage)}&url=${encodeURIComponent(shareUrl)}`;

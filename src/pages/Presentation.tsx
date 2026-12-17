@@ -51,11 +51,11 @@ import "./presentation.css";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-const PROOF = ["Photos réelles", "Cockpit local", "Prototype 01"];
+const PROOF = ["Photos retouchées", "Cockpit local", "Prototype 01"];
 
 const MARQUEE_ITEMS = [
-  "Prototype réel",
-  "Photos non générées",
+  "Prototype 01",
+  "Photos retouchées en studio",
   "Mémoire sur la box",
   "Actions confirmées",
   "Sans cloud par défaut",
@@ -172,7 +172,7 @@ function RotatingSeal() {
         <circle cx="60" cy="60" r="58" className="mp-seal-ring" />
         <text>
           <textPath href="#mp-seal-path" startOffset="0">
-            PHOTO RÉELLE · PROTOTYPE 01 · PAS UN RENDU ·
+            VISUEL RETOUCHÉ · PROTOTYPE 01 · RETOUCHE STUDIO ·
           </textPath>
         </text>
       </svg>
@@ -447,20 +447,20 @@ export function PresentationPage() {
             <figure className="mp-photo-frame">
               <div className="mp-photo-window">
                 <img
-                  src="/assets/img/box-hero-726.webp"
-                  srcSet="/assets/img/box-hero-480.webp 480w, /assets/img/box-hero-726.webp 726w"
+                  src="/assets/img/box-hero-studio-960.webp"
+                  srcSet="/assets/img/box-hero-studio-480.webp 480w, /assets/img/box-hero-studio-960.webp 960w"
                   sizes="(max-width: 960px) 92vw, 620px"
-                  width={726}
-                  height={435}
+                  width={960}
+                  height={575}
                   fetchPriority="high"
                   decoding="async"
-                  alt="Photo réelle du prototype Miles Box : boîtier bleu imprimé en 3D, monogramme MILES en relief sur le capot et grande ouverture sur la face avant."
+                  alt="Visuel retouché du prototype Miles Box : boîtier bleu imprimé en 3D, monogramme MILES en relief sur le capot et grande ouverture sur la face avant, sur fond sombre."
                 />
                 <span className="mp-photo-glare" aria-hidden="true" />
               </div>
               <figcaption>
-                <span>Le prototype, sur le bureau de l'atelier.</span>
-                <span className="mp-mono">Photo réelle · décembre 2026</span>
+                <span>Le prototype, retouché en studio.</span>
+                <span className="mp-mono">Visuel retouché · décembre 2026</span>
               </figcaption>
             </figure>
 
@@ -470,7 +470,7 @@ export function PresentationPage() {
             </span>
             <span className="mp-photo-chip mp-photo-chip--bottom">
               <Check size={13} aria-hidden="true" />
-              Aucun rendu 3D
+              Retouche studio
             </span>
             <RotatingSeal />
           </motion.div>
@@ -478,7 +478,7 @@ export function PresentationPage() {
 
         <div className="mp-shell mp-hero-foot">
           <span className="mp-mono">MILES COMPANION / SITE DE PRÉSENTATION</span>
-          <span className="mp-hero-foot-note">Photos non générées · texte sans blabla</span>
+          <span className="mp-hero-foot-note">Photos retouchées en studio · texte sans blabla</span>
           <a href="#prototype" className="mp-scroll">
             Voir le boîtier
             <ArrowDown size={15} aria-hidden="true" />
@@ -508,10 +508,10 @@ export function PresentationPage() {
             eyebrow="Le prototype"
             title={
               <>
-                Des photos, <em>pas des rendus.</em>
+                Des photos, <em>retouchées en studio.</em>
               </>
             }
-            lead="Miles Box n'est pas encore un produit fini. C'est un boîtier bleu sorti d'une imprimante 3D, avec ses traces de fabrication et ses pièces encore à l'essai. On préfère vous le montrer tel quel : voici ce qui existe aujourd'hui."
+            lead="Miles Box n'est pas encore un produit fini. C'est un boîtier bleu sorti d'une imprimante 3D, avec des finitions encore à l'essai. Voici le prototype, présenté dans des visuels retouchés en studio."
           />
           <Reveal>
             <PrototypeViewer />
@@ -735,7 +735,7 @@ export function PresentationPage() {
             <p className="mp-footer-line">
               Un prototype d'assistant IA local,
               <br />
-              montré tel quel.
+              présenté en studio.
             </p>
             <svg className="mp-wordmark" viewBox="0 0 320 100" aria-hidden="true" focusable="false">
               <text x="0" y="90">

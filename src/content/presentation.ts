@@ -11,10 +11,10 @@ export const PUBLIC_REPO = "https://github.com/Miles-corp/miles-companion-site";
 
 export const PAGE_TITLE = "Miles Box — l'assistant IA local qui reste chez vous";
 export const PAGE_DESCRIPTION =
-  "Miles Box, le prototype d'assistant IA local de Miles Companion : mémoire sur la box, capteurs réels, actions confirmées. Photos réelles.";
-export const OG_IMAGE = `${SITE_URL}/assets/img/og-miles-box.jpg`;
+  "Miles Box, le prototype d'assistant IA local de Miles Companion : mémoire sur la box, capteurs réels, actions confirmées. Photos retouchées en studio.";
+export const OG_IMAGE = `${SITE_URL}/assets/img/og-miles-box-studio.jpg`;
 export const OG_IMAGE_ALT =
-  "Le prototype bleu de Miles Box, imprimé en 3D, posé sur un bureau, avec son monogramme MILES en relief.";
+  "Le prototype bleu de Miles Box, imprimé en 3D, sur fond sombre, avec son monogramme MILES en relief.";
 
 export const NAV_ITEMS = [
   { href: "#prototype", label: "Le prototype" },
@@ -51,7 +51,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "Est-ce un produit fini ?",
-    a: "Non. Les photos montrent un prototype bleu imprimé en 3D, avec ses traces d'impression et ses pièces encore à l'essai. Le boîtier, les finitions et l'électronique évoluent encore. Miles Box n'est pas en vente aujourd'hui.",
+    a: "Non. Les visuels retouchés en studio montrent un prototype bleu imprimé en 3D, avec ses finitions encore à l'essai. Le boîtier, les finitions et l'électronique évoluent encore. Miles Box n'est pas en vente aujourd'hui.",
   },
   {
     q: "Mes données partent-elles dans le cloud ?",
@@ -147,13 +147,13 @@ export function buildStructuredData() {
         "@id": product,
         name: "Miles Box",
         description:
-          "Boîtier prototype d'assistant IA local imaginé par Milescorp, imprimé en 3D et présenté en photos réelles. Non commercialisé en décembre 2026.",
+          "Boîtier prototype d'assistant IA local imaginé par Milescorp, imprimé en 3D et présenté en visuels retouchés en studio. Non commercialisé en décembre 2026.",
         brand: { "@type": "Brand", name: "Miles Box" },
         manufacturer: { "@id": org },
         image: [
-          `${SITE_URL}/assets/img/box-hero-726.webp`,
-          `${SITE_URL}/assets/img/box-top-726.webp`,
-          `${SITE_URL}/assets/img/box-open-726.webp`,
+          `${SITE_URL}/assets/img/box-hero-studio-960.webp`,
+          `${SITE_URL}/assets/img/box-top-studio-960.webp`,
+          `${SITE_URL}/assets/img/box-open-studio-960.webp`,
         ],
         url: root,
       },

@@ -2,23 +2,23 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://miles-companion.netlify.app/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://miles-companion.netlify.app/assets/img/box-hero-726.webp</image:loc>
+      <image:loc>https://miles-companion.netlify.app/assets/img/box-hero-studio-960.webp</image:loc>
       <image:title>Prototype Miles Box en impression 3D</image:title>
-      <image:caption>Photo réelle du prototype bleu Miles Box sur le bureau de l'atelier.</image:caption>
+      <image:caption>Visuel retouché du prototype bleu Miles Box en studio.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://miles-companion.netlify.app/assets/img/box-top-726.webp</image:loc>
+      <image:loc>https://miles-companion.netlify.app/assets/img/box-top-studio-960.webp</image:loc>
       <image:title>Capot du prototype Miles Box</image:title>
       <image:caption>Monogramme MILES en relief, deux fentes, passage rond et ouverture carrée.</image:caption>
     </image:image>
   </url>
   <url>
     <loc>https://miles-companion.netlify.app/connexion</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
