@@ -15,8 +15,8 @@ import {
 import { QrScanner } from "../components/QrScanner";
 import { boxTarget, forgetBox, rememberBox, storedBox } from "../boxLink";
 import type { BoxTarget } from "../boxLink";
-import { OG_IMAGE, SITE_URL } from "../content/presentation";
-import { applySeo } from "../lib/seo";
+import { ogImageFor } from "../content/presentation";
+import { applySeo, siteBase } from "../lib/seo";
 import "../appStyles";
 
 /**
@@ -33,12 +33,13 @@ export function ConnectBoxPage() {
 
   useEffect(() => {
     setStored(storedBox());
+    const base = siteBase();
     applySeo({
       title: "Rejoindre votre box — Miles Companion",
       description:
         "Connectez votre navigateur à votre Miles Box sur le réseau local, par adresse ou QR code. Le compte est créé et vérifié sur la box.",
-      canonical: `${SITE_URL}/connexion`,
-      image: OG_IMAGE,
+      canonical: `${base}/connexion`,
+      image: ogImageFor(base),
     });
   }, []);
 

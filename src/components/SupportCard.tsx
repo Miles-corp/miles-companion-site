@@ -13,27 +13,8 @@ import {
   Trophy,
 } from "lucide-react";
 import { COMPETITION, SITE_URL } from "../content/presentation";
-import { fetchContestVisits, makeShareCode, SHARE_CODE_RE } from "../lib/publicApi";
-
-/** Code de soutien anonyme, gardé dans le navigateur (aucun compte, aucun e-mail). */
-const CODE_KEY = "miles.support.code.v1";
-
-function readCode(): string | null {
-  try {
-    const raw = window.localStorage.getItem(CODE_KEY);
-    return raw && SHARE_CODE_RE.test(raw) ? raw : null;
-  } catch {
-    return null;
-  }
-}
-
-function rememberCode(code: string): void {
-  try {
-    window.localStorage.setItem(CODE_KEY, code);
-  } catch {
-    /* stockage refusé : le lien reste valable pour cette visite */
-  }
-}
+import { fetchContestVisits, makeShareCode } from "../lib/publicApi";
+import { readOwnCode, rememberOwnCode } from "../lib/referral";
 
 async function copyText(value: string): Promise<boolean> {
   try {
@@ -58,10 +39,10 @@ async function copyText(value: string): Promise<boolean> {
 }
 
 export function SupportCard() {
-  const [code, setCode] = useState<string | null>(() => readCode());
+  const [code, setCode] = useState<string | null>(() => readOwnCode());
   const [visits, setVisits] = useState<number | null>(null);
   const [visitsError, setVisitsError] = useState(false);
-  const [visitsBusy, setVisitsBusy] = useState(false);
+  const [visitsBusy, setVisitsBusy] = useState<boolean>(() => code !== null);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
@@ -90,7 +71,8 @@ export function SupportCard() {
 
   function startSupport() {
     const next = makeShareCode();
-    rememberCode(next);
+    rememberOwnCode(next);
+    setVisitsBusy(true);
     setCode(next);
     setVisits(0);
     setVisitsError(false);

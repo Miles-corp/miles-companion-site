@@ -40,13 +40,12 @@ import { SupportCard } from "../components/SupportCard";
 import {
   FAQ_ITEMS,
   NAV_ITEMS,
-  OG_IMAGE,
   PAGE_DESCRIPTION,
   PAGE_TITLE,
   PUBLIC_REPO,
-  SITE_URL,
+  ogImageFor,
 } from "../content/presentation";
-import { applySeo } from "../lib/seo";
+import { applySeo, siteBase } from "../lib/seo";
 import "./presentation.css";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -219,11 +218,12 @@ export function PresentationPage() {
   const glowY = useMotionValue(50);
 
   useEffect(() => {
+    const base = siteBase();
     applySeo({
       title: PAGE_TITLE,
       description: PAGE_DESCRIPTION,
-      canonical: `${SITE_URL}/`,
-      image: OG_IMAGE,
+      canonical: `${base}/`,
+      image: ogImageFor(base),
     });
   }, []);
 

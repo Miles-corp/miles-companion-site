@@ -5,5 +5,5 @@
   "previewUrl": "https://miles-companion-cumkw0-preview.freebuff.site",
   "productionUrl": "https://miles-companion-cumkw0.freebuff.site",
   "environment": "preview",
-  "notes": "Préversion : Workers + D1 (liaison DB). La production reste sur Netlify (miles-companion.netlify.app) ; ne pas publier l'environnement production ici sans décision explicite."
+  "notes": "Préversion : Workers + D1 (liaison DB). Construire avec VITE_PUBLIC_COPY=1 npm run build, puis déployer freebuff/manifest.json (copier worker.mjs, manifest.json et dist/ dans le workspace). Sur la préversion, le Worker réécrit les balises de partage vers le domaine preview (X-Robots-Tag noindex) ; les messages du formulaire de contact sont stockés dans la table D1 contact_messages (aucun e-mail envoyé). La production reste sur Netlify (miles-companion.netlify.app) ; ne pas publier l'environnement production ici sans décision explicite."
 }

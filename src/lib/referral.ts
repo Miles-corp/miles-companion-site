@@ -8,11 +8,21 @@ import { getVisitorId, registerReferralVisit, SHARE_CODE_RE } from "./publicApi"
 const SUPPORT_CODE_KEY = "miles.support.code.v1";
 const REF_SENT_KEY = "miles.ref.sent.v2";
 
-function ownCode(): string | null {
+/** Code de soutien anonyme gardé dans le navigateur (aucun compte, aucun e-mail). */
+export function readOwnCode(): string | null {
   try {
-    return window.localStorage.getItem(SUPPORT_CODE_KEY);
+    const raw = window.localStorage.getItem(SUPPORT_CODE_KEY);
+    return raw && SHARE_CODE_RE.test(raw) ? raw : null;
   } catch {
     return null;
+  }
+}
+
+export function rememberOwnCode(code: string): void {
+  try {
+    window.localStorage.setItem(SUPPORT_CODE_KEY, code);
+  } catch {
+    /* stockage refusé : le lien reste valable pour cette visite */
   }
 }
 
@@ -28,7 +38,7 @@ export function captureReferralFromUrl(): void {
   const raw = params.get("ref");
   if (!raw) return;
   const code = raw.trim().toUpperCase();
-  if (!SHARE_CODE_RE.test(code) || ownCode() === code) {
+  if (!SHARE_CODE_RE.test(code) || readOwnCode() === code) {
     stripRef();
     return;
   }

@@ -13,6 +13,10 @@ export const PAGE_TITLE = "Miles Box — l'assistant IA local qui reste chez vou
 export const PAGE_DESCRIPTION =
   "Miles Box, prototype d'assistant IA local : mémoire sur la box, capteurs réels, actions confirmées. Projet de deux développeurs au concours Innovez.";
 export const OG_IMAGE = `${SITE_URL}/assets/img/og-miles-box-studio.jpg`;
+/** Image de partage pour une origine donnée (production ou préversion). */
+export function ogImageFor(siteUrl: string = SITE_URL): string {
+  return `${siteUrl}/assets/img/og-miles-box-studio.jpg`;
+}
 export const OG_IMAGE_ALT =
   "Le prototype bleu de Miles Box, imprimé en 3D, sur fond sombre, avec son monogramme MILES en relief.";
 

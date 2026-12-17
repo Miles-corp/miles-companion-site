@@ -1,4 +1,6 @@
 /** Met à jour les balises de la page courante (SPA) pour Google et les partages. */
+import { SITE_URL } from "../content/presentation";
+
 export interface PageSeo {
   title: string;
   description: string;
@@ -24,6 +26,24 @@ function setCanonical(href: string): void {
     document.head.appendChild(element);
   }
   element.href = href;
+}
+
+/**
+ * Origine du site : celle du canonical déjà présent dans la page (généré au
+ * build, ou adapté par l'hébergeur pour une préversion), sinon la production.
+ */
+export function siteBase(): string {
+  if (typeof document !== "undefined") {
+    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical?.href) {
+      try {
+        return new URL(canonical.href).origin;
+      } catch {
+        /* balise invalide : on garde l'adresse par défaut */
+      }
+    }
+  }
+  return SITE_URL;
 }
 
 export function applySeo({ title, description, canonical, image }: PageSeo): void {

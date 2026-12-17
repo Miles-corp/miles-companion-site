@@ -55,12 +55,6 @@ function json(body, status = 200, extraHeaders = {}) {
   });
 }
 
-function randomHex(bytes = 6) {
-  const buffer = new Uint8Array(bytes);
-  crypto.getRandomValues(buffer);
-  return Array.from(buffer, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 let schemaReady = null;
 
 function ensureSchema(env) {
@@ -170,48 +164,36 @@ async function hashIp(ip) {
     .slice(0, 32);
 }
 
-/** Limitation de débit : une ligne par requête, comptée dans la minute et l'heure. */
+/** Limitation de débit : comptage minute + heure en une requête, puis enregistrement. */
 async function consumeRateLimit(env, scope, ip, limits) {
   const now = Date.now();
   const minuteBucket = Math.floor(now / MINUTE_MS);
   const hourBucket = Math.floor(now / HOUR_MS);
   const ipHash = await hashIp(ip);
-  const inserted = await env.DB.prepare(
-    "INSERT INTO rate_events (scope, ip_hash, minute_bucket, hour_bucket, created_at) VALUES (?, ?, ?, ?, ?)",
+  const counts = await env.DB.prepare(
+    "SELECT COALESCE(SUM(CASE WHEN minute_bucket = ? THEN 1 ELSE 0 END), 0) AS minute_count, COUNT(*) AS hour_count FROM rate_events WHERE scope = ? AND ip_hash = ? AND hour_bucket = ?",
   )
-    .bind(scope, ipHash, minuteBucket, hourBucket, now)
-    .run();
-  const id = inserted.meta && inserted.meta.last_row_id;
-
-  const minuteCount = Number(
-    await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM rate_events WHERE scope = ? AND ip_hash = ? AND minute_bucket = ?",
-    )
-      .bind(scope, ipHash, minuteBucket)
-      .first("n"),
-  );
-  if (minuteCount > limits.minute) {
-    if (id) await env.DB.prepare("DELETE FROM rate_events WHERE id = ?").bind(id).run().catch(() => {});
+    .bind(minuteBucket, scope, ipHash, hourBucket)
+    .first();
+  const minuteCount = Number(counts?.minute_count) || 0;
+  if (minuteCount >= limits.minute) {
     const retryAfter = Math.max(1, Math.ceil(((minuteBucket + 1) * MINUTE_MS - now) / 1000));
     throw new HttpError(429, "Trop de requêtes. Réessayez dans quelques secondes.", {
       "retry-after": String(retryAfter),
     });
   }
-
-  const hourCount = Number(
-    await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM rate_events WHERE scope = ? AND ip_hash = ? AND hour_bucket = ?",
-    )
-      .bind(scope, ipHash, hourBucket)
-      .first("n"),
-  );
-  if (hourCount > limits.hour) {
-    if (id) await env.DB.prepare("DELETE FROM rate_events WHERE id = ?").bind(id).run().catch(() => {});
+  const hourCount = Number(counts?.hour_count) || 0;
+  if (hourCount >= limits.hour) {
     const retryAfter = Math.max(1, Math.ceil(((hourBucket + 1) * HOUR_MS - now) / 1000));
     throw new HttpError(429, "Trop de requêtes. Réessayez plus tard.", {
       "retry-after": String(retryAfter),
     });
   }
+  await env.DB.prepare(
+    "INSERT INTO rate_events (scope, ip_hash, minute_bucket, hour_bucket, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(scope, ipHash, minuteBucket, hourBucket, now)
+    .run();
 
   // Nettoyage opportuniste des fenêtres anciennes (2 % des requêtes).
   if (Math.random() < 0.02) {
@@ -225,16 +207,16 @@ async function consumeRateLimit(env, scope, ip, limits) {
 /* ---------- votes ---------- */
 
 async function computeVotes(env, visitor) {
-  const rows = await env.DB.prepare("SELECT visitor, choice FROM votes").all();
-  let up = 0;
-  let down = 0;
-  let myVote = null;
-  for (const row of rows.results || []) {
-    if (row.choice === "up") up += 1;
-    else if (row.choice === "down") down += 1;
-    if (row.visitor === visitor) myVote = row.choice;
-  }
-  return { up, down, myVote };
+  const row = await env.DB.prepare(
+    "SELECT COALESCE(SUM(CASE WHEN choice = 'up' THEN 1 ELSE 0 END), 0) AS up, COALESCE(SUM(CASE WHEN choice = 'down' THEN 1 ELSE 0 END), 0) AS down, (SELECT choice FROM votes WHERE visitor = ?) AS myVote FROM votes",
+  )
+    .bind(visitor)
+    .first();
+  return {
+    up: Number(row?.up) || 0,
+    down: Number(row?.down) || 0,
+    myVote: row?.myVote === "up" || row?.myVote === "down" ? row.myVote : null,
+  };
 }
 
 async function handleVoteGet(url, request, env) {
@@ -364,7 +346,7 @@ async function handleApi(request, env, url) {
   }
 }
 
-function assetHeaders(response, path, url) {
+function assetHeaders(response, path) {
   const headers = new Headers(response.headers);
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) headers.set(key, value);
   if (path.startsWith("/app/")) {
@@ -430,7 +412,30 @@ export default {
       }
     }
 
-    const headers = assetHeaders(response, path, url);
+    const isHtml = (response.headers.get("content-type") || "").includes("text/html");
+    const isPreviewHost = url.hostname !== new URL(SITE_ORIGIN).hostname;
+
+    // Préversion : les balises de partage et le JSON-LD pointent vers l'origine
+    // courante (image OG valide) et la page reste hors index des moteurs.
+    if (isHtml && isPreviewHost && (method === "GET" || method === "HEAD")) {
+      const clean = await env.ASSETS.fetch(
+        new Request(`${url.origin}${path === "/" ? "/" : path}`, { headers: { Accept: "text/html" } }),
+      ).catch(() => null);
+      const raw = clean && clean.ok ? await clean.text() : await response.text();
+      const body = raw.split(SITE_ORIGIN).join(url.origin);
+      const headers = assetHeaders(response, path);
+      headers.set("Content-Type", "text/html; charset=utf-8");
+      headers.delete("Content-Encoding");
+      headers.delete("Content-Length");
+      headers.delete("ETag");
+      headers.set("X-Robots-Tag", "noindex, nofollow");
+      return new Response(method === "HEAD" ? null : body, {
+        status: response.status,
+        headers,
+      });
+    }
+
+    const headers = assetHeaders(response, path);
     return new Response(method === "HEAD" ? null : response.body, {
       status: response.status,
       statusText: response.statusText,
