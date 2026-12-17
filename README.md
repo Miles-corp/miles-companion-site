@@ -94,8 +94,11 @@ src/
 ## Formulaire de contact (préversion Freebuff)
 
 Sur la préversion (`https://miles-companion-cumkw0-preview.freebuff.site`), les
-messages du formulaire sont enregistrés dans la base D1 `contact_messages` et
-**aucun e-mail automatique n'est envoyé**. Pour les relire ou les exporter :
+messages du formulaire sont toujours enregistrés dans la base D1
+`contact_messages`. Si le secret Worker `BREVO_API_KEY` est défini, une
+notification e-mail part aussi vers `contact.sellisphere@hotmail.com` (Brevo) ;
+sinon rien n'est perdu : les messages se relisent avec la commande ci-dessous.
+Pour les relire ou les exporter :
 
 ```bash
 node scripts/read-contact-messages.mjs                    # liste lisible (date, sujet, nom, e-mail, message)
@@ -105,6 +108,8 @@ node scripts/read-contact-messages.mjs --out=messages.csv # export CSV pour tabl
 Procédure complète, clé de lecture et dépannage :
 [`docs/CONTACT_PREVERSION.md`](docs/CONTACT_PREVERSION.md).
 Sur Netlify (site public), le formulaire reste pris en charge par Netlify Forms.
+La préversion tient aussi un compteur public de partages (`GET/POST /api/share`,
+table D1 `shares`) utilisé par la page de présentation.
 
 ## Feuille de route
 

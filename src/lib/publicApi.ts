@@ -122,6 +122,24 @@ export async function fetchContestVisits(code: string): Promise<number> {
   return Number.isFinite(result.visits) ? result.visits : 0;
 }
 
+/** Compteur public de partages (un partage compté par visiteur, côté Worker). */
+export interface ShareCount {
+  count: number;
+  shared?: boolean;
+}
+
+export function fetchShares(): Promise<ShareCount> {
+  return jsonRequest<ShareCount>("/api/share");
+}
+
+export function sendShare(visitor: string): Promise<ShareCount> {
+  return jsonRequest<ShareCount>("/api/share", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ visitor }),
+  });
+}
+
 /**
  * Envoie un formulaire au gestionnaire Netlify Forms via le squelette statique
  * `public/__forms.html` (les formulaires rendus uniquement en JavaScript ne

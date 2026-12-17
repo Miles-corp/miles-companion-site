@@ -6,14 +6,24 @@
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://miles-companion.netlify.app/assets/img/box-hero-studio-960.webp</image:loc>
+      <image:loc>https://miles-companion.netlify.app/assets/img/real-front-960.webp</image:loc>
       <image:title>Prototype Miles Box en impression 3D</image:title>
-      <image:caption>Visuel retouché du prototype bleu Miles Box en studio.</image:caption>
+      <image:caption>Photo réelle du prototype bleu Miles Box, avec son monogramme MILES et son ouverture avant.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://miles-companion.netlify.app/assets/img/box-top-studio-960.webp</image:loc>
+      <image:loc>https://miles-companion.netlify.app/assets/img/real-top-960.webp</image:loc>
       <image:title>Capot du prototype Miles Box</image:title>
-      <image:caption>Monogramme MILES en relief, deux fentes, passage rond et ouverture carrée.</image:caption>
+      <image:caption>Photo réelle du capot : monogramme MILES en relief, deux fentes, passage rond et ouverture carrée.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://miles-companion.netlify.app/assets/img/real-open-960.webp</image:loc>
+      <image:title>Boîtier Miles Box ouvert</image:title>
+      <image:caption>Photo réelle de la coque creuse et de son capot posés côte à côte.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://miles-companion.netlify.app/assets/img/box-angle-studio-960.webp</image:loc>
+      <image:title>Rendu studio du prototype Miles Box</image:title>
+      <image:caption>Rendu studio du prototype bleu vu de trois quarts, capot refermé.</image:caption>
     </image:image>
   </url>
   <url>

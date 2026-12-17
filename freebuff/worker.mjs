@@ -7,13 +7,17 @@
  *     GET/POST /api/vote, POST /api/ref, GET /api/contest ;
  * - Reçoit le formulaire de contact (`POST /__forms.html`, formulaire
  *   « contact ») et l'enregistre dans D1. Sur Netlify, c'est Netlify Forms
- *   qui joue ce rôle ; ici, aucune notification e-mail n'est envoyée.
+ *   qui joue ce rôle. Ici, si le secret `BREVO_API_KEY` est configuré, une
+ *   notification part aussi par e-mail (Brevo) ; sinon le message reste
+ *   simplement enregistré dans D1, rien n'est perdu.
+ * - Compte les partages du site : GET/POST /api/share (table D1 `shares`).
  * - Liste les messages enregistrés pour les développeurs :
  *   `GET /api/contact/messages`, protégé par le secret `CONTACT_READ_KEY`
  *   (en-tête `Authorization: Bearer …`, voir docs/CONTACT_PREVERSION.md).
  *
- * Seul le secret de lecture `CONTACT_READ_KEY` est manipulé (fourni par la
- * plateforme) ; la base D1 est également fournie par la plateforme.
+ * Secrets manipulés (fournis par la plateforme, jamais journalisés) :
+ * `CONTACT_READ_KEY` (lecture des messages) et, en option, `BREVO_API_KEY`
+ * (notification e-mail du formulaire) ; la base D1 est fournie par la plateforme.
  */
 
 const SITE_ORIGIN = "https://miles-companion.netlify.app";
@@ -22,6 +26,7 @@ const CODE_RE = /^[A-Z2-9]{6}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const NOT_LINKED =
   "Cette copie publique n'est reliée à aucune Miles Box. Le cockpit s'ouvre sur votre box, sur le réseau local.";
+const DEFAULT_CONTACT_EMAIL = "contact.sellisphere@hotmail.com";
 
 const RATE_LIMITS = {
   write: { minute: 30, hour: 300 },
@@ -75,6 +80,9 @@ function ensureSchema(env) {
       ),
       env.DB.prepare(
         "CREATE TABLE IF NOT EXISTS contact_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, subject TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL)",
+      ),
+      env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS shares (visitor TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
       ),
       env.DB.prepare(
         "CREATE TABLE IF NOT EXISTS rate_events (id INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, ip_hash TEXT NOT NULL, minute_bucket INTEGER NOT NULL, hour_bucket INTEGER NOT NULL, created_at INTEGER NOT NULL)",
@@ -272,7 +280,80 @@ async function handleContest(url, request, env) {
   return json({ visits: await countVisits(env, code) });
 }
 
+/* ---------- compteur public de partages ---------- */
+
+async function countShares(env) {
+  const value = await env.DB.prepare("SELECT COUNT(*) AS n FROM shares").first("n");
+  return Number(value) || 0;
+}
+
+async function handleShareGet(request, env) {
+  await consumeRateLimit(env, "read", clientIp(request), RATE_LIMITS.read);
+  return json({ count: await countShares(env) });
+}
+
+async function handleSharePost(request, env) {
+  assertSameSite(request);
+  await consumeRateLimit(env, "write", clientIp(request), RATE_LIMITS.write);
+  const body = await readJson(request);
+  const visitor = validVisitor(body.visitor);
+  await env.DB.prepare("INSERT OR IGNORE INTO shares (visitor, created_at) VALUES (?, ?)")
+    .bind(visitor, Date.now())
+    .run();
+  return json({ count: await countShares(env), shared: true });
+}
+
 /* ---------- formulaire de contact ---------- */
+
+/**
+ * Prévient les développeurs par e-mail (Brevo) qu'un message vient d'être
+ * enregistré. Ne fait rien si `BREVO_API_KEY` n'est pas configurée. En cas
+ * d'échec, l'appelant ignore l'erreur : le message reste dans D1.
+ */
+async function notifyContact(env, { name, email, subject, message }) {
+  const key = typeof env.BREVO_API_KEY === "string" ? env.BREVO_API_KEY.trim() : "";
+  if (!key) return;
+  const to =
+    (typeof env.CONTACT_TO_EMAIL === "string" && env.CONTACT_TO_EMAIL.trim()) ||
+    DEFAULT_CONTACT_EMAIL;
+  const sender =
+    (typeof env.CONTACT_FROM_EMAIL === "string" && env.CONTACT_FROM_EMAIL.trim()) || to;
+  const textContent = [
+    "Nouveau message depuis le formulaire du site Miles Box (préversion).",
+    "",
+    `Date : ${new Date().toISOString()}`,
+    `Nom : ${name}`,
+    `E-mail : ${email}`,
+    `Sujet : ${subject}`,
+    "",
+    "Message :",
+    message,
+    "",
+    "Répondre directement à cet e-mail pour joindre la personne (Reply-To).",
+  ].join("\n");
+  const init = {
+    method: "POST",
+    headers: {
+      "api-key": key,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: "Miles Box — site", email: sender },
+      to: [{ email: to }],
+      replyTo: { name: name.slice(0, 80), email },
+      subject: `[Miles Box] ${subject} — ${name}`.slice(0, 200),
+      textContent,
+    }),
+  };
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    init.signal = AbortSignal.timeout(8000);
+  }
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", init);
+  if (!response.ok) {
+    console.error("[freebuff-contact] notification e-mail échouée", response.status);
+  }
+}
 
 async function handleFormPost(request, env) {
   assertSameSite(request);
@@ -312,6 +393,16 @@ async function handleFormPost(request, env) {
   )
     .bind(name, email, subject, message, Date.now())
     .run();
+
+  // Notification e-mail facultative : un échec ne doit jamais faire perdre le message.
+  try {
+    await notifyContact(env, { name, email, subject, message });
+  } catch (error) {
+    console.error(
+      "[freebuff-contact] notification e-mail échouée",
+      error && error.name ? error.name : "erreur",
+    );
+  }
   return textResponse("ok");
 }
 
@@ -385,6 +476,11 @@ async function handleApi(request, env, url) {
     if (path === "/api/vote") {
       if (method === "GET") return await handleVoteGet(url, request, env);
       if (method === "POST") return await handleVotePost(request, env);
+      throw new HttpError(405, "Méthode non autorisée.", { allow: "GET, POST" });
+    }
+    if (path === "/api/share") {
+      if (method === "GET") return await handleShareGet(request, env);
+      if (method === "POST") return await handleSharePost(request, env);
       throw new HttpError(405, "Méthode non autorisée.", { allow: "GET, POST" });
     }
     if (path === "/api/ref") {

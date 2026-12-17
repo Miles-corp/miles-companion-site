@@ -10,6 +10,7 @@ function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
+/** Pouces en l'air / en bas : un vote par visiteur, modifiable, compteurs publics. */
 export function ReviewPulse() {
   const reduceMotion = useReducedMotion();
   const [visitor] = useState(() => getVisitorId());
@@ -75,48 +76,68 @@ export function ReviewPulse() {
   return (
     <section className="mp-vote" aria-labelledby="mp-vote-title">
       <div className="mp-vote-head">
-        <p className="mp-eyebrow mp-eyebrow--acid">Votre avis</p>
+        <p className="mp-eyebrow">Votre avis</p>
         <h3 id="mp-vote-title">Ça vous a plu ?</h3>
-        <p>Un clic suffit, sans compte. Les compteurs sont publics.</p>
+        <p>Un clic suffit, sans compte. Et vous pouvez changer d'avis quand vous voulez.</p>
       </div>
 
       <div className="mp-vote-main">
         <div className="mp-vote-buttons">
-          <button
+          <motion.button
             type="button"
-            className={`mp-vote-btn ${myVote === "up" ? "is-picked" : ""}`}
+            id="mp-vote-up"
+            className={`mp-vote-btn mp-vote-btn--up ${myVote === "up" ? "is-picked" : ""}`}
             onClick={() => void vote("up")}
             disabled={!ready || pending !== null}
             aria-pressed={myVote === "up"}
+            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
           >
             <span className="mp-vote-icon">
               {pending === "up" ? (
-                <Loader2 size={20} className="mp-spin" aria-hidden="true" />
+                <Loader2 size={26} className="mp-spin" aria-hidden="true" />
               ) : (
-                <ThumbsUp size={20} aria-hidden="true" />
+                <ThumbsUp size={26} aria-hidden="true" />
               )}
             </span>
             <span className="mp-vote-label">J'aime</span>
-            <strong className="mp-vote-count">{ready ? up : "—"}</strong>
-          </button>
+            <motion.strong
+              key={ready ? up : "up-loading"}
+              className="mp-vote-count"
+              initial={reduceMotion ? false : { y: 12, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 320, damping: 18 }}
+            >
+              {ready ? up : "—"}
+            </motion.strong>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            id="mp-vote-down"
             className={`mp-vote-btn mp-vote-btn--down ${myVote === "down" ? "is-picked" : ""}`}
             onClick={() => void vote("down")}
             disabled={!ready || pending !== null}
             aria-pressed={myVote === "down"}
+            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
           >
             <span className="mp-vote-icon">
               {pending === "down" ? (
-                <Loader2 size={20} className="mp-spin" aria-hidden="true" />
+                <Loader2 size={26} className="mp-spin" aria-hidden="true" />
               ) : (
-                <ThumbsDown size={20} aria-hidden="true" />
+                <ThumbsDown size={26} aria-hidden="true" />
               )}
             </span>
             <span className="mp-vote-label">J'aime pas</span>
-            <strong className="mp-vote-count">{ready ? down : "—"}</strong>
-          </button>
+            <motion.strong
+              key={ready ? down : "down-loading"}
+              className="mp-vote-count"
+              initial={reduceMotion ? false : { y: 12, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 320, damping: 18 }}
+            >
+              {ready ? down : "—"}
+            </motion.strong>
+          </motion.button>
         </div>
 
         <div className="mp-vote-summary">
@@ -124,10 +145,12 @@ export function ReviewPulse() {
             <motion.span
               initial={false}
               animate={{ width: `${ready ? upPercent : 0}%` }}
-              transition={{ duration: reduceMotion ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: reduceMotion ? 0 : 0.6, ease: [0.16, 1, 0.3, 1] }}
             />
           </div>
-          <p role="status" aria-live="polite">{summary}</p>
+          <p role="status" aria-live="polite">
+            {summary}
+          </p>
           {notice ? <p className="mp-vote-notice">{notice}</p> : null}
           {state === "error" ? (
             <button type="button" className="mp-link-btn" onClick={() => void load()}>

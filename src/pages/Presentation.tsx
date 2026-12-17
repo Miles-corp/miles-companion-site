@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import {
   AnimatePresence,
   motion,
-  useMotionValue,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -16,26 +15,26 @@ import {
   ArrowUp,
   ArrowUpRight,
   Box,
+  Camera,
   Check,
   ChevronDown,
+  Cpu,
   ExternalLink,
   Github,
   Layers,
   Mail,
   Menu,
   ShieldCheck,
-  Terminal,
+  Sparkles,
   Trophy,
-  WifiOff,
   X,
-  Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { CockpitDemo } from "../components/CockpitDemo";
+import { BoxScene } from "../components/BoxScene";
 import { ContactCard } from "../components/ContactCard";
-import { LocalCloudSwitch } from "../components/LocalCloudSwitch";
-import { PrototypeViewer } from "../components/PrototypeViewer";
+import { PrototypeGallery } from "../components/PrototypeGallery";
 import { ReviewPulse } from "../components/ReviewPulse";
+import { ShareCard } from "../components/ShareCard";
 import { SupportCard } from "../components/SupportCard";
 import {
   FAQ_ITEMS,
@@ -50,42 +49,44 @@ import "./presentation.css";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-const PROOF = ["Photos retouchées", "Cockpit local", "Prototype 01"];
+const PROOF = ["Deux développeurs", "Mémoire locale", "Imprimé en 3D", "Concours Innovez"];
 
 const MARQUEE_ITEMS = [
   "Prototype 01",
-  "Photos retouchées en studio",
-  "Mémoire sur la box",
-  "Actions confirmées",
-  "Sans cloud par défaut",
+  "Photos réelles",
+  "Imprimé en 3D",
+  "Mémoire locale",
+  "Vous choisissez l'IA",
   "Concours Innovez · Science & Vie Junior",
 ];
 
-const STEPS: { icon: LucideIcon; title: string; detail: string }[] = [
+const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   {
-    icon: Terminal,
-    title: "Lire la machine",
-    detail:
-      "Processeur, mémoire, disque, températures : des mesures réelles, ou la raison de leur absence.",
+    icon: Box,
+    title: "Il vit sur votre bureau.",
+    body: "Miles Box fait tourner MILES, votre assistant personnel. Le logiciel Miles Companion sert de cockpit : vous voyez ce que la machine mesure et ce qu'elle retient.",
   },
   {
     icon: Layers,
-    title: "Garder la mémoire",
-    detail:
-      "Missions, routines et souvenirs vivent dans une base locale, sur la box. Les journaux restent chez vous.",
+    title: "Il se souvient de ce qui compte.",
+    body: "Missions, routines, souvenirs : tout est gardé dans une base locale, sur la box. Vos journaux ne partent pas ailleurs.",
   },
   {
     icon: ShieldCheck,
-    title: "Agir avec accord",
-    detail:
-      "Une action sensible attend votre confirmation. Le jeton est à usage unique et expire en 60 secondes.",
+    title: "Il demande avant d'agir.",
+    body: "Pour une action sensible, un seul clic ne suffit pas : vous confirmez, et cet accord est à usage unique. Il expire au bout de 60 secondes.",
+  },
+  {
+    icon: Cpu,
+    title: "Vous choisissez son IA.",
+    body: "La box n'embarque pas de modèle secret. Vous branchez un fournisseur local ou un service distant, et vous changez d'avis quand vous voulez.",
   },
 ];
 
 const FACTS = [
-  { value: "60 s", label: "pour confirmer une action sensible, avec un jeton à usage unique." },
-  { value: "2", label: "administrateurs maximum sur une box. Les autres comptes restent utilisateurs." },
-  { value: "0", label: "service tiers chargé par cette page de présentation." },
+  { value: "60 s", label: "pour confirmer une action sensible, avec un accord à usage unique." },
+  { value: "2", label: "administrateurs maximum sur une box ; les autres comptes restent utilisateurs." },
+  { value: "0", label: "service extérieur chargé par cette page." },
 ];
 
 const LIMITS: { icon: LucideIcon; title: string; body: string }[] = [
@@ -100,12 +101,12 @@ const LIMITS: { icon: LucideIcon; title: string; body: string }[] = [
     body: "Miles Box n'est pas en vente aujourd'hui. Vous pouvez suivre le projet, nous écrire ou nous soutenir au Concours Innovez.",
   },
   {
-    icon: Zap,
+    icon: Cpu,
     title: "L'IA dépend d'un fournisseur.",
     body: "La box ne contient pas de modèle magique. Il faut configurer un fournisseur local ou distant sur la box ; le site public n'a accès à aucune clé.",
   },
   {
-    icon: WifiOff,
+    icon: ShieldCheck,
     title: "Pas de télémaintenance cachée.",
     body: "L'écoute réseau reste sur 127.0.0.1 par défaut. Ouvrir la box au réseau local est une décision explicite, jamais un réglage imposé.",
   },
@@ -126,7 +127,7 @@ function Reveal({
       className={className}
       initial={reduceMotion ? false : { opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.16 }}
+      viewport={{ once: true, amount: 0.12 }}
       transition={{ duration: 0.7, ease: EASE, delay: reduceMotion ? 0 : delay }}
     >
       {children}
@@ -171,7 +172,7 @@ function RotatingSeal() {
         <circle cx="60" cy="60" r="58" className="mp-seal-ring" />
         <text>
           <textPath href="#mp-seal-path" startOffset="0">
-            VISUEL RETOUCHÉ · PROTOTYPE 01 · RETOUCHE STUDIO ·
+            CONCOURS INNOVEZ · SCIENCE &amp; VIE JUNIOR · PROTOTYPE 01 ·
           </textPath>
         </text>
       </svg>
@@ -185,37 +186,49 @@ function Brand() {
     <span className="mp-brand">
       <img src="/assets/miles-box-mark.svg" alt="" width={36} height={36} />
       <span>
-        <strong>Miles Companion</strong>
+        <strong>Miles Box</strong>
         <small>par Milescorp</small>
       </span>
     </span>
   );
 }
 
+function FeatureCard({ item, index }: { item: (typeof FEATURES)[number]; index: number }) {
+  function onMove(event: ReactPointerEvent<HTMLElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    event.currentTarget.style.setProperty("--mx", `${((event.clientX - rect.left) / rect.width) * 100}%`);
+    event.currentTarget.style.setProperty("--my", `${((event.clientY - rect.top) / rect.height) * 100}%`);
+  }
+  return (
+    <Reveal delay={index * 0.06}>
+      <article className="mp-feature" onPointerMove={onMove}>
+        <div className="mp-feature-top">
+          <span className="mp-feature-icon" aria-hidden="true">
+            <item.icon size={20} />
+          </span>
+          <span className="mp-mono">0{index + 1}</span>
+        </div>
+        <h3>{item.title}</h3>
+        <p>{item.body}</p>
+      </article>
+    </Reveal>
+  );
+}
+
 export function PresentationPage() {
   const reduceMotion = useReducedMotion() ?? false;
   const [menuOpen, setMenuOpen] = useState(false);
-  const [step, setStep] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const heroRef = useRef<HTMLElement>(null);
 
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, mass: 0.25 });
 
-  const { scrollYProgress: heroScroll } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const photoY = useTransform(heroScroll, [0, 1], [0, 70]);
-  const photoScale = useTransform(heroScroll, [0, 1], [1, 0.94]);
-
-  const tiltX = useSpring(0, { stiffness: 130, damping: 18, mass: 0.4 });
-  const tiltY = useSpring(0, { stiffness: 130, damping: 18, mass: 0.4 });
-  const rotateX = useTransform(tiltY, [-0.5, 0.5], [6, -6]);
-  const rotateY = useTransform(tiltX, [-0.5, 0.5], [-8, 8]);
-  const tiltShift = useTransform(tiltX, [-0.5, 0.5], [10, -10]);
-  const glowX = useMotionValue(50);
-  const glowY = useMotionValue(50);
+  const tiltX = useSpring(0, { stiffness: 120, damping: 20, mass: 0.5 });
+  const tiltY = useSpring(0, { stiffness: 120, damping: 20, mass: 0.5 });
+  const rotateX = useTransform(tiltY, [-0.5, 0.5], [5, -5]);
+  const rotateY = useTransform(tiltX, [-0.5, 0.5], [-7, 7]);
 
   useEffect(() => {
     const base = siteBase();
@@ -237,21 +250,16 @@ export function PresentationPage() {
   }, [menuOpen]);
 
   function onStageMove(event: ReactPointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
-    glowX.set(px * 100);
-    glowY.set(py * 100);
     if (reduceMotion) return;
-    tiltX.set(px - 0.5);
-    tiltY.set(py - 0.5);
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    tiltX.set((event.clientX - rect.left) / rect.width - 0.5);
+    tiltY.set((event.clientY - rect.top) / rect.height - 0.5);
   }
 
   function onStageLeave() {
     tiltX.set(0);
     tiltY.set(0);
-    glowX.set(50);
-    glowY.set(50);
   }
 
   const closeMenu = () => setMenuOpen(false);
@@ -344,7 +352,7 @@ export function PresentationPage() {
               transition={{ duration: 0.6, ease: EASE }}
             >
               <span className="mp-signal" aria-hidden="true" />
-              Miles Box · prototype 01 — décembre 2026
+              Concours Innovez · Science &amp; Vie Junior
             </motion.p>
 
             <motion.h1
@@ -354,29 +362,29 @@ export function PresentationPage() {
               animate="show"
               variants={{
                 hidden: {},
-                show: { transition: { staggerChildren: 0.11, delayChildren: 0.08 } },
+                show: { transition: { staggerChildren: 0.1, delayChildren: 0.06 } },
               }}
             >
               <span className="mp-title-line">
                 <motion.span
                   className="mp-title-inner"
                   variants={{
-                    hidden: { y: "110%" },
+                    hidden: { y: "112%" },
                     show: { y: "0%", transition: { duration: 0.9, ease: EASE } },
                   }}
                 >
-                  L'IA qui reste
+                  L'assistant IA
                 </motion.span>
               </span>
               <span className="mp-title-line">
                 <motion.span
                   className="mp-title-inner"
                   variants={{
-                    hidden: { y: "110%" },
+                    hidden: { y: "112%" },
                     show: { y: "0%", transition: { duration: 0.9, ease: EASE } },
                   }}
                 >
-                  sur votre <em>bureau.</em>
+                  qui reste <em>chez vous.</em>
                 </motion.span>
               </span>
             </motion.h1>
@@ -385,20 +393,35 @@ export function PresentationPage() {
               className="mp-lead"
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.34, ease: EASE }}
+              transition={{ duration: 0.7, delay: 0.3, ease: EASE }}
             >
-              Miles Box, c'est un boîtier compact pour faire tourner MILES, votre assistant
-              personnel, et le piloter depuis Miles Companion. Capteurs réels, mémoire locale,
-              actions confirmées. Et cette fois, vous voyez le vrai prototype : bleu, imprimé en
-              3D, encore perfectible.
+              Miles Box est un petit boîtier imaginé par deux développeurs. Il fait tourner MILES,
+              votre assistant personnel : il garde vos souvenirs en local et vous demande toujours
+              votre accord avant d'agir. Voici le vrai prototype, encore en chantier.
             </motion.p>
+
+            <motion.div
+              className="mp-hero-cta"
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.42, ease: EASE }}
+            >
+              <a href="#prototype" className="mp-button mp-button--acid">
+                Voir le prototype
+                <ArrowDown size={16} aria-hidden="true" />
+              </a>
+              <a href="#soutenir" className="mp-button mp-button--ghost">
+                <Trophy size={15} aria-hidden="true" />
+                Nous soutenir
+              </a>
+            </motion.div>
 
             <motion.ul
               className="mp-proof"
               aria-label="Repères"
               initial={reduceMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.48, ease: EASE }}
+              transition={{ duration: 0.7, delay: 0.52, ease: EASE }}
             >
               {PROOF.map((item) => (
                 <li key={item}>
@@ -413,57 +436,57 @@ export function PresentationPage() {
             className="mp-stage"
             onPointerMove={onStageMove}
             onPointerLeave={onStageLeave}
-            style={
-              reduceMotion
-                ? undefined
-                : {
-                    y: photoY,
-                    scale: photoScale,
-                    rotateX,
-                    rotateY,
-                    transformPerspective: 1100,
-                    x: tiltShift,
-                  }
-            }
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 1, delay: 0.15, ease: EASE }}
           >
-            <span className="mp-stage-back" aria-hidden="true" />
-            <figure className="mp-photo-frame">
-              <div className="mp-photo-window">
-                <img
-                  src="/assets/img/box-hero-studio-960.webp"
-                  srcSet="/assets/img/box-hero-studio-480.webp 480w, /assets/img/box-hero-studio-960.webp 960w"
-                  sizes="(max-width: 960px) 92vw, 620px"
-                  width={960}
-                  height={575}
-                  fetchPriority="high"
-                  decoding="async"
-                  alt="Visuel retouché du prototype Miles Box : boîtier bleu imprimé en 3D, monogramme MILES en relief sur le capot et grande ouverture sur la face avant, sur fond sombre."
-                />
-                <span className="mp-photo-glare" aria-hidden="true" />
-              </div>
-              <figcaption>
-                <span>Le prototype, retouché en studio.</span>
-                <span className="mp-mono">Visuel retouché · décembre 2026</span>
-              </figcaption>
-            </figure>
+            <span className="mp-stage-halo" aria-hidden="true" />
+            <BoxScene />
 
-            <span className="mp-photo-chip mp-photo-chip--top">
-              <Layers size={13} aria-hidden="true" />
-              Imprimé en 3D
-            </span>
-            <span className="mp-photo-chip mp-photo-chip--bottom">
-              <Check size={13} aria-hidden="true" />
-              Retouche studio
-            </span>
+            <motion.figure
+              className="mp-hero-photo"
+              style={
+                reduceMotion
+                  ? undefined
+                  : { rotateX, rotateY, transformPerspective: 900 }
+              }
+            >
+              <img
+                src="/assets/img/real-front-480.webp"
+                srcSet="/assets/img/real-front-480.webp 480w, /assets/img/real-front-960.webp 960w"
+                sizes="(max-width: 760px) 40vw, 230px"
+                width={690}
+                height={459}
+                alt="Photo réelle du prototype Miles Box : boîtier bleu imprimé en 3D avec le monogramme MILES et son ouverture avant."
+                fetchPriority="high"
+                decoding="async"
+              />
+              <figcaption>
+                <Camera size={12} aria-hidden="true" />
+                Le vrai prototype · photo réelle
+              </figcaption>
+            </motion.figure>
+
+            <div className="mp-stage-chips" aria-hidden="true">
+              <span className="mp-chip">
+                <Sparkles size={12} />
+                Scène 3D interactive
+              </span>
+              <span className="mp-chip">
+                <Box size={12} />
+                Prototype 01
+              </span>
+            </div>
+
             <RotatingSeal />
           </motion.div>
         </div>
 
         <div className="mp-shell mp-hero-foot">
-          <span className="mp-mono">MILES COMPANION / SITE DE PRÉSENTATION</span>
-          <span className="mp-hero-foot-note">Photos retouchées en studio · texte sans blabla</span>
+          <span className="mp-mono">Miles Box · Miles Companion · Milescorp</span>
+          <span className="mp-hero-foot-note">Photos réelles + rendus studio · décembre 2026</span>
           <a href="#prototype" className="mp-scroll">
-            Voir le boîtier
+            Découvrir
             <ArrowDown size={15} aria-hidden="true" />
           </a>
         </div>
@@ -484,67 +507,39 @@ export function PresentationPage() {
         </div>
       </div>
 
-      <section id="prototype" className="mp-section mp-paper">
+      <section id="prototype" className="mp-section mp-prototype">
         <div className="mp-shell">
           <SectionHead
             index="01"
             eyebrow="Le prototype"
             title={
               <>
-                Des photos, <em>retouchées en studio.</em>
+                Le vrai boîtier, <em>sans filtre.</em>
               </>
             }
-            lead="Miles Box n'est pas encore un produit fini. C'est un boîtier bleu sorti d'une imprimante 3D, avec des finitions encore à l'essai. Voici le prototype, présenté dans des visuels retouchés en studio."
+            lead="Voici le prototype tel qu'il est sorti de l'imprimante 3D : bleu, brut, avec ses défauts. Les rendus studio qui suivent montrent la direction qu'on aimerait lui donner. Un prototype, ça se montre comme ça."
           />
-          <Reveal>
-            <PrototypeViewer />
-          </Reveal>
+          <PrototypeGallery />
         </div>
       </section>
 
-      <section id="cockpit" className="mp-section mp-dark">
+      <section id="essentiel" className="mp-section mp-essentiel">
         <div className="mp-shell">
           <SectionHead
             index="02"
-            eyebrow="Le cockpit"
+            eyebrow="L'essentiel"
             title={
               <>
-                Trois gestes. <em>Pas de magie.</em>
+                Un boîtier calme, <em>à votre service.</em>
               </>
             }
-            lead="Miles Companion est l'interface qui pilote la box. Elle montre ce que la machine mesure, garde ce que vous lui confiez et demande votre accord avant d'agir."
+            lead="Pas de magie et pas de cloud caché : voici ce que Miles Box fait déjà, et ce qu'il fera encore mieux demain."
           />
 
-          <div className="mp-cockpit-grid">
-            <Reveal className="mp-steps">
-              <div role="group" aria-label="Choisir une étape du cockpit">
-                {STEPS.map((item, index) => (
-                  <button
-                    key={item.title}
-                    type="button"
-                    className={`mp-step ${step === index ? "is-active" : ""}`}
-                    onClick={() => setStep(index)}
-                    aria-pressed={step === index}
-                  >
-                    <span className="mp-step-num" aria-hidden="true">
-                      0{index + 1}
-                    </span>
-                    <span className="mp-step-icon" aria-hidden="true">
-                      <item.icon size={18} />
-                    </span>
-                    <span className="mp-step-body">
-                      <strong>{item.title}</strong>
-                      <span>{item.detail}</span>
-                    </span>
-                    <ArrowRight size={16} className="mp-step-arrow" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.1}>
-              <CockpitDemo step={step} />
-            </Reveal>
+          <div className="mp-features">
+            {FEATURES.map((item, index) => (
+              <FeatureCard key={item.title} item={item} index={index} />
+            ))}
           </div>
 
           <Reveal>
@@ -560,25 +555,44 @@ export function PresentationPage() {
         </div>
       </section>
 
-      <section id="local" className="mp-section mp-paper mp-local">
+      <section id="limites" className="mp-section mp-paper mp-limits" aria-labelledby="mp-limites-titre">
         <div className="mp-shell">
-          <SectionHead
-            index="03"
-            eyebrow="Local d'abord"
-            title={
-              <>
-                Le cockpit reste <em>chez vous.</em>
-              </>
-            }
-            lead="Miles Companion tourne sur la box et écoute en local par défaut. Pour le modèle IA, vous décidez : un fournisseur local, ou un service distant configuré explicitement sur la box. Aucun choix n'est fait dans votre dos."
-          />
           <Reveal>
-            <LocalCloudSwitch />
+            <header className="mp-section-head">
+              <span className="mp-index" aria-hidden="true">
+                03
+              </span>
+              <div>
+                <p className="mp-eyebrow">Ce qu'on ne promet pas</p>
+                <h2 id="mp-limites-titre">
+                  Les limites, <em>sans détour.</em>
+                </h2>
+                <p className="mp-section-lead">
+                  Un projet honnête dit aussi ce qu'il ne sait pas encore faire. Voici ce qui
+                  reste ouvert.
+                </p>
+              </div>
+            </header>
           </Reveal>
+
+          <div className="mp-limits-grid">
+            {LIMITS.map((item, index) => (
+              <Reveal className="mp-limit-card" key={item.title} delay={index * 0.05}>
+                <span className="mp-limit-top">
+                  <span className="mp-limit-icon" aria-hidden="true">
+                    <item.icon size={18} />
+                  </span>
+                  <span className="mp-mono">0{index + 1}</span>
+                </span>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section id="faq" className="mp-section mp-faq">
+      <section id="faq" className="mp-section mp-paper mp-faq">
         <div className="mp-shell mp-faq-grid">
           <Reveal>
             <div className="mp-faq-intro">
@@ -592,8 +606,7 @@ export function PresentationPage() {
                 qu'on nous pose.
               </h2>
               <p className="mp-section-lead">
-                Les réponses courtes, sans jargon. Si la vôtre manque, écrivez-nous en bas de
-                page.
+                Les réponses courtes, sans jargon. Si la vôtre manque, écrivez-nous plus bas.
               </p>
             </div>
           </Reveal>
@@ -637,7 +650,7 @@ export function PresentationPage() {
         </div>
       </section>
 
-      <section id="limites" className="mp-section mp-limits" aria-labelledby="mp-limites-titre">
+      <section id="avis" className="mp-section mp-endcap" aria-labelledby="mp-endcap-titre">
         <div className="mp-shell">
           <Reveal>
             <header className="mp-section-head">
@@ -645,50 +658,13 @@ export function PresentationPage() {
                 05
               </span>
               <div>
-                <p className="mp-eyebrow">Ce qu'on ne promet pas</p>
-                <h2 id="mp-limites-titre">
-                  Les limites, <em>sans détour.</em>
-                </h2>
-                <p className="mp-section-lead">
-                  Un projet honnête dit aussi ce qu'il ne sait pas encore faire. Voici ce qui
-                  reste ouvert.
-                </p>
-              </div>
-            </header>
-          </Reveal>
-
-          <div className="mp-limits-grid">
-            {LIMITS.map((item, index) => (
-              <Reveal className="mp-limit-card" key={item.title} delay={index * 0.05}>
-                <span className="mp-limit-top">
-                  <span className="mp-limit-icon" aria-hidden="true">
-                    <item.icon size={18} />
-                  </span>
-                  <span className="mp-mono">0{index + 1}</span>
-                </span>
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="avis" className="mp-section mp-endcap" aria-labelledby="mp-endcap-titre">
-        <div className="mp-shell">
-          <Reveal>
-            <header className="mp-section-head">
-              <span className="mp-index" aria-hidden="true">
-                06
-              </span>
-              <div>
                 <p className="mp-eyebrow mp-eyebrow--acid">À vous</p>
                 <h2 id="mp-endcap-titre">
-                  Un avis, un lien, <em>un message ?</em>
+                  Un avis, un partage, <em>un message ?</em>
                 </h2>
                 <p className="mp-section-lead">
-                  Le projet avance à découvert. Dites-nous ce que vous en pensez, partagez-le
-                  pour nous soutenir au Concours Innovez ou écrivez-nous directement.
+                  Le projet avance à découvert. Dites-nous ce que vous en pensez, faites-le
+                  connaître autour de vous, ou écrivez-nous directement.
                 </p>
               </div>
             </header>
@@ -698,11 +674,15 @@ export function PresentationPage() {
             <ReviewPulse />
           </Reveal>
 
-          <div className="mp-endcap-grid">
-            <Reveal className="mp-endcap-col">
+          <Reveal>
+            <ShareCard />
+          </Reveal>
+
+          <div className="mp-pair">
+            <Reveal className="mp-pair-cell">
               <SupportCard />
             </Reveal>
-            <Reveal className="mp-endcap-col" delay={0.08}>
+            <Reveal className="mp-pair-cell" delay={0.08}>
               <ContactCard />
             </Reveal>
           </div>
@@ -718,7 +698,7 @@ export function PresentationPage() {
             <p className="mp-footer-line">
               Un prototype d'assistant IA local,
               <br />
-              présenté en studio.
+              imaginé par deux développeurs.
             </p>
             <svg className="mp-wordmark" viewBox="0 0 320 100" aria-hidden="true" focusable="false">
               <text x="0" y="90">
@@ -728,8 +708,8 @@ export function PresentationPage() {
           </div>
           <div className="mp-footer-bottom">
             <p>
-              © 2026 Milescorp · Miles Box est un prototype en cours de conception. Site sans
-              ressource tierce chargée par la page.
+              © 2026 Milescorp · Miles Box est un prototype en cours de conception. Aucun service
+              extérieur n'est chargé par cette page.
             </p>
             <nav aria-label="Pied de page">
               <Link to="/connexion">

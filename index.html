@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!--seo-->
-    <meta name="theme-color" content="#080a10" />
+    <meta name="theme-color" content="#05070d" />
     <meta name="color-scheme" content="dark light" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Miles" />
@@ -20,9 +20,9 @@
     <link
       rel="preload"
       as="image"
-      href="/assets/img/box-hero-studio-960.webp"
-      imagesrcset="/assets/img/box-hero-studio-480.webp 480w, /assets/img/box-hero-studio-960.webp 960w"
-      imagesizes="(max-width: 960px) 92vw, 620px"
+      href="/assets/img/real-front-480.webp"
+      imagesrcset="/assets/img/real-front-480.webp 480w, /assets/img/real-front-960.webp 960w"
+      imagesizes="(max-width: 760px) 40vw, 230px"
       type="image/webp"
       fetchpriority="high"
     />
@@ -36,7 +36,8 @@
 
     <style>
       html,body{margin:0}
-      body:has(.mp){background:#080a10;color:#f4f0e7}
+      body:has(.mp){background:#05070d;color:#f5f2ea}
+      html:has(.mp){scroll-padding-top:88px}
       @media (prefers-reduced-motion: no-preference){html:has(.mp){scroll-behavior:smooth}}
       #root{min-height:100dvh}
     </style>
@@ -52,11 +53,19 @@
     </div>
     <div id="root"></div>
     <noscript>
-      <p>
-        Miles Box est un prototype d'assistant IA local imaginé par Milescorp : mémoire sur la box,
-        capteurs réels et actions confirmées. Activez JavaScript pour voir les visuels retouchés du
-        prototype et le cockpit de démonstration.
-      </p>
+      <div class="mp-fallback">
+        <h1>Miles Box — l'assistant IA local qui reste sur votre bureau</h1>
+        <p>
+          Miles Box est un prototype d'assistant IA local imaginé par deux développeurs chez
+          Milescorp, en lice au Concours Innovez de Science &amp; Vie Junior. Le boîtier bleu
+          imprimé en 3D garde missions, routines et souvenirs en local, et demande votre accord
+          avant chaque action sensible. Le logiciel qui le pilote s'appelle Miles Companion.
+        </p>
+        <p>
+          Activez JavaScript pour voir les photos réelles du prototype, les rendus studio, le vote,
+          le partage et le formulaire de contact.
+        </p>
+      </div>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

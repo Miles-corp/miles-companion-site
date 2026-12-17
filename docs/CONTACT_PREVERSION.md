@@ -2,10 +2,11 @@
 
 La préversion Freebuff Sites du site Miles Companion est publiée à l'adresse
 <https://miles-companion-cumkw0-preview.freebuff.site>. Son formulaire de contact
-fonctionne, mais **aucun e-mail automatique n'est envoyé depuis cette préversion** :
-le Worker enregistre chaque message dans la base D1 de la préversion (table
-`contact_messages`). Ce document explique comment les deux développeurs relisent
-et exportent ces messages.
+enregistre chaque message dans la base D1 de la préversion (table
+`contact_messages`). Une notification e-mail peut aussi partir vers
+contact.sellisphere@hotmail.com si le secret Worker `BREVO_API_KEY` est défini
+(voir « Notification par e-mail (Brevo) » ci-dessous) ; sinon, les développeurs
+relisent et exportent les messages avec la commande décrite dans ce document.
 
 ## Ce que voit le visiteur
 
@@ -17,12 +18,43 @@ et exportent ces messages.
 - Après un envoi valide, le visiteur lit « Message enregistré. Merci. » et
   « Nous vous répondons par e-mail dès que possible. » : le message est bien
   enregistré en base, et la réponse se fait à l'adresse e-mail laissée par le
-  visiteur, une fois le message lu ci-dessous.
+  visiteur, une fois le message lu ci-dessous (ou reçu par e-mail).
 - Le site public Netlify (`https://miles-companion.netlify.app`), quand il sera
   réactivé, utilise le même formulaire mais passe par **Netlify Forms** : l'envoi
   est enregistré dans le tableau de bord Netlify et la notification e-mail
   configurée part automatiquement. Le texte affiché au visiteur reste exact dans
   les deux cas.
+
+## Notification par e-mail (Brevo)
+
+Le message est **toujours enregistré dans D1** avant toute tentative d'envoi.
+Si le secret Worker `BREVO_API_KEY` est défini, le Worker envoie aussi une
+notification à `contact.sellisphere@hotmail.com` via l'API Brevo :
+
+- objet : `[Miles Box] <sujet> — <nom>` ;
+- contenu : nom, adresse e-mail, sujet, date et message ;
+- réponse : l'en-tête Reply-To pointe sur l'adresse du visiteur, donc
+  « Répondre » écrit directement à la personne.
+
+Variables facultatives (secrets ou variables du Worker) : `CONTACT_TO_EMAIL`
+remplace le destinataire (`contact.sellisphere@hotmail.com` par défaut) et
+`CONTACT_FROM_EMAIL` remplace l'expéditeur (par défaut le destinataire). Si la
+clé manque, ou si Brevo refuse l'envoi (réseau, quota, adresse non validée),
+**le message reste enregistré** et lisible avec la commande : le visiteur voit
+toujours « Message enregistré. Merci. » et rien n'est perdu.
+
+Mise en service (une fois, environ 5 minutes) :
+
+1. Créer un compte Brevo (offre gratuite) sur <https://www.brevo.com/>.
+2. Dans Brevo : *Expéditeurs, domaines et IP* → ajouter et vérifier l'adresse
+   `contact.sellisphere@hotmail.com` (un code de confirmation arrive par
+   e-mail). Sans cette vérification, Brevo refuse l'envoi.
+3. Dans Brevo : *SMTP et API* → créer une clé API (droits d'envoi e-mail).
+4. Poser la clé comme secret Worker `BREVO_API_KEY` sur l'environnement
+   `preview` de Freebuff Sites, puis redéployer la préversion. La clé ne doit
+   jamais être commitée ni collée dans un fichier du dépôt.
+5. Envoyer un message depuis un navigateur pour vérifier : l'e-mail arrive sur
+   la boîte, et le message figure aussi dans la commande de lecture.
 
 ## Lire les messages (commande)
 
@@ -84,15 +116,30 @@ Pour changer la clé : définir un nouveau secret `CONTACT_READ_KEY` dans Freebu
 Sites (environnement `preview`), redéployer la préversion, puis remettre la même
 valeur dans `~/.miles-contact-read-key`.
 
+## Compteur de partages (préversion)
+
+La page de présentation propose de faire connaître le projet. Le compteur
+public est porté par le Worker et la table D1 `shares` (un partage compté par
+visiteur, sans donnée personnelle) :
+
+- `GET /api/share` → `{ "count": <nombre total de partages> }` ;
+- `POST /api/share` avec `{ "visitor": "<identifiant>" }` → enregistre le
+  partage (une seule fois par visiteur) et renvoie
+  `{ "count": <total>, "shared": true }`.
+
+Mêmes protections que les autres écritures : origine du site exigée (403 sinon)
+et limitation de débit par adresse IP.
+
 ## Limites connues
 
 - La commande renvoie au plus les **500 messages les plus récents**. Aucune
   suppression n'est proposée : les messages restent dans la base de la préversion.
-- Aucun e-mail n'est envoyé automatiquement depuis la préversion ; le Worker
-  n'utilise aucune clé d'API e-mail. Un message validé est toujours enregistré ;
-  si la base est indisponible, le visiteur voit une erreur et son texte reste
-  dans le formulaire. Si l'enregistrement échoue, l'accusé « Message enregistré »
-  n'est jamais affiché.
+- Sans secret `BREVO_API_KEY` (ou si Brevo échoue), aucun e-mail n'est envoyé
+  depuis la préversion : le message reste enregistré dans D1 et lisible avec la
+  commande. Un message validé est toujours enregistré ; si la base est
+  indisponible, le visiteur voit une erreur et son texte reste dans le
+  formulaire. Si l'enregistrement échoue, l'accusé « Message enregistré » n'est
+  jamais affiché.
 - Les messages de la préversion sont distincts de ceux du site Netlify.
 - Les messages contiennent des données personnelles (nom, e-mail) : ne pas
   partager les exports publiquement.

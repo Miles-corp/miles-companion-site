@@ -6,7 +6,7 @@ import { submitNetlifyForm } from "../lib/publicApi";
 const SUBJECTS = [
   "Poser une question",
   "Proposer notre aide",
-  "Signaler un problème sur le site",
+  "Donner un avis sur le prototype",
   "Autre",
 ];
 
@@ -92,7 +92,7 @@ export function ContactCard() {
       <div className="mp-contact-head">
         <p className="mp-eyebrow">
           <HeartHandshake size={14} aria-hidden="true" />
-          Rester en contact
+          Restons en contact
         </p>
         <h3 id="mp-contact-title">
           Une question, une idée ?
@@ -100,9 +100,9 @@ export function ContactCard() {
           Écrivez-nous.
         </h3>
         <p>
-          Une idée, un retour, envie de tester le prototype ou de donner un coup de main ?
-          Laissez vos coordonnées : votre message est enregistré et lu par les deux
-          développeurs. Nous vous répondons par e-mail.
+          Un retour sur le prototype, une idée, envie de donner un coup de main ? Laissez votre
+          nom et votre e-mail : votre message est enregistré et lu par les deux développeurs.
+          Nous vous répondons par e-mail dès que possible.
         </p>
       </div>
 
@@ -182,7 +182,7 @@ export function ContactCard() {
               onChange={(event) => setMessage(event.target.value)}
               rows={5}
               required
-              placeholder="Dites-nous ce que vous pensez du prototype, ou comment vous aimeriez aider."
+              placeholder="Racontez-nous ce que vous pensez du prototype, ou comment vous aimeriez nous aider…"
             />
             <p className={`mp-char-count${messageTooLong ? " mp-char-count--over" : ""}`}>
               {messageTooLong
