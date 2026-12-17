@@ -28,8 +28,29 @@ export function ContactCard() {
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
     const cleanMessage = message.trim();
+    if (!cleanName) {
+      setError("Indiquez votre nom ou pseudo.");
+      document.getElementById("mp-contact-name")?.focus();
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      setError("Indiquez une adresse e-mail valide (exemple : nom@domaine.fr).");
+      document.getElementById("mp-contact-email")?.focus();
+      return;
+    }
     if (cleanMessage.length < 10) {
       setError("Votre message est un peu court : écrivez au moins une phrase.");
+      document.getElementById("mp-contact-message")?.focus();
+      return;
+    }
+    if (cleanMessage.length > 2500) {
+      setError("Votre message dépasse 2 500 caractères : raccourcissez-le.");
+      document.getElementById("mp-contact-message")?.focus();
+      return;
+    }
+    if (!consent) {
+      setError("Cochez la case pour accepter d'être recontacté·e.");
+      document.getElementById("mp-contact-consent")?.focus();
       return;
     }
     setBusy(true);
@@ -74,7 +95,8 @@ export function ContactCard() {
         </h3>
         <p>
           Une idée, un retour, envie de tester le prototype ou de donner un coup de main ?
-          Laissez vos coordonnées : chaque message est lu, et nous vous répondons par e-mail.
+          Laissez vos coordonnées : votre message est enregistré et lu par les deux
+          développeurs. Nous vous répondons par e-mail.
         </p>
       </div>
 
@@ -82,7 +104,7 @@ export function ContactCard() {
         <div className="mp-contact-ok" role="status" aria-live="polite">
           <CheckCircle2 size={22} aria-hidden="true" />
           <div>
-            <h4>Message envoyé. Merci.</h4>
+            <h4>Message enregistré. Merci.</h4>
             <p>Nous vous répondons par e-mail dès que possible.</p>
             <button type="button" className="mp-link-btn" onClick={() => setSent(false)}>
               Envoyer un autre message
@@ -90,7 +112,7 @@ export function ContactCard() {
           </div>
         </div>
       ) : (
-        <form className="mp-form" onSubmit={(event) => void submit(event)}>
+        <form className="mp-form" onSubmit={(event) => void submit(event)} noValidate>
           <div className="mp-form-row">
             <div className="mp-field">
               <label className="mp-field-label" htmlFor="mp-contact-name">
@@ -172,6 +194,7 @@ export function ContactCard() {
 
           <label className="mp-check">
             <input
+              id="mp-contact-consent"
               type="checkbox"
               name="consent"
               checked={consent}

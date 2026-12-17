@@ -142,9 +142,15 @@ export async function submitNetlifyForm(
   } catch {
     throw new Error("Connexion impossible. Vérifiez votre réseau puis réessayez.");
   }
+  const text = await response.text().catch(() => "");
   if (!response.ok) {
-    throw new Error("L'envoi n'a pas abouti. Réessayez dans un instant.");
+    let message = "";
+    try {
+      const payload = JSON.parse(text) as { error?: unknown };
+      if (payload && typeof payload.error === "string") message = payload.error;
+    } catch {
+      /* réponse non JSON (Netlify Forms) : message générique ci-dessous */
+    }
+    throw new Error(message || "L'envoi n'a pas abouti. Réessayez dans un instant.");
   }
-  // Consomme la réponse pour libérer le flux réseau.
-  await response.text().catch(() => undefined);
 }

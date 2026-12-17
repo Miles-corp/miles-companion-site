@@ -1,0 +1,211 @@
+#!/usr/bin/env node
+// Lit et exporte les messages du formulaire de contact de la préversion
+// Miles Companion (base D1 `contact_messages` du Worker Freebuff Sites).
+//
+//   node scripts/read-contact-messages.mjs            # liste lisible
+//   node scripts/read-contact-messages.mjs --csv      # export CSV (;)
+//
+// La clé de lecture est lue dans MILES_CONTACT_READ_KEY, sinon dans le fichier
+// ~/.miles-contact-read-key (jamais versionné). Voir docs/CONTACT_PREVERSION.md.
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+const DEFAULT_URL = "https://miles-companion-cumkw0-preview.freebuff.site";
+const DEFAULT_KEY_FILE = join(homedir(), ".miles-contact-read-key");
+
+class CliError extends Error {
+  constructor(message, code = 1) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function usage() {
+  console.log(`Usage : node scripts/read-contact-messages.mjs [options]
+
+Lit les messages déposés via le formulaire de contact de la préversion
+(du plus récent au plus ancien) et les affiche : date, sujet, nom, e-mail, message.
+
+Options :
+  --csv               exporte en CSV (séparateur « ; », UTF-8 avec BOM) pour un tableur
+  --url=<adresse>     autre base (défaut : ${DEFAULT_URL}, ou MILES_PREVIEW_URL)
+  --key-file=<chemin> fichier contenant la clé de lecture (défaut : ~/.miles-contact-read-key)
+  --help              affiche cette aide
+
+Clé de lecture : variable MILES_CONTACT_READ_KEY, sinon ~/.miles-contact-read-key.
+Documentation : docs/CONTACT_PREVERSION.md`);
+}
+
+function parseArgs(argv) {
+  const options = { csv: false, url: "", keyFile: "", help: false };
+  for (const arg of argv) {
+    if (arg === "--help" || arg === "-h") options.help = true;
+    else if (arg === "--csv") options.csv = true;
+    else if (arg.startsWith("--url=")) options.url = arg.slice("--url=".length);
+    else if (arg.startsWith("--key-file=")) options.keyFile = arg.slice("--key-file=".length);
+    else throw new CliError(`Option inconnue : ${arg}\n\nLancez --help pour voir les options.`, 2);
+  }
+  return options;
+}
+
+function resolveKey(options) {
+  const fromEnv = (process.env.MILES_CONTACT_READ_KEY || "").trim();
+  if (fromEnv) return { key: fromEnv, source: "variable MILES_CONTACT_READ_KEY" };
+  const file = options.keyFile || DEFAULT_KEY_FILE;
+  if (existsSync(file)) {
+    let text = "";
+    try {
+      text = readFileSync(file, "utf8");
+    } catch {
+      /* traité comme un fichier illisible ci-dessous */
+    }
+    const key = text.trim();
+    if (key) return { key, source: file };
+  }
+  throw new CliError(
+    [
+      "Clé de lecture introuvable.",
+      "- définissez la variable MILES_CONTACT_READ_KEY, ou",
+      `- placez la clé dans ${file} (une seule ligne, sans guillemets).`,
+      "Voir docs/CONTACT_PREVERSION.md (section « Accès des développeurs »).",
+    ].join("\n"),
+  );
+}
+
+const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
+
+function formatDate(iso) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? String(iso) : dateFormatter.format(date);
+}
+
+function printList(messages, base) {
+  console.log("Messages du formulaire de contact — préversion Miles Companion");
+  console.log(`Source : ${base}/api/contact/messages`);
+  console.log(
+    `${messages.length} message${messages.length > 1 ? "s" : ""}, du plus récent au plus ancien.\n`,
+  );
+  if (!messages.length) {
+    console.log("Aucun message pour l'instant.");
+    return;
+  }
+  messages.forEach((message, index) => {
+    console.log("─".repeat(72));
+    console.log(
+      `[${index + 1}] ${formatDate(message.createdAt)} — ${message.subject} (n° ${message.id})`,
+    );
+    console.log(`De : ${message.name} <${message.email}>`);
+    console.log("Message :");
+    for (const line of String(message.message).split(/\r?\n/)) console.log(`  ${line}`);
+    console.log("");
+  });
+}
+
+function csvCell(value) {
+  let text = String(value ?? "");
+  // Neutralise les débuts de formule dans les tableurs (=, +, -, @, tabulation).
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function toCsv(messages) {
+  const header = ["id", "date", "sujet", "nom", "email", "message"].join(";");
+  const lines = [header];
+  for (const message of messages) {
+    lines.push(
+      [
+        csvCell(message.id),
+        csvCell(message.createdAt),
+        csvCell(message.subject),
+        csvCell(message.name),
+        csvCell(message.email),
+        csvCell(message.message),
+      ].join(";"),
+    );
+  }
+  // BOM UTF-8 pour les tableurs, fins de ligne CRLF.
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  if (options.help) {
+    usage();
+    return;
+  }
+  const rawBase = options.url || process.env.MILES_PREVIEW_URL || DEFAULT_URL;
+  const base = rawBase.replace(/\/+$/, "");
+  let parsedBase;
+  try {
+    parsedBase = new URL(base);
+  } catch {
+    throw new CliError(`Adresse invalide : ${rawBase}`, 2);
+  }
+  if (parsedBase.protocol !== "http:" && parsedBase.protocol !== "https:") {
+    throw new CliError(`Adresse invalide (http ou https attendu) : ${rawBase}`, 2);
+  }
+  const { key, source } = resolveKey(options);
+
+  let response;
+  try {
+    response = await fetch(`${base}/api/contact/messages`, {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new CliError(
+      `Impossible de joindre ${base} : ${detail}\nVérifiez la connexion réseau puis réessayez.`,
+    );
+  }
+  const raw = await response.text().catch(() => "");
+  let payload = null;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    payload = null;
+  }
+  if (!response.ok) {
+    const detail =
+      payload && typeof payload.error === "string" ? payload.error : raw.slice(0, 200);
+    if (response.status === 401) {
+      throw new CliError(
+        [
+          "Clé de lecture refusée (401).",
+          `Clé lue depuis : ${source}.`,
+          "Vérifiez qu'elle correspond au secret CONTACT_READ_KEY de la préversion (Freebuff Sites → Secrets).",
+          "Voir docs/CONTACT_PREVERSION.md (section « Accès des développeurs »).",
+        ].join("\n"),
+      );
+    }
+    if (response.status === 503) {
+      throw new CliError(
+        [
+          `Lecture indisponible (503) : ${detail || "secret CONTACT_READ_KEY absent côté Worker."}`,
+          "Voir docs/CONTACT_PREVERSION.md (section « Accès des développeurs »).",
+        ].join("\n"),
+      );
+    }
+    throw new CliError(`Échec de la lecture (HTTP ${response.status}) : ${detail || "réponse illisible"}`);
+  }
+  if (!payload || !Array.isArray(payload.messages)) {
+    throw new CliError("Réponse inattendue du serveur (liste de messages absente).");
+  }
+  if (options.csv) {
+    process.stdout.write(toCsv(payload.messages));
+    return;
+  }
+  printList(payload.messages, base);
+}
+
+main().catch((error) => {
+  if (error instanceof CliError) {
+    console.error(error.message);
+    process.exitCode = error.code;
+  } else {
+    console.error(`Erreur inattendue : ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
+});

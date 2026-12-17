@@ -91,6 +91,21 @@ src/
 4. Le secret (jeton, clé, PSK) ne passe jamais par le navigateur.
 5. `npm run build` doit rester vert avant tout commit.
 
+## Formulaire de contact (préversion Freebuff)
+
+Sur la préversion (`https://miles-companion-cumkw0-preview.freebuff.site`), les
+messages du formulaire sont enregistrés dans la base D1 `contact_messages` et
+**aucun e-mail automatique n'est envoyé**. Pour les relire ou les exporter :
+
+```bash
+node scripts/read-contact-messages.mjs          # liste lisible (date, sujet, nom, e-mail, message)
+node scripts/read-contact-messages.mjs --csv    # export CSV pour tableur
+```
+
+Procédure complète, clé de lecture et dépannage :
+[`docs/CONTACT_PREVERSION.md`](docs/CONTACT_PREVERSION.md).
+Sur Netlify (site public), le formulaire reste pris en charge par Netlify Forms.
+
 ## Feuille de route
 
 - [ ] Purger `styles.css` (reste `BootFilm` et `QrScanner`).

@@ -8,8 +8,12 @@
  * - Reçoit le formulaire de contact (`POST /__forms.html`, formulaire
  *   « contact ») et l'enregistre dans D1. Sur Netlify, c'est Netlify Forms
  *   qui joue ce rôle ; ici, aucune notification e-mail n'est envoyée.
+ * - Liste les messages enregistrés pour les développeurs :
+ *   `GET /api/contact/messages`, protégé par le secret `CONTACT_READ_KEY`
+ *   (en-tête `Authorization: Bearer …`, voir docs/CONTACT_PREVERSION.md).
  *
- * Aucun secret n'est manipulé : la base D1 est fournie par la plateforme.
+ * Seul le secret de lecture `CONTACT_READ_KEY` est manipulé (fourni par la
+ * plateforme) ; la base D1 est également fournie par la plateforme.
  */
 
 const SITE_ORIGIN = "https://miles-companion.netlify.app";
@@ -311,6 +315,58 @@ async function handleFormPost(request, env) {
   return textResponse("ok");
 }
 
+/* ---------- lecture des messages (développeurs) ---------- */
+
+function safeEqual(left, right) {
+  const a = new TextEncoder().encode(String(left));
+  const b = new TextEncoder().encode(String(right));
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index += 1) diff |= a[index] ^ b[index];
+  return diff === 0;
+}
+
+function bearerToken(request) {
+  const header = (request.headers.get("authorization") || "").trim();
+  const match = /^Bearer\s+(\S+)$/i.exec(header);
+  return match ? match[1] : "";
+}
+
+/**
+ * Liste les messages du formulaire de contact, du plus récent au plus ancien.
+ * Réservé aux développeurs : `Authorization: Bearer <CONTACT_READ_KEY>`.
+ * Voir docs/CONTACT_PREVERSION.md et scripts/read-contact-messages.mjs.
+ */
+async function handleContactMessages(request, env) {
+  await consumeRateLimit(env, "read", clientIp(request), RATE_LIMITS.read);
+  const expected = typeof env.CONTACT_READ_KEY === "string" ? env.CONTACT_READ_KEY.trim() : "";
+  if (!expected) {
+    throw new HttpError(
+      503,
+      "Lecture des messages non configurée sur cette préversion (secret CONTACT_READ_KEY absent).",
+    );
+  }
+  const provided = bearerToken(request);
+  if (!provided || !safeEqual(provided, expected)) {
+    throw new HttpError(401, "Clé de lecture manquante ou invalide.", {
+      "www-authenticate": "Bearer",
+      "x-robots-tag": "noindex, nofollow",
+    });
+  }
+  const rows = await env.DB.prepare(
+    "SELECT id, name, email, subject, message, created_at FROM contact_messages ORDER BY created_at DESC, id DESC LIMIT 500",
+  ).all();
+  const messages = (rows.results || []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    subject: row.subject,
+    message: row.message,
+    createdAt: new Date(Number(row.created_at)).toISOString(),
+  }));
+  return json({ count: messages.length, messages }, 200, { "x-robots-tag": "noindex, nofollow" });
+}
+
 async function handleApi(request, env, url) {
   try {
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -323,6 +379,10 @@ async function handleApi(request, env, url) {
 
     await ensureSchema(env);
 
+    if (path === "/api/contact/messages") {
+      if (method === "GET") return await handleContactMessages(request, env);
+      throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
+    }
     if (path === "/api/vote") {
       if (method === "GET") return await handleVoteGet(url, request, env);
       if (method === "POST") return await handleVotePost(request, env);
