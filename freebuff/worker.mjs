@@ -341,10 +341,9 @@ async function handleContactMessages(request, env) {
   await consumeRateLimit(env, "read", clientIp(request), RATE_LIMITS.read);
   const expected = typeof env.CONTACT_READ_KEY === "string" ? env.CONTACT_READ_KEY.trim() : "";
   if (!expected) {
-    throw new HttpError(
-      503,
-      "Lecture des messages non configurée sur cette préversion (secret CONTACT_READ_KEY absent).",
-    );
+    // Détail volontairement générique côté public : la cause est décrite dans
+    // docs/CONTACT_PREVERSION.md (secret CONTACT_READ_KEY absent ou Worker non redéployé).
+    throw new HttpError(503, "Lecture des messages non configurée sur cette préversion.");
   }
   const provided = bearerToken(request);
   if (!provided || !safeEqual(provided, expected)) {

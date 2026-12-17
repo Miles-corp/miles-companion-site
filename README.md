@@ -98,8 +98,8 @@ messages du formulaire sont enregistrés dans la base D1 `contact_messages` et
 **aucun e-mail automatique n'est envoyé**. Pour les relire ou les exporter :
 
 ```bash
-node scripts/read-contact-messages.mjs          # liste lisible (date, sujet, nom, e-mail, message)
-node scripts/read-contact-messages.mjs --csv    # export CSV pour tableur
+node scripts/read-contact-messages.mjs                    # liste lisible (date, sujet, nom, e-mail, message)
+node scripts/read-contact-messages.mjs --out=messages.csv # export CSV pour tableur (UTF-8)
 ```
 
 Procédure complète, clé de lecture et dépannage :

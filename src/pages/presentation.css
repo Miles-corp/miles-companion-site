@@ -2531,6 +2531,19 @@
   line-height: 1.55;
 }
 
+.mp-char-count {
+  margin: 6px 0 0;
+  color: rgba(244, 240, 231, 0.62);
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-align: right;
+}
+
+.mp-char-count--over {
+  color: #ffb4a8;
+}
+
 .mp-submit {
   justify-self: start;
 }

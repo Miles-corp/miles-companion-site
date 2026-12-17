@@ -10,6 +10,10 @@ const SUBJECTS = [
   "Autre",
 ];
 
+// Mêmes bornes que le Worker (freebuff/worker.mjs) et Netlify Forms.
+const MIN_MESSAGE = 10;
+const MAX_MESSAGE = 2500;
+
 export function ContactCard() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,6 +24,13 @@ export function ContactCard() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const messageLength = message.trim().length;
+  const messageTooLong = messageLength > MAX_MESSAGE;
+
+  function fail(text: string, fieldId: string) {
+    setError(text);
+    document.getElementById(fieldId)?.focus();
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -29,28 +40,23 @@ export function ContactCard() {
     const cleanEmail = email.trim().toLowerCase();
     const cleanMessage = message.trim();
     if (!cleanName) {
-      setError("Indiquez votre nom ou pseudo.");
-      document.getElementById("mp-contact-name")?.focus();
+      fail("Indiquez votre nom ou pseudo.", "mp-contact-name");
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
-      setError("Indiquez une adresse e-mail valide (exemple : nom@domaine.fr).");
-      document.getElementById("mp-contact-email")?.focus();
+      fail("Indiquez une adresse e-mail valide (exemple : nom@domaine.fr).", "mp-contact-email");
       return;
     }
-    if (cleanMessage.length < 10) {
-      setError("Votre message est un peu court : écrivez au moins une phrase.");
-      document.getElementById("mp-contact-message")?.focus();
+    if (cleanMessage.length < MIN_MESSAGE) {
+      fail("Votre message est un peu court : écrivez au moins une phrase.", "mp-contact-message");
       return;
     }
-    if (cleanMessage.length > 2500) {
-      setError("Votre message dépasse 2 500 caractères : raccourcissez-le.");
-      document.getElementById("mp-contact-message")?.focus();
+    if (cleanMessage.length > MAX_MESSAGE) {
+      fail("Votre message dépasse 2 500 caractères : raccourcissez-le.", "mp-contact-message");
       return;
     }
     if (!consent) {
-      setError("Cochez la case pour accepter d'être recontacté·e.");
-      document.getElementById("mp-contact-consent")?.focus();
+      fail("Cochez la case pour accepter d'être recontacté·e.", "mp-contact-consent");
       return;
     }
     setBusy(true);
@@ -175,10 +181,14 @@ export function ContactCard() {
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               rows={5}
-              maxLength={2500}
               required
               placeholder="Dites-nous ce que vous pensez du prototype, ou comment vous aimeriez aider."
             />
+            <p className={`mp-char-count${messageTooLong ? " mp-char-count--over" : ""}`}>
+              {messageTooLong
+                ? `${messageLength} caractères (2 500 maximum)`
+                : `${messageLength} / 2 500 caractères`}
+            </p>
           </div>
 
           <input

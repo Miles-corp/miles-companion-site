@@ -11,7 +11,9 @@ et exportent ces messages.
 
 - Le formulaire exige un nom, une adresse e-mail valide, un message de 10 à
   2 500 caractères et le consentement d'être recontacté·e. Sinon, il affiche une
-  erreur et **rien n'est enregistré**.
+  erreur et **rien n'est enregistré**. Le champ message affiche un compteur de
+  caractères ; un texte de plus de 2 500 caractères n'est ni tronqué ni envoyé :
+  le formulaire demande de le raccourcir.
 - Après un envoi valide, le visiteur lit « Message enregistré. Merci. » et
   « Nous vous répondons par e-mail dès que possible. » : le message est bien
   enregistré en base, et la réponse se fait à l'adresse e-mail laissée par le
@@ -36,12 +38,18 @@ la date, le sujet, le nom, l'adresse e-mail et le message de chaque envoi.
 Export pour un tableur (CSV, séparateur `;`, UTF-8 avec BOM) :
 
 ```bash
-node scripts/read-contact-messages.mjs --csv > messages.csv
+node scripts/read-contact-messages.mjs --out=messages.csv
 ```
 
-Options : `--url=<adresse>` (par défaut
-`https://miles-companion-cumkw0-preview.freebuff.site`, ou variable
-`MILES_PREVIEW_URL`), `--key-file=<chemin>`, `--help`.
+Options : `--csv` (écrit le CSV sur la sortie standard ; `> messages.csv`
+fonctionne en bash), `--out=<fichier>` (écrit le CSV dans ce fichier en UTF-8,
+recommandé sous PowerShell dont l'opérateur `>` encode en UTF-16),
+`--url=<adresse>`, `--key-file=<chemin>`, `--help`.
+
+Par défaut, la commande lit l'adresse de la préversion dans `freebuff/site.json`
+(`previewUrl`), sinon `https://miles-companion-cumkw0-preview.freebuff.site`.
+La variable `MILES_PREVIEW_URL` ou l'option `--url=` permettent de viser une
+autre base.
 
 ## Accès des développeurs (clé de lecture)
 
@@ -66,8 +74,9 @@ Messages d'erreur utiles :
 
 - `401` / « Clé de lecture refusée » : la clé locale ne correspond pas au secret
   `CONTACT_READ_KEY` de la préversion.
-- `503` / « Lecture non configurée » : le secret `CONTACT_READ_KEY` n'est pas
+- `503` / « Lecture indisponible » : le secret `CONTACT_READ_KEY` n'est pas
   défini côté Worker, ou le Worker n'a pas été redéployé après l'ajout du secret.
+  Le message renvoyé par le Worker reste volontairement générique.
 - `429` : trop de requêtes de lecture (120 par minute et par adresse IP) ;
   réessayez un instant plus tard.
 

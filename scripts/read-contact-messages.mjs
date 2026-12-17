@@ -2,16 +2,33 @@
 // Lit et exporte les messages du formulaire de contact de la préversion
 // Miles Companion (base D1 `contact_messages` du Worker Freebuff Sites).
 //
-//   node scripts/read-contact-messages.mjs            # liste lisible
-//   node scripts/read-contact-messages.mjs --csv      # export CSV (;)
+//   node scripts/read-contact-messages.mjs                  # liste lisible
+//   node scripts/read-contact-messages.mjs --csv            # export CSV (;)
+//   node scripts/read-contact-messages.mjs --out=messages.csv  # CSV dans un fichier
 //
 // La clé de lecture est lue dans MILES_CONTACT_READ_KEY, sinon dans le fichier
 // ~/.miles-contact-read-key (jamais versionné). Voir docs/CONTACT_PREVERSION.md.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-const DEFAULT_URL = "https://miles-companion-cumkw0-preview.freebuff.site";
+const FALLBACK_URL = "https://miles-companion-cumkw0-preview.freebuff.site";
+const SITE_FILE = new URL("../freebuff/site.json", import.meta.url);
+
+/** URL de la préversion : freebuff/site.json (source unique), sinon repli. */
+function resolveDefaultUrl() {
+  try {
+    const site = JSON.parse(readFileSync(SITE_FILE, "utf8"));
+    if (site && typeof site.previewUrl === "string" && site.previewUrl.trim()) {
+      return site.previewUrl.trim().replace(/\/+$/, "");
+    }
+  } catch {
+    /* fichier absent ou illisible : repli ci-dessous */
+  }
+  return FALLBACK_URL;
+}
+
+const DEFAULT_URL = resolveDefaultUrl();
 const DEFAULT_KEY_FILE = join(homedir(), ".miles-contact-read-key");
 
 class CliError extends Error {
@@ -28,7 +45,8 @@ Lit les messages déposés via le formulaire de contact de la préversion
 (du plus récent au plus ancien) et les affiche : date, sujet, nom, e-mail, message.
 
 Options :
-  --csv               exporte en CSV (séparateur « ; », UTF-8 avec BOM) pour un tableur
+  --csv               exporte en CSV (séparateur « ; », UTF-8 avec BOM) sur la sortie standard
+  --out=<fichier>     écrit l'export CSV dans ce fichier (UTF-8 ; pratique sous PowerShell)
   --url=<adresse>     autre base (défaut : ${DEFAULT_URL}, ou MILES_PREVIEW_URL)
   --key-file=<chemin> fichier contenant la clé de lecture (défaut : ~/.miles-contact-read-key)
   --help              affiche cette aide
@@ -38,10 +56,11 @@ Documentation : docs/CONTACT_PREVERSION.md`);
 }
 
 function parseArgs(argv) {
-  const options = { csv: false, url: "", keyFile: "", help: false };
+  const options = { csv: false, out: "", url: "", keyFile: "", help: false };
   for (const arg of argv) {
     if (arg === "--help" || arg === "-h") options.help = true;
     else if (arg === "--csv") options.csv = true;
+    else if (arg.startsWith("--out=")) options.out = arg.slice("--out=".length);
     else if (arg.startsWith("--url=")) options.url = arg.slice("--url=".length);
     else if (arg.startsWith("--key-file=")) options.keyFile = arg.slice("--key-file=".length);
     else throw new CliError(`Option inconnue : ${arg}\n\nLancez --help pour voir les options.`, 2);
@@ -198,7 +217,8 @@ async function main() {
     if (response.status === 503) {
       throw new CliError(
         [
-          `Lecture indisponible (503) : ${detail || "secret CONTACT_READ_KEY absent côté Worker."}`,
+          `Lecture indisponible (503) : ${detail || "lecture non configurée côté Worker."}`,
+          "Le secret CONTACT_READ_KEY n'est peut-être pas défini sur la préversion, ou le Worker n'a pas été redéployé après son ajout.",
           "Voir docs/CONTACT_PREVERSION.md (section « Accès des développeurs »).",
         ].join("\n"),
       );
@@ -216,8 +236,22 @@ async function main() {
   if (!payload || !Array.isArray(payload.messages)) {
     throw new CliError("Réponse inattendue du serveur (liste de messages absente).");
   }
-  if (options.csv) {
-    process.stdout.write(toCsv(payload.messages));
+  if (options.csv || options.out) {
+    const csv = toCsv(payload.messages);
+    if (options.out) {
+      try {
+        writeFileSync(options.out, csv, "utf8");
+      } catch (error) {
+        throw new CliError(
+          `Écriture impossible dans ${options.out} : ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      console.log(
+        `Export CSV écrit : ${options.out} (${payload.messages.length} message${payload.messages.length > 1 ? "s" : ""}).`,
+      );
+    } else {
+      process.stdout.write(csv);
+    }
     return;
   }
   printList(payload.messages, base);
