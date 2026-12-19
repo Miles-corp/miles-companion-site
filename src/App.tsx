@@ -131,6 +131,13 @@ function GuardedRoutes() {
   );
 }
 
+/** Le bandeau de la copie publique ne concerne pas la page de présentation. */
+function PublicCopyBannerGate() {
+  const { pathname } = useLocation();
+  if (pathname === "/" || pathname === "/presentation") return null;
+  return <PublicCopyBanner />;
+}
+
 function ReferralCapture() {
   useEffect(() => {
     captureReferralFromUrl();
@@ -145,7 +152,7 @@ export function App() {
       <AuthProvider>
         <ToastProvider>
           <RemixiconStyles />
-          {PUBLIC_COPY ? <PublicCopyBanner /> : null}
+          {PUBLIC_COPY ? <PublicCopyBannerGate /> : null}
           <Suspense fallback={<Splash />}>
             <GuardedRoutes />
           </Suspense>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { CheckCircle2, HeartHandshake, Loader2, Send } from "lucide-react";
+import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { submitNetlifyForm } from "../lib/publicApi";
 
 const SUBJECTS = [
@@ -88,23 +88,12 @@ export function ContactCard() {
   }
 
   return (
-    <section id="contact" className="mp-contact" aria-labelledby="mp-contact-title">
-      <div className="mp-contact-head">
-        <p className="mp-eyebrow">
-          <HeartHandshake size={14} aria-hidden="true" />
-          Restons en contact
-        </p>
-        <h3 id="mp-contact-title">
-          Une question, une idée ?
-          <br />
-          Écrivez-nous.
-        </h3>
-        <p>
-          Un retour sur le prototype, une idée, envie de donner un coup de main ? Laissez votre
-          nom et votre e-mail : votre message est enregistré et lu par les deux développeurs.
-          Nous vous répondons par e-mail dès que possible.
-        </p>
-      </div>
+    <div className="mp-contact">
+      <p className="mp-contact-lead">
+        Un retour sur le prototype, une idée, envie de donner un coup de main ? Laissez votre nom
+        et votre e-mail : votre message est lu par les deux développeurs, qui vous répondent dès
+        que possible.
+      </p>
 
       {sent ? (
         <div className="mp-contact-ok" role="status" aria-live="polite">
@@ -234,6 +223,6 @@ export function ContactCard() {
           </p>
         </form>
       )}
-    </section>
+    </div>
   );
 }

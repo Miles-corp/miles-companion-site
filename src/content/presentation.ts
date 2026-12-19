@@ -21,12 +21,6 @@ export function ogImageFor(siteUrl: string = SITE_URL): string {
 export const OG_IMAGE_ALT =
   "Le boîtier bleu Miles Box et son monogramme MILES en relief, présenté sur fond clair.";
 
-export const NAV_ITEMS = [
-  { href: "#film", label: "Le film" },
-  { href: "#essentiel", label: "L'essentiel" },
-  { href: "#soutenir", label: "Nous soutenir" },
-];
-
 /** Concours d'inventions auquel le projet est inscrit. */
 export const COMPETITION = {
   name: "Concours Innovez",
@@ -43,13 +37,12 @@ export function buildStructuredData() {
   const webpage = `${SITE_URL}/#webpage`;
   const app = `${SITE_URL}/#app`;
   const product = `${SITE_URL}/#product`;
-  const video = `${SITE_URL}/#film-video`;
   const sections = [
-    { id: "film", name: "Le film de Miles Box" },
-    { id: "essentiel", name: "L'essentiel de Miles Box" },
-    { id: "soutenir", name: "Soutenir Miles Box au Concours Innovez" },
+    { id: "plan-decouvrir", name: "Vos données restent sur la box" },
+    { id: "plan-maitrise", name: "Vous gardez la main" },
+    { id: "plan-equipe", name: "Miles Box pour une équipe" },
+    { id: "plan-essayer", name: "Essayer Miles Box" },
     { id: "avis", name: "Votre avis sur Miles Box" },
-    { id: "partage", name: "Faire connaître le projet" },
     { id: "contact", name: "Contacter les deux développeurs" },
   ];
   return {
@@ -86,7 +79,6 @@ export function buildStructuredData() {
         description: PAGE_DESCRIPTION,
         isPartOf: { "@id": website },
         about: { "@id": product },
-        video: { "@id": video },
         primaryImageOfPage: {
           "@type": "ImageObject",
           url: OG_IMAGE,
@@ -100,7 +92,7 @@ export function buildStructuredData() {
         ],
         inLanguage: "fr",
         datePublished: "2026-12-16",
-        dateModified: "2026-12-17",
+        dateModified: "2026-12-19",
         hasPart: sections.map((section) => ({
           "@type": "WebPageElement",
           "@id": `${SITE_URL}/#${section.id}`,
@@ -108,20 +100,6 @@ export function buildStructuredData() {
           url: `${root}#${section.id}`,
           isPartOf: { "@id": webpage },
         })),
-      },
-      {
-        "@type": "VideoObject",
-        "@id": video,
-        name: "Miles Box — film de marque",
-        description:
-          "Film de marque de Miles Box : le monogramme MILES s'allume et traverse un décor de lumière. 14 secondes, avec son.",
-        thumbnailUrl: [`${SITE_URL}/assets/img/film-poster-1600.webp`],
-        uploadDate: "2026-12-08T00:00:00+01:00",
-        duration: "PT14S",
-        contentUrl: `${SITE_URL}/assets/miles-film-sound.mp4`,
-        inLanguage: "fr",
-        isFamilyFriendly: true,
-        publisher: { "@id": org },
       },
       {
         "@type": "SoftwareApplication",

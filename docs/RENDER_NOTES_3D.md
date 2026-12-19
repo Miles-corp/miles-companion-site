@@ -28,6 +28,31 @@ blender -b --python scripts/render-box-assets.py -- final     # 1800 × 1200, 96
 - Mode `final` : exporte aussi `miles-box.glb` (boîte + couvercle, sans sol ni
   lumières, biseaux appliqués), copié dans `public/assets/models/miles-box.glb`.
 
+## Retouche du modèle (2026-12-19)
+
+`scripts/build-box-model.py` (Blender 5.3, headless) reconstruit le boîtier et
+le couvercle depuis les STL, applique la finition et enregistre les deux
+fichiers livrés :
+
+```bash
+blender -b --factory-startup --python scripts/build-box-model.py
+blender -b --factory-startup --python scripts/build-box-model.py -- --preview /tmp/apercu.png
+```
+
+- Matière `MilesBlue` : base `#0a1fd0`, rugosité 0,42 (plage 0,36–0,50),
+  clearcoat 0,06, bump de bruit (échelle 220) : finition mate/satinée
+  légèrement texturée qui accroche le faisceau lumineux sur fond clair.
+- Coins adoucis : biseau 1,2 mm, 3 segments.
+- Logo : le monogramme déjà en relief dans `Couvercle.stl` est conservé.
+- Sorties : `renders/miles-box.blend` et `public/assets/models/miles-box.glb`
+  (GLB sans nœud procédural : rugosité 0,42, clearcoat, specular, IOR).
+- Ne pas exporter ni enregistrer depuis la session Blender graphique : un
+  export glTF lancé via MCP a fait planter Blender 5.3
+  (`EXCEPTION_ACCESS_VIOLATION` dans `BKE_base_eval_flags`). Le script
+  headless est la méthode fiable et reproductible.
+- Les trois rendus studio ne sont pas régénérés par ce script : la scène de
+  rendu reste `scripts/render-box-assets.py`.
+
 ## Conversions site
 
 - `miles-box-{hero,detail,inside}.png` (RGBA) sont composés sur `#f5f5f7` puis

@@ -1,26 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Cpu,
-  Hand,
-  Menu,
-  Play,
-  ShieldCheck,
-  Wrench,
-  X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { BrandFilm } from "../components/BrandFilm";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { ArrowRight, ChevronDown, Code2, MailQuestion } from "lucide-react";
 import { ContactCard } from "../components/ContactCard";
-import { ReviewPulse } from "../components/ReviewPulse";
-import { ShareCard } from "../components/ShareCard";
-import { SupportCard } from "../components/SupportCard";
+import { LikeCard } from "../components/LikeCard";
 import {
-  NAV_ITEMS,
+  COMPETITION,
   PAGE_DESCRIPTION,
   PAGE_TITLE,
   PUBLIC_REPO,
@@ -29,38 +15,17 @@ import {
 import { applySeo, siteBase } from "../lib/seo";
 import "./presentation.css";
 
-const BoxViewer = lazy(() =>
-  import("../components/BoxViewer").then((module) => ({ default: module.BoxViewer })),
+const BoxStage = lazy(() =>
+  import("../components/BoxStage").then((module) => ({ default: module.BoxStage })),
 );
 
-const SPRING = { type: "spring" as const, stiffness: 110, damping: 20, mass: 0.9 };
+const SPRING = { type: "spring" as const, stiffness: 120, damping: 22, mass: 0.8 };
 
-const ESSENTIAL: { icon: LucideIcon; title: string; body: string; wide: boolean }[] = [
-  {
-    icon: ShieldCheck,
-    title: "Vos données restent ici.",
-    body: "Missions, routines et souvenirs sont gardés sur la box. Vos journaux ne partent pas ailleurs.",
-    wide: true,
-  },
-  {
-    icon: Hand,
-    title: "Vous gardez la main.",
-    body: "Chaque action sensible attend votre accord. Il est valable une seule fois et expire au bout de 60 secondes.",
-    wide: false,
-  },
-  {
-    icon: Cpu,
-    title: "Vous choisissez l'IA.",
-    body: "Un service sur la box ou en ligne : vous choisissez, et vous pouvez en changer quand vous voulez.",
-    wide: false,
-  },
-  {
-    icon: Wrench,
-    title: "Ce qui reste à faire.",
-    body: "Le boîtier est un prototype imprimé en 3D, pas encore en vente. La forme et l'électronique vont encore évoluer.",
-    wide: true,
-  },
-];
+const HERO_POSTER = {
+  src: "/assets/img/box-hero-light-960.webp",
+  srcSet:
+    "/assets/img/box-hero-light-480.webp 480w, /assets/img/box-hero-light-960.webp 960w, /assets/img/box-hero-light-1600.webp 1600w",
+};
 
 function Reveal({
   children,
@@ -71,13 +36,13 @@ function Reveal({
   className?: string;
   delay?: number;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion() === true;
   return (
     <motion.div
       className={className}
-      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
+      viewport={{ once: true, amount: 0.35 }}
       transition={reduceMotion ? { duration: 0 } : { ...SPRING, delay }}
     >
       {children}
@@ -85,47 +50,56 @@ function Reveal({
   );
 }
 
-function SectionHead({
-  eyebrow,
-  title,
-  lead,
-  dark = false,
-}: {
-  eyebrow: string;
-  title: string;
-  lead?: string;
-  dark?: boolean;
-}) {
+function StageFallback() {
   return (
-    <Reveal>
-      <header className={`mp-section-head${dark ? " mp-section-head--dark" : ""}`}>
-        <p className="mp-eyebrow">{eyebrow}</p>
-        <h2>{title}</h2>
-        {lead ? <p className="mp-section-lead">{lead}</p> : null}
-      </header>
-    </Reveal>
-  );
-}
-
-function HeroFallback() {
-  return (
-    <div className="mp-viewer">
-      <div className="mp-viewer-stage">
-        <img
-          className="mp-viewer-fallback"
-          src="/assets/img/box-hero-light-960.webp"
-          alt=""
-          width={960}
-          height={640}
-        />
-      </div>
+    <div className="mp-stage-media is-static">
+      <img
+        className="mp-stage-poster"
+        src={HERO_POSTER.src}
+        srcSet={HERO_POSTER.srcSet}
+        sizes="100vw"
+        alt=""
+        width={960}
+        height={640}
+        draggable={false}
+      />
     </div>
   );
 }
 
+function JoinButton({ small = false }: { small?: boolean }) {
+  return (
+    <Link
+      className={`mp-button mp-button--primary${small ? " mp-button--small" : ""}`}
+      to="/connexion"
+    >
+      Rejoindre votre box
+      {small ? null : <ArrowRight size={16} aria-hidden="true" />}
+    </Link>
+  );
+}
+
+function StudioInset({
+  srcSet,
+  src,
+  alt,
+  sizes,
+}: {
+  srcSet: string;
+  src: string;
+  alt: string;
+  sizes: string;
+}) {
+  return (
+    <figure className="mp-inset">
+      <img src={src} srcSet={srcSet} sizes={sizes} alt={alt} width={960} height={640} loading="lazy" />
+    </figure>
+  );
+}
+
 export function PresentationPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("");
+  const filmRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion() === true;
 
   useEffect(() => {
     const base = siteBase();
@@ -137,48 +111,41 @@ export function PresentationPage() {
     });
     const theme = document.querySelector('meta[name="theme-color"]');
     const previous = theme?.getAttribute("content") ?? null;
-    theme?.setAttribute("content", "#ffffff");
+    theme?.setAttribute("content", "#f5f5f7");
     return () => {
       if (theme && previous !== null) theme.setAttribute("content", previous);
     };
   }, []);
 
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
+  const { scrollYProgress } = useScroll({
+    target: filmRef,
+    offset: ["start start", "end end"],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.6 });
 
-  // Sommaire vivant : le lien de la section lue s'allume au fil du défilement.
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return undefined;
-    const sections = NAV_ITEMS.map((item) => document.getElementById(item.href.slice(1))).filter(
-      (section): section is HTMLElement => section !== null,
-    );
-    if (sections.length === 0) return undefined;
-    const visible = new Set<string>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            visible.add(entry.target.id);
-            setActiveSection(entry.target.id);
-          } else {
-            visible.delete(entry.target.id);
-          }
-        }
-        if (visible.size === 0) setActiveSection("");
-      },
-      { rootMargin: "-35% 0px -55% 0px" },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+  // Faisceau lumineux du fond : il balaie la surface claire au fil du film.
+  const BEAM_STOPS = [0, 0.1, 0.2, 0.3, 0.45, 0.55, 0.7, 0.8, 0.95, 1];
+  const beamX = useTransform(
+    smooth,
+    BEAM_STOPS,
+    ["-26%", "-22%", "-14%", "-6%", "8%", "10%", "-10%", "-12%", "4%", "4%"],
+  );
+  const beamRotate = useTransform(smooth, BEAM_STOPS, [-16, -15, -13, -10, 8, 10, 4, 2, -10, -10]);
+  const beamOpacity = useTransform(
+    smooth,
+    BEAM_STOPS,
+    [0.9, 1, 0.9, 0.85, 1, 1, 0.6, 0.55, 1, 0.95],
+  );
+
+  const scrollToDiscover = useCallback(() => {
+    const target = document.getElementById("plan-decouvrir");
+    if (!target) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Position exacte du plan : on ignore le décalage d'ancrage (scroll-padding-top)
+    // prévu pour les liens qui doivent passer sous la barre du haut.
+    const top = target.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
   }, []);
-
-  const closeMenu = () => setMenuOpen(false);
 
   return (
     <main id="mp-contenu" className="mp">
@@ -186,213 +153,194 @@ export function PresentationPage() {
         Aller au contenu
       </a>
 
-      <header className="mp-nav">
-        <div className="mp-nav-inner">
+      <header className="mp-top">
+        <div className="mp-top-inner">
           <a className="mp-brand" href="#mp-hero" aria-label="Miles Box, retour en haut">
-            <img src="/assets/miles-box-mark.svg" alt="" width={28} height={28} />
+            <img src="/assets/miles-box-mark.svg" alt="" width={26} height={26} />
             <span>Miles Box</span>
           </a>
-
-          <nav className="mp-nav-links" aria-label="Sections de la page">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className={activeSection === item.href.slice(1) ? "is-active" : undefined}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="mp-nav-actions">
-            <Link className="mp-nav-link" to="/connexion">
-              Rejoindre votre box
-            </Link>
-            <a className="mp-button mp-button--primary mp-button--small" href="#soutenir">
-              Soutenir le projet
-            </a>
-          </div>
-
-          <button
-            type="button"
-            className="mp-burger"
-            aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
-            aria-expanded={menuOpen}
-            aria-controls="mp-mobile-nav"
-            onClick={() => setMenuOpen((value) => !value)}
-          >
-            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-          </button>
+          <JoinButton small />
         </div>
-
-        <AnimatePresence>
-          {menuOpen ? (
-            <motion.nav
-              id="mp-mobile-nav"
-              className="mp-mobile-nav"
-              aria-label="Menu mobile"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {NAV_ITEMS.map((item) => (
-                <a key={item.href} href={item.href} onClick={closeMenu}>
-                  {item.label}
-                </a>
-              ))}
-              <Link to="/connexion" onClick={closeMenu}>
-                Rejoindre votre box
-              </Link>
-              <a className="mp-button mp-button--primary" href="#soutenir" onClick={closeMenu}>
-                Soutenir le projet
-              </a>
-            </motion.nav>
-          ) : null}
-        </AnimatePresence>
       </header>
 
-      <section id="mp-hero" className="mp-hero">
-        <div className="mp-shell mp-hero-grid">
-          <div className="mp-hero-copy">
-            <Reveal>
-              <p className="mp-eyebrow">Concours Innovez · Science &amp; Vie Junior</p>
-              <h1 id="mp-titre">L'assistant IA qui reste chez vous.</h1>
-              <p className="mp-hero-lead">
-                Miles Box garde vos missions, vos routines et vos souvenirs en local. Vous
-                choisissez son IA, et rien ne se fait sans votre accord.
-              </p>
-              <div className="mp-hero-actions">
-                <a className="mp-button mp-button--primary" href="#soutenir">
-                  Soutenir le projet
-                  <ArrowRight size={16} aria-hidden="true" />
-                </a>
-                <Link className="mp-button mp-button--ghost" to="/connexion">
-                  Rejoindre votre box
-                </Link>
-              </div>
-              <a className="mp-hero-film-link" href="#film">
-                <span className="mp-hero-film-icon" aria-hidden="true">
-                  <Play size={11} fill="currentColor" strokeWidth={0} />
-                </span>
-                Voir le film · 0:14
-              </a>
-            </Reveal>
+      <section id="film" className="mp-film" ref={filmRef} aria-label="Miles Box, le film de la page">
+        <div className="mp-stage">
+          <div className="mp-stage-bg" aria-hidden="true">
+            {reduceMotion ? null : (
+              <motion.div
+                className="mp-beam"
+                style={{ x: beamX, rotate: beamRotate, opacity: beamOpacity }}
+              />
+            )}
+            <div className="mp-glow" />
           </div>
-
-          <Reveal className="mp-hero-stage" delay={0.08}>
-            <Suspense fallback={<HeroFallback />}>
-              <BoxViewer />
-            </Suspense>
-          </Reveal>
+          <div
+            className="mp-stage-holder"
+            role="img"
+            aria-label="Boîtier Miles Box en 3D : boîtier bleu imprimé en 3D, logo MILES gravé sur le couvercle, qui tourne au fil du défilement."
+          >
+            {reduceMotion ? (
+              <StageFallback />
+            ) : (
+              <Suspense fallback={<StageFallback />}>
+                <BoxStage progress={smooth} />
+              </Suspense>
+            )}
+          </div>
         </div>
 
-        <div className="mp-shell">
-          <Reveal delay={0.12}>
-            <ul className="mp-hero-meta" aria-label="En bref">
-              <li>Prototype 01</li>
-              <li>Imprimé en 3D</li>
-              <li>Mémoire locale</li>
-              <li>Deux développeurs</li>
-            </ul>
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="film" className="mp-film">
-        <div className="mp-shell">
-          <SectionHead
-            dark
-            eyebrow="Le film"
-            title="Quatorze secondes."
-            lead="Le monogramme MILES s'allume et traverse la lumière. Avec son."
-          />
-          <Reveal delay={0.08}>
-            <BrandFilm />
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="essentiel" className="mp-section mp-essentiel">
-        <div className="mp-shell">
-          <SectionHead
-            eyebrow="L'essentiel"
-            title="Ce qu'elle fait."
-            lead="Quatre repères, y compris ce qui reste à faire."
-          />
-          <div className="mp-bento">
-            {ESSENTIAL.map((item, index) => {
-              const Icon = item.icon;
-              return (
-                <Reveal
-                  key={item.title}
-                  className={`mp-bento-item${item.wide ? " mp-bento-item--wide" : ""}`}
-                  delay={index * 0.05}
-                >
-                  <article className="mp-bento-card">
-                    <span className="mp-bento-icon" aria-hidden="true">
-                      <Icon size={20} />
-                    </span>
-                    <h3>{item.title}</h3>
-                    <p>{item.body}</p>
-                  </article>
+        <div className="mp-plans">
+          <article id="mp-hero" className="mp-plan mp-plan--hero">
+            <div className="mp-plan-inner">
+              <div className="mp-plan-copy">
+                <Reveal>
+                  <p className="mp-eyebrow">
+                    {COMPETITION.name} · {COMPETITION.organizer}
+                  </p>
+                  <h1>L’assistant IA qui reste chez vous.</h1>
+                  <p className="mp-lead">Mémoire locale. Vous gardez la main.</p>
+                  <div className="mp-actions">
+                    <JoinButton />
+                    <button
+                      type="button"
+                      className="mp-button mp-button--ghost"
+                      onClick={scrollToDiscover}
+                    >
+                      Découvrir la box
+                    </button>
+                  </div>
+                  <p className="mp-scroll-hint" aria-hidden="true">
+                    Faites défiler
+                    <ChevronDown size={15} />
+                  </p>
                 </Reveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section id="soutenir" className="mp-section mp-soutenir">
-        <div className="mp-shell">
-          <SectionHead
-            eyebrow="Nous soutenir"
-            title="Deux gestes suffisent."
-            lead="Partagez la page, donnez votre avis, écrivez-nous. Et si vous avez déjà une box, connectez-la."
-          />
-          <div className="mp-support-stack">
-            <Reveal>
-              <SupportCard />
-            </Reveal>
-            <Reveal>
-              <div id="avis">
-                <ReviewPulse />
               </div>
-            </Reveal>
-            <Reveal>
-              <ShareCard />
-            </Reveal>
-            <Reveal>
-              <ContactCard />
-            </Reveal>
-          </div>
+            </div>
+          </article>
+
+          <article id="plan-decouvrir" className="mp-plan">
+            <div className="mp-plan-inner">
+              <div className="mp-plan-copy">
+                <Reveal>
+                  <p className="mp-eyebrow">01 · Particuliers</p>
+                  <h2>Vos données sortent-elles ?</h2>
+                  <p className="mp-lead">Non. Elles restent sur la box.</p>
+                </Reveal>
+              </div>
+            </div>
+          </article>
+
+          <article id="plan-maitrise" className="mp-plan mp-plan--right">
+            <div className="mp-plan-inner">
+              <div className="mp-plan-copy">
+                <Reveal>
+                  <p className="mp-eyebrow">02 · Maîtrise</p>
+                  <h2>Qui décide ? Vous.</h2>
+                  <p className="mp-lead">
+                    Chaque action sensible attend votre accord. 60 secondes, une seule fois.
+                  </p>
+                  <StudioInset
+                    src="/assets/img/box-detail-light-960.webp"
+                    srcSet="/assets/img/box-detail-light-480.webp 480w, /assets/img/box-detail-light-960.webp 960w, /assets/img/box-detail-light-1600.webp 1600w"
+                    sizes="(max-width: 860px) 62vw, 280px"
+                    alt="Le couvercle de Miles Box et son logo MILES."
+                  />
+                </Reveal>
+              </div>
+            </div>
+          </article>
+
+          <article id="plan-equipe" className="mp-plan">
+            <div className="mp-plan-inner">
+              <div className="mp-plan-copy">
+                <Reveal>
+                  <p className="mp-eyebrow">03 · Entreprises</p>
+                  <h2>Et pour une équipe ?</h2>
+                  <p className="mp-lead">Pilotage centralisé. Journal fiable.</p>
+                  <StudioInset
+                    src="/assets/img/box-inside-light-960.webp"
+                    srcSet="/assets/img/box-inside-light-480.webp 480w, /assets/img/box-inside-light-960.webp 960w, /assets/img/box-inside-light-1600.webp 1600w"
+                    sizes="(max-width: 860px) 62vw, 280px"
+                    alt="La coque de Miles Box ouverte, posée à côté de son couvercle."
+                  />
+                </Reveal>
+              </div>
+            </div>
+          </article>
+
+          <article id="plan-essayer" className="mp-plan mp-plan--final">
+            <div className="mp-plan-inner">
+              <div className="mp-plan-copy">
+                <Reveal>
+                  <p className="mp-eyebrow">Prototype 01</p>
+                  <h2>Prêt à essayer ?</h2>
+                  <p className="mp-lead">Le prototype 01 s’essaie sur votre box.</p>
+                  <div className="mp-actions">
+                    <JoinButton />
+                    <button
+                      type="button"
+                      className="mp-button mp-button--ghost"
+                      onClick={scrollToDiscover}
+                    >
+                      Découvrir la box
+                    </button>
+                  </div>
+                </Reveal>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 
-      <footer className="mp-footer">
-        <div className="mp-shell mp-footer-inner">
-          <div className="mp-footer-brand">
-            <img src="/assets/miles-box-mark.svg" alt="" width={26} height={26} />
-            <div>
-              <strong>Miles Box</strong>
-              <span>par Milescorp · prototype 01</span>
-            </div>
-          </div>
-          <nav className="mp-footer-links" aria-label="Liens de pied de page">
-            <Link to="/connexion">Rejoindre votre box</Link>
-            <a href="#soutenir">Nous soutenir</a>
-            <a href={PUBLIC_REPO} target="_blank" rel="noopener noreferrer">
-              Code du site
-              <ArrowUpRight size={12} aria-hidden="true" />
-            </a>
-            <a href="#mp-hero">Haut de page</a>
-          </nav>
-          <p className="mp-footer-note">
-            Prototype non commercialisé. Aucun service extérieur chargé par cette page.
-          </p>
+      <section id="avis" className="mp-final" aria-labelledby="mp-avis-title">
+        <div className="mp-shell">
+          <Reveal className="mp-final-head">
+            <p className="mp-eyebrow">Votre avis</p>
+            <h2 id="mp-avis-title">Ça vous a plu ?</h2>
+            <p className="mp-lead">Un clic, sans compte. Un seul vote par navigateur.</p>
+          </Reveal>
+
+          <Reveal delay={0.05}>
+            <LikeCard />
+          </Reveal>
+
+          <Reveal delay={0.08}>
+            <details className="mp-contact-fold" id="contact">
+              <summary>
+                <MailQuestion size={17} aria-hidden="true" />
+                Une question ? Écrivez-nous.
+                <ChevronDown size={16} aria-hidden="true" className="mp-fold-chevron" />
+              </summary>
+              <ContactCard />
+            </details>
+          </Reveal>
         </div>
-      </footer>
+
+        <footer className="mp-footer">
+          <div className="mp-shell mp-footer-inner">
+            <div className="mp-footer-brand">
+              <img src="/assets/miles-box-mark.svg" alt="" width={26} height={26} />
+              <div>
+                <strong>Miles Box</strong>
+                <span>
+                  par Milescorp · {COMPETITION.name}, {COMPETITION.organizer}
+                </span>
+              </div>
+            </div>
+            <nav className="mp-footer-links" aria-label="Liens de pied de page">
+              <Link to="/connexion">Rejoindre votre box</Link>
+              <a href={PUBLIC_REPO} target="_blank" rel="noopener noreferrer">
+                Code du site
+                <Code2 size={12} aria-hidden="true" />
+              </a>
+              <a href="#mp-hero">Haut de page</a>
+            </nav>
+            <p className="mp-footer-note">
+              Prototype non commercialisé. Aucun service extérieur chargé par cette page.
+            </p>
+          </div>
+        </footer>
+      </section>
     </main>
   );
 }

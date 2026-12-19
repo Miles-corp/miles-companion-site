@@ -109,32 +109,38 @@ Procédure complète, clé de lecture et dépannage :
 [`docs/CONTACT_PREVERSION.md`](docs/CONTACT_PREVERSION.md).
 Sur Netlify (site public), le formulaire reste pris en charge par Netlify Forms.
 La préversion tient aussi un compteur public de partages (`GET/POST /api/share`,
-table D1 `shares`) utilisé par la page de présentation.
+table D1 `shares`), conservé pour compatibilité : la page publique ne l'affiche
+plus.
 
-## Page publique : film, 3D et votes
+## Page publique : film, 5 plans et votes
 
-- **Page publique** : refonte claire de style Apple (fond `#ffffff` / `#f5f5f7`,
-  texte `#1d1d1f`, accent unique `#0066cc`, police Plus Jakarta Sans
-  auto-hébergée dans `public/assets/fonts/`). Sections : héros avec le boîtier
-  en 3D, Le film, L'essentiel, Nous soutenir, pied de page.
-- **Boîtier en 3D** : `src/components/BoxViewer.tsx` (Three.js + GLTFLoader
-  chargés à la demande) affiche `public/assets/models/miles-box.glb` directement
-  dans le héros. Glisser pour tourner, flèches gauche/droite au clavier, bouton
-  « Recentrer », rotation lente au repos (4°/s) désactivée avec
-  `prefers-reduced-motion`. L'image `box-hero-light-960.webp` sert de repli
-  pendant le chargement ou si WebGL échoue. Le GLB et les rendus sont produits
-  par `scripts/render-box-assets.py` (Blender 5.3, voir
-  [`docs/RENDER_NOTES_3D.md`](docs/RENDER_NOTES_3D.md)).
-- **Visuels** : images claires `box-{hero,detail,inside}-light-{480,960,1600}.webp`
-  dans `public/assets/img/` (repli de la visionneuse, film de démarrage et
-  données de partage ; la section « La boîte — Sous tous les angles » et sa
-  galerie ont été retirées) et `og-miles-box.jpg` pour les partages. Aucune
-  photo réelle n'est utilisée sur la page publique.
-- **Film de marque** : `public/assets/miles-film-sound.mp4` (14 s, 1920 × 1080,
-  avec son, 4,5 Mo, H.264 + AAC). La section « Le film » de la page publique
-  n'affiche d'abord que l'affiche `public/assets/img/film-poster-1600.webp` ; la
-  vidéo n'est téléchargée qu'au clic, puis lue par le lecteur natif (son, plein
-  écran). Le film sert aussi de film de démarrage après connexion (`BootFilm`).
+- **Page publique** (`/`) : film en 5 plans piloté au défilement, style Apple
+  (fond clair `#f5f5f7`, texte `#1d1d1f`, accent unique `#0066cc`, police Plus
+  Jakarta Sans auto-hébergée dans `public/assets/fonts/`). Un plan par écran :
+  0 accueil, 1 particuliers (« Vos données sortent-elles ? »), 2 maîtrise
+  (« Qui décide ? Vous. »), 3 entreprises (« Et pour une équipe ? »), 4 essai
+  (« Prêt à essayer ? »). Puis « Ça vous a plu ? » (vote réel), contact replié
+  et pied de page. Pas de compte en ligne.
+- **Boutons** : « Rejoindre votre box » (plans 0 et 4, barre du haut) ouvre
+  `/connexion` (adresse locale ou QR code) ; « Découvrir la box » (plans 0 et 4)
+  fait défiler la page jusqu'au plan 1.
+- **Boîtier en 3D** : `src/components/BoxStage.tsx` (Three.js + GLTFLoader
+  chargés à la demande) affiche `public/assets/models/miles-box.glb` dans une
+  scène collée plein écran, derrière le texte des plans. La caméra, la rotation
+  et le faisceau lumineux suivent le défilement (`useScroll`, `useTransform`,
+  `useSpring`). Le rendu studio `box-hero-light-*.webp` sert d'image d'attente ;
+  avec `prefers-reduced-motion`, seule cette image fixe est affichée (aucune
+  scène 3D). Les inserts des plans 2 et 3 sont les rendus studio `box-detail`
+  et `box-inside`.
+- **Retouche du boîtier** : `scripts/build-box-model.py` (Blender 5.3, headless)
+  reconstruit le modèle depuis les STL (`Boîte.stl`, `Couvercle.stl`) : matière
+  `MilesBlue` (#0a1fd0) mate/satinée légèrement texturée (rugosité 0,42
+  modulée, coat 0,06, bump de bruit 220), coins adoucis (biseau 1,2 mm,
+  3 segments), monogramme du couvercle conservé en relief. Sorties :
+  `renders/miles-box.blend` et `public/assets/models/miles-box.glb`. Voir
+  [`docs/RENDER_NOTES_3D.md`](docs/RENDER_NOTES_3D.md). Les trois rendus studio
+  `box-{hero,detail,inside}-light-*.webp` et `og-miles-box.jpg` n'ont pas été
+  refaits ; aucune photo réelle n'est utilisée.
 - **Votes** : `GET/POST /api/vote`. À la première lecture, le serveur (Worker
   Freebuff ou fonction Netlify) remet au navigateur un identifiant aléatoire
   signé dans un cookie `HttpOnly` (`miles_voter`, `SameSite=Lax`, 1 an) : un
