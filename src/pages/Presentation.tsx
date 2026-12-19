@@ -16,7 +16,6 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { BrandFilm } from "../components/BrandFilm";
 import { ContactCard } from "../components/ContactCard";
-import { PrototypeGallery } from "../components/PrototypeGallery";
 import { ReviewPulse } from "../components/ReviewPulse";
 import { ShareCard } from "../components/ShareCard";
 import { SupportCard } from "../components/SupportCard";
@@ -312,17 +311,6 @@ export function PresentationPage() {
           <Reveal delay={0.08}>
             <BrandFilm />
           </Reveal>
-        </div>
-      </section>
-
-      <section id="boite" className="mp-section mp-boite">
-        <div className="mp-shell">
-          <SectionHead
-            eyebrow="La boîte"
-            title="Sous tous les angles."
-            lead="Un boîtier bleu imprimé en 3D, pensé pour tenir sur un bureau sans jamais prendre toute la place."
-          />
-          <PrototypeGallery />
         </div>
       </section>
 

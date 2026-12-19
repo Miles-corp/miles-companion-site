@@ -23,7 +23,6 @@ export const OG_IMAGE_ALT =
 
 export const NAV_ITEMS = [
   { href: "#film", label: "Le film" },
-  { href: "#boite", label: "La boîte" },
   { href: "#essentiel", label: "L'essentiel" },
   { href: "#soutenir", label: "Nous soutenir" },
 ];
@@ -47,7 +46,6 @@ export function buildStructuredData() {
   const video = `${SITE_URL}/#film-video`;
   const sections = [
     { id: "film", name: "Le film de Miles Box" },
-    { id: "boite", name: "La boîte sous tous les angles" },
     { id: "essentiel", name: "L'essentiel de Miles Box" },
     { id: "soutenir", name: "Soutenir Miles Box au Concours Innovez" },
     { id: "avis", name: "Votre avis sur Miles Box" },
