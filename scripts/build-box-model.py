@@ -21,6 +21,7 @@ Variables facultatives :
 """
 import bpy
 import glob
+import unicodedata
 import json
 import math
 import os
@@ -111,18 +112,41 @@ def make_blue_material():
 
 
 def import_box():
+    """Importe uniquement Boîte.stl et Couvercle.stl (les autres STL du dossier sont ignorés)."""
     files = sorted(glob.glob(os.path.join(STL_DIR, "*.stl")))
-    assert len(files) >= 2, f"STL introuvables dans {STL_DIR}"
+    assert files, f"STL introuvables dans {STL_DIR}"
+
+    def key(text):
+        # ASCII sans accents ni majuscules : « Boîte.stl » (NFC ou NFD) → « boite.stl ».
+        folded = unicodedata.normalize("NFKD", text.lower())
+        return folded.encode("ascii", "ignore").decode("ascii")
+
+    def find(exact_names, keywords, exclude=()):
+        for name in exact_names:
+            for path in files:
+                if key(os.path.basename(path)) == key(name):
+                    return path
+        for path in files:
+            base = key(os.path.basename(path))
+            if any(word in base for word in exclude):
+                continue
+            if any(word in base for word in keywords):
+                return path
+        return None
+
+    box_path = find(("Boite.stl",), ("boite", "box"), exclude=("couvercle", "lid"))
+    lid_path = find(("Couvercle.stl",), ("couvercle", "lid"))
+    assert box_path and lid_path, f"Boîte.stl et Couvercle.stl introuvables dans {STL_DIR}"
+
     objs = {}
-    for path in files:
+    for path, role in ((box_path, "box"), (lid_path, "lid")):
         before = set(bpy.data.objects)
         bpy.ops.wm.stl_import(filepath=path)
         new = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
         for o in new:
             o.data.transform(Matrix.Scale(0.001, 4))
             o.data.update()
-            base = os.path.basename(path).lower()
-            if "couvercle" in base or "lid" in base:
+            if role == "lid":
                 o.name = "Couvercle"
                 o.data.name = "Couvercle"
                 objs["lid"] = o
@@ -218,6 +242,7 @@ def main():
 
     # 1) Scène enregistrée pour Blender (renders/miles-box.blend)
     os.makedirs(os.path.dirname(BLEND_OUT), exist_ok=True)
+    scene.render.engine = "CYCLES"
     scene.cycles.samples = 48
     scene.render.resolution_x = 1600
     scene.render.resolution_y = 1067

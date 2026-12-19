@@ -325,17 +325,16 @@
   object-fit: contain;
   padding: 7vh 4vw;
   mix-blend-mode: multiply;
-  opacity: 1;
+  opacity: 0;
   transition: opacity 0.7s ease;
   user-select: none;
 }
 
-.mp-stage-media.is-ready .mp-stage-poster {
-  opacity: 0;
-}
-
-.mp-stage-media.is-static .mp-stage-poster {
-  padding: 10vh 6vw 4vh;
+/* L'image d'attente ne s'affiche que si la 3D est écartée (mouvement réduit ou
+   WebGL indisponible) ; sinon le fond clair reste seul jusqu'à l'arrivée du canvas. */
+.mp-stage-media.is-static .mp-stage-poster,
+.mp-stage-media.is-failed .mp-stage-poster {
+  opacity: 1;
 }
 
 .mp-stage-canvas {
@@ -876,25 +875,6 @@
 
 /* ---------- Page sans JavaScript ---------- */
 
-.mp-fallback {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 96px 24px;
-  font-family: var(--mp-font, "Plus Jakarta Sans", -apple-system, sans-serif);
-  color: #1d1d1f;
-}
-
-.mp-fallback h1 {
-  margin-bottom: 18px;
-  font-size: 2.4rem;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-}
-
-.mp-fallback p {
-  margin-bottom: 14px;
-  color: #6e6e73;
-}
 
 /* ---------- Écrans intermédiaires ---------- */
 
@@ -1032,6 +1012,111 @@
 }
 
 /* ---------- Mouvement réduit ---------- */
+
+/* Sans scène 3D (mouvement réduit, ou WebGL indisponible avec .is-failed) :
+   le rendu studio ouvre le film comme une image ordinaire, puis les plans
+   suivent dans le flux normal. Aucun texte ne se superpose au boîtier. */
+@media (prefers-reduced-motion: reduce) {
+  .mp-stage {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    background: var(--mp-bg-alt);
+  }
+
+  .mp-stage-bg {
+    display: none;
+  }
+
+  .mp-stage-holder,
+  .mp-stage-media {
+    position: relative;
+    inset: auto;
+  }
+
+  .mp-stage-media .mp-stage-poster {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 60svh;
+    padding: 92px 6vw 16px;
+    object-fit: contain;
+    mix-blend-mode: normal;
+    opacity: 1;
+  }
+
+  .mp-plans {
+    margin-top: 0;
+  }
+
+  .mp-plan,
+  .mp-plan--hero,
+  .mp-plan--final {
+    min-height: 0;
+    padding: 40px 0 48px;
+    align-items: flex-start;
+  }
+
+  .mp-plan--right .mp-plan-copy {
+    grid-column: 1 / span 7;
+  }
+
+  .mp-plan--hero .mp-scroll-hint {
+    display: none;
+  }
+}
+
+.mp-film:has(.mp-stage-media.is-failed) .mp-stage {
+  position: relative;
+  height: auto;
+  min-height: 0;
+  background: var(--mp-bg-alt);
+}
+
+.mp-film:has(.mp-stage-media.is-failed) .mp-stage-bg {
+  display: none;
+}
+
+.mp-film:has(.mp-stage-media.is-failed) .mp-stage-holder,
+.mp-film:has(.mp-stage-media.is-failed) .mp-stage-media {
+  position: relative;
+  inset: auto;
+}
+
+.mp-film:has(.mp-stage-media.is-failed) .mp-stage-poster {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 60svh;
+  padding: 92px 6vw 16px;
+  object-fit: contain;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+
+.mp-film:has(.mp-stage-media.is-failed) .mp-plans {
+  margin-top: 0;
+}
+
+.mp-film:has(.mp-stage-media.is-failed) .mp-plan,
+.mp-film:has(.mp-stage-media.is-failed) .mp-plan--hero,
+.mp-film:has(.mp-stage-media.is-failed) .mp-plan--final {
+  min-height: 0;
+  padding: 40px 0 48px;
+  align-items: flex-start;
+}
+
+.mp-film:has(.mp-stage-media.is-failed) .mp-plan--right .mp-plan-copy {
+  grid-column: 1 / span 7;
+}
+
+.mp-film:has(.mp-stage-media.is-failed) .mp-plan--hero .mp-scroll-hint {
+  display: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .mp *,

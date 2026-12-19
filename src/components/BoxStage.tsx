@@ -338,7 +338,10 @@ export function BoxStage({ progress }: BoxStageProps) {
   }, [progress]);
 
   return (
-    <div ref={stageRef} className={`mp-stage-media${ready ? " is-ready" : ""}`}>
+    <div
+      ref={stageRef}
+      className={`mp-stage-media${ready ? " is-ready" : ""}${failed ? " is-failed" : ""}`}
+    >
       <img
         className="mp-stage-poster"
         src="/assets/img/box-hero-light-960.webp"

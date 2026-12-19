@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import type { MotionValue } from "framer-motion";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowRight, ChevronDown, Code2, MailQuestion } from "lucide-react";
@@ -45,6 +46,41 @@ function Reveal({
       viewport={{ once: true, amount: 0.35 }}
       transition={reduceMotion ? { duration: 0 } : { ...SPRING, delay }}
     >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Opacité d'un texte de plan : 1 au centre de son plan, 0 pendant les transitions. */
+function planFadeOpacity(progress: number, center: number): number {
+  const distance = Math.abs(progress - center);
+  if (distance <= 0.055) return 1;
+  if (distance >= 0.105) return 0;
+  return (0.105 - distance) / 0.05;
+}
+
+/**
+ * Enveloppe le texte d'un plan : il n'apparaît que lorsque le boîtier est dans
+ * sa pose, et s'efface pendant que le boîtier passe à la pose suivante.
+ * Avec les animations réduites, les plans sont dans le flux normal : opacité 1.
+ */
+function PlanFade({
+  progress,
+  index,
+  children,
+}: {
+  progress: MotionValue<number>;
+  index: number;
+  children: ReactNode;
+}) {
+  const reduceMotion = useReducedMotion() === true;
+  const center = index / 4;
+  const opacity = useTransform(progress, (value) =>
+    reduceMotion ? 1 : planFadeOpacity(value, center),
+  );
+  const pointerEvents = useTransform(opacity, (value) => (value < 0.5 ? "none" : "auto"));
+  return (
+    <motion.div className="mp-plan-inner" style={{ opacity, pointerEvents }}>
       {children}
     </motion.div>
   );
@@ -191,7 +227,7 @@ export function PresentationPage() {
 
         <div className="mp-plans">
           <article id="mp-hero" className="mp-plan mp-plan--hero">
-            <div className="mp-plan-inner">
+            <PlanFade progress={smooth} index={0}>
               <div className="mp-plan-copy">
                 <Reveal>
                   <p className="mp-eyebrow">
@@ -215,11 +251,11 @@ export function PresentationPage() {
                   </p>
                 </Reveal>
               </div>
-            </div>
+            </PlanFade>
           </article>
 
           <article id="plan-decouvrir" className="mp-plan">
-            <div className="mp-plan-inner">
+            <PlanFade progress={smooth} index={1}>
               <div className="mp-plan-copy">
                 <Reveal>
                   <p className="mp-eyebrow">01 · Particuliers</p>
@@ -227,11 +263,11 @@ export function PresentationPage() {
                   <p className="mp-lead">Non. Elles restent sur la box.</p>
                 </Reveal>
               </div>
-            </div>
+            </PlanFade>
           </article>
 
           <article id="plan-maitrise" className="mp-plan mp-plan--right">
-            <div className="mp-plan-inner">
+            <PlanFade progress={smooth} index={2}>
               <div className="mp-plan-copy">
                 <Reveal>
                   <p className="mp-eyebrow">02 · Maîtrise</p>
@@ -247,11 +283,11 @@ export function PresentationPage() {
                   />
                 </Reveal>
               </div>
-            </div>
+            </PlanFade>
           </article>
 
           <article id="plan-equipe" className="mp-plan">
-            <div className="mp-plan-inner">
+            <PlanFade progress={smooth} index={3}>
               <div className="mp-plan-copy">
                 <Reveal>
                   <p className="mp-eyebrow">03 · Entreprises</p>
@@ -265,11 +301,11 @@ export function PresentationPage() {
                   />
                 </Reveal>
               </div>
-            </div>
+            </PlanFade>
           </article>
 
           <article id="plan-essayer" className="mp-plan mp-plan--final">
-            <div className="mp-plan-inner">
+            <PlanFade progress={smooth} index={4}>
               <div className="mp-plan-copy">
                 <Reveal>
                   <p className="mp-eyebrow">Prototype 01</p>
@@ -287,7 +323,7 @@ export function PresentationPage() {
                   </div>
                 </Reveal>
               </div>
-            </div>
+            </PlanFade>
           </article>
         </div>
       </section>

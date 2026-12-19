@@ -130,7 +130,11 @@ export function LikeCard() {
       <p className="mp-like-status" role="status" aria-live="polite">
         {summary}
       </p>
-      {notice ? <p className="mp-like-notice">{notice}</p> : null}
+      {notice ? (
+        <p className="mp-like-notice" role="status" aria-live="polite">
+          {notice}
+        </p>
+      ) : null}
       {myVote ? (
         <p className="mp-like-foot">
           Votre vote est enregistré. Cliquez à nouveau sur le même pouce pour le retirer, ou sur
