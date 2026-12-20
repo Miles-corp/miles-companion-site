@@ -6,7 +6,9 @@ import {
   Bell,
   BellOff,
   Brain,
+  Camera,
   ChevronRight,
+  CreditCard,
   HardDrive,
   Home,
   Link2,
@@ -112,6 +114,8 @@ export function Layout() {
         items: [
           { to: "/boitier", label: "Boîtier", icon: HardDrive },
           { to: "/ia", label: "Fournisseurs IA", icon: Sparkles },
+          { to: "/forfaits", label: "Forfaits & IA", icon: CreditCard },
+          { to: "/camera", label: "Caméra", icon: Camera },
           { to: "/reglages", label: "Réglages", icon: Settings },
           ...(admin ? [{ to: "/reseau", label: "Réseau", icon: Wifi }] : []),
         ],

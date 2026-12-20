@@ -22,6 +22,8 @@ const MissionDetailPage = lazy(() => import("./pages/MissionDetail").then((m) =>
 const MemoryPage = lazy(() => import("./pages/Memory").then((m) => ({ default: m.MemoryPage })));
 const RoutinesPage = lazy(() => import("./pages/Routines").then((m) => ({ default: m.RoutinesPage })));
 const ProvidersPage = lazy(() => import("./pages/Providers").then((m) => ({ default: m.ProvidersPage })));
+const PlansPage = lazy(() => import("./pages/Plans").then((m) => ({ default: m.PlansPage })));
+const CameraPage = lazy(() => import("./pages/Camera").then((m) => ({ default: m.CameraPage })));
 const ChatPage = lazy(() => import("./pages/Chat").then((m) => ({ default: m.ChatPage })));
 const DiscoverPage = lazy(() => import("./pages/Discover").then((m) => ({ default: m.DiscoverPage })));
 const PairPage = lazy(() => import("./pages/Pair").then((m) => ({ default: m.PairPage })));
@@ -119,6 +121,8 @@ function GuardedRoutes() {
         <Route path="/memoire" element={<MemoryPage />} />
         <Route path="/routines" element={<RoutinesPage />} />
         <Route path="/ia" element={<ProvidersPage />} />
+        <Route path="/forfaits" element={<PlansPage />} />
+        <Route path="/camera" element={<CameraPage />} />
         <Route path="/miles" element={<ChatPage />} />
         <Route path="/decouvrir" element={<DiscoverPage />} />
         <Route path="/reglages" element={<SettingsPage />} />
