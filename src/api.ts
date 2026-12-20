@@ -293,6 +293,25 @@ export const api = {
       pending_reboot?: { version?: string; slot?: string } | null;
       last_result?: { action?: string; version?: string; outcome?: string } | null;
     }>("/updates/system/status"),
+  voiceStatus: () =>
+    request<{
+      available: boolean;
+      stt: boolean;
+      tts: boolean;
+      stt_engine?: string;
+      tts_engine?: string;
+      max_seconds?: number;
+    }>("/voice/status"),
+  voiceTranscribe: (audio_base64: string) =>
+    request<{ ok: boolean; text?: string; error?: string }>("/voice/transcribe", {
+      method: "POST",
+      body: { audio_base64 },
+    }),
+  voiceSynthesize: (text: string) =>
+    request<{ ok: boolean; mime?: string; audio_base64?: string; error?: string }>(
+      "/voice/synthesize",
+      { method: "POST", body: { text } },
+    ),
   accounts: () => request<{ accounts: Account[] }>("/accounts"),
   createAccount: (data: {
     username: string;

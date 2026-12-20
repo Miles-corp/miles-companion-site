@@ -29,6 +29,13 @@ import {
   warmSpeechVoices,
 } from "../lib/voice";
 import type { SpeechRecognitionLike } from "../lib/voice";
+import {
+  bytesToBase64,
+  playWavBase64,
+  startWavRecording,
+  stopLocalAudio,
+} from "../lib/voiceLocal";
+import type { LocalVoiceStatus, WavRecorder } from "../lib/voiceLocal";
 
 interface Message {
   id: number;
@@ -108,6 +115,7 @@ export function ChatPage() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
+  const [localVoice, setLocalVoice] = useState<LocalVoiceStatus | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [handsFree, setHandsFree] = useState(() => {
     try {
@@ -127,6 +135,7 @@ export function ChatPage() {
   const bottom = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const recorderRef = useRef<WavRecorder | null>(null);
   const finalTranscriptRef = useRef("");
   const handsFreeRef = useRef(handsFree);
   const busyRef = useRef(false);
@@ -148,22 +157,57 @@ export function ChatPage() {
   useEffect(() => {
     setVoiceSupported(Boolean(getSpeechRecognition()));
     warmSpeechVoices();
+    let active = true;
+    api
+      .voiceStatus()
+      .then((status) => {
+        if (active) setLocalVoice(status);
+      })
+      .catch(() => {
+        if (active) setLocalVoice(null);
+      });
     return () => {
+      active = false;
       manualStopRef.current = true;
       try {
         recognitionRef.current?.abort();
       } catch {
         /* ignore */
       }
+      recorderRef.current?.cancel();
+      recorderRef.current = null;
       stopSpeaking();
+      stopLocalAudio();
     };
   }, []);
+
+  useEffect(() => {
+    setVoiceSupported(Boolean(localVoice?.stt || getSpeechRecognition()));
+  }, [localVoice]);
 
   useEffect(() => {
     // Le défilement doux est un mouvement : il cède la priorité au réglage système.
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     bottom.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages]);
+
+  function speakReplyText(reply: string) {
+    if (localVoice?.tts) {
+      stopSpeaking();
+      void api
+        .voiceSynthesize(reply)
+        .then((res) => {
+          if (res.ok && res.audio_base64) return playWavBase64(res.audio_base64);
+          speakText(reply);
+          return undefined;
+        })
+        .catch(() => {
+          speakText(reply);
+        });
+      return;
+    }
+    speakText(reply);
+  }
 
   async function askMiles(value: string, speakReply = false) {
     setBusy(true);
@@ -179,7 +223,7 @@ export function ChatPage() {
           error: Boolean(result.error),
         },
       ]);
-      if (speakReply && !result.error && ttsEnabled) speakText(reply);
+      if (speakReply && !result.error && ttsEnabled) speakReplyText(reply);
     } catch (exc) {
       setMessages((current) => [
         ...current,
@@ -190,7 +234,13 @@ export function ChatPage() {
       busyRef.current = false;
       if (handsFreeRef.current && !manualStopRef.current) {
         window.setTimeout(() => {
-          if (handsFreeRef.current && !manualStopRef.current && !busyRef.current && !recognitionRef.current) {
+          if (
+            handsFreeRef.current &&
+            !manualStopRef.current &&
+            !busyRef.current &&
+            !recognitionRef.current &&
+            !recorderRef.current
+          ) {
             startListening(true);
           }
         }, 500);
@@ -212,7 +262,54 @@ export function ChatPage() {
     await submitValue(text, false);
   }
 
+  async function startLocalListening() {
+    if (busyRef.current) return;
+    stopSpeaking();
+    stopLocalAudio();
+    setVoiceNotice(null);
+    try {
+      const recorder = await startWavRecording({ maxMs: 15000, silenceMs: 1400 });
+      recorderRef.current = recorder;
+      setListening(true);
+      const wav = await recorder.done;
+      if (recorderRef.current === recorder) recorderRef.current = null;
+      setListening(false);
+      if (!wav || wav.length < 200) {
+        if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
+          window.setTimeout(() => startListening(true), 400);
+        } else if (!manualStopRef.current) {
+          setVoiceNotice("Aucune parole détectée. Réessayez en parlant plus près du micro.");
+        }
+        return;
+      }
+      const res = await api.voiceTranscribe(bytesToBase64(wav));
+      const transcript = (res.text || "").trim();
+      if (!transcript) {
+        setVoiceNotice("Aucune parole reconnue. Réessayez.");
+        if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
+          window.setTimeout(() => startListening(true), 400);
+        }
+        return;
+      }
+      finalTranscriptRef.current = "";
+      void submitValue(transcript, true);
+    } catch (exc) {
+      recorderRef.current = null;
+      setListening(false);
+      if (!manualStopRef.current) {
+        setVoiceNotice(errorMessage(exc));
+      }
+      if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
+        window.setTimeout(() => startListening(true), 800);
+      }
+    }
+  }
+
   function startListening(continuousMode = false) {
+    if (localVoice?.stt) {
+      void startLocalListening();
+      return;
+    }
     const Recognition = getSpeechRecognition();
     if (!Recognition) {
       setVoiceNotice("Reconnaissance vocale indisponible dans ce navigateur : le chat texte reste utilisable.");
@@ -278,7 +375,13 @@ export function ChatPage() {
         void submitValue(transcript, true);
       } else if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
         window.setTimeout(() => {
-          if (handsFreeRef.current && !manualStopRef.current && !busyRef.current && !recognitionRef.current) {
+          if (
+            handsFreeRef.current &&
+            !manualStopRef.current &&
+            !busyRef.current &&
+            !recognitionRef.current &&
+            !recorderRef.current
+          ) {
             startListening(true);
           }
         }, 500);
@@ -300,6 +403,10 @@ export function ChatPage() {
       manualStopRef.current = true;
       handsFreeRef.current = false;
       setHandsFree(false);
+      if (recorderRef.current) {
+        recorderRef.current.stop();
+        return;
+      }
       try {
         recognitionRef.current?.stop();
       } catch {
@@ -329,12 +436,14 @@ export function ChatPage() {
       }
     } else {
       manualStopRef.current = true;
+      recorderRef.current?.cancel();
       try {
         recognitionRef.current?.stop();
       } catch {
         /* ignore */
       }
       stopSpeaking();
+      stopLocalAudio();
     }
   }
 
@@ -346,8 +455,11 @@ export function ChatPage() {
     } catch {
       /* ignore */
     }
-    if (!next) stopSpeaking();
-    if (next && !speechSynthesisSupported()) {
+    if (!next) {
+      stopSpeaking();
+      stopLocalAudio();
+    }
+    if (next && !speechSynthesisSupported() && !localVoice?.tts) {
       setVoiceNotice("La lecture vocale n'est pas disponible dans ce navigateur.");
     }
   }
@@ -645,10 +757,14 @@ export function ChatPage() {
             >
               {listening
                 ? handsFree
-                  ? "Écoute mains libres… parlez, MILES répond puis réécoute. Parlez pendant la réponse pour l’interrompre."
-                  : "Écoute en cours… parlez maintenant, puis marquez une pause."
+                  ? localVoice?.stt
+                    ? "Écoute mains libres hors ligne… parlez, MILES répond puis réécoute."
+                    : "Écoute mains libres… parlez, MILES répond puis réécoute. Parlez pendant la réponse pour l’interrompre."
+                  : localVoice?.stt
+                    ? "Écoute hors ligne… parlez puis marquez une pause (15 s max)."
+                    : "Écoute en cours… parlez maintenant, puis marquez une pause."
                 : voiceNotice ||
-                  "Reconnaissance vocale indisponible dans ce navigateur : le chat texte reste utilisable."}
+                  "Reconnaissance vocale indisponible : le chat texte reste utilisable."}
             </p>
           ) : null}
           <p
@@ -689,8 +805,9 @@ export function ChatPage() {
             </li>
             <li className="flex gap-2">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
-              Assistant vocal : le micro et la lecture à voix haute utilisent les API du
-              navigateur sur votre appareil ; aucune clé n'est exposée.
+              Assistant vocal : la voix locale hors ligne (Vosk/Piper) est utilisée quand
+              elle est installée sur la box ; sinon le micro et la lecture utilisent les API
+              du navigateur. Aucune clé n'est exposée.
             </li>
             <li className="flex gap-2">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
