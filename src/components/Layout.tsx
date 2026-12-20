@@ -3,6 +3,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import "./../appStyles";
 import {
+  Bell,
+  BellOff,
   Brain,
   ChevronRight,
   HardDrive,
@@ -32,6 +34,13 @@ import { BootFilm } from "./BootFilm";
 import { CommandPalette } from "./CommandPalette";
 import { useAuth } from "../auth";
 import { promptInstall, useInstallState } from "../pwa";
+import {
+  disableNotifications,
+  enableNotifications,
+  notificationsActive,
+  notificationsSupported,
+  startNotificationWatcher,
+} from "../lib/notifications";
 import { useToast } from "../toast";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
@@ -53,6 +62,29 @@ export function Layout() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [alert, setAlert] = useState<Alert | null>(null);
+  const [notifyOn, setNotifyOn] = useState(() => notificationsActive());
+  const notifySupported = notificationsSupported();
+
+  useEffect(() => {
+    if (!notifyOn) return undefined;
+    return startNotificationWatcher();
+  }, [notifyOn]);
+
+  async function toggleNotifications() {
+    if (notifyOn) {
+      disableNotifications();
+      setNotifyOn(false);
+      toast.show("Notifications désactivées : alertes missions et mises à jour coupées sur cet appareil.", "info");
+      return;
+    }
+    const ok = await enableNotifications();
+    setNotifyOn(ok);
+    if (ok) {
+      toast.show("Notifications activées : missions terminées et mises à jour de la box seront signalées.", "ok");
+    } else {
+      toast.show("Notifications refusées : autorisez-les dans le navigateur pour cet appareil.", "error");
+    }
+  }
   const dev = Boolean(me?.preferences.dev_mode);
   const admin = me?.account.role === "admin";
   const resolvedTheme = resolveTheme(me?.preferences.theme);
@@ -390,6 +422,24 @@ export function Layout() {
                 <Link2 size={13} aria-hidden="true" />
                 {window.location.host}
               </button>
+              {notifySupported ? (
+                <button
+                  type="button"
+                  onClick={() => void toggleNotifications()}
+                  className="grid h-9 w-9 place-items-center rounded-full border border-slate-900/10 bg-white/70 transition hover:bg-white dark:border-white/10 dark:bg-white/5"
+                  title={
+                    notifyOn
+                      ? "Notifications activées : cliquer pour désactiver"
+                      : "Activer les notifications (missions, mises à jour)"
+                  }
+                  aria-label={
+                    notifyOn ? "Désactiver les notifications" : "Activer les notifications"
+                  }
+                  aria-pressed={notifyOn}
+                >
+                  {notifyOn ? <Bell size={16} aria-hidden="true" /> : <BellOff size={16} aria-hidden="true" />}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => void setTheme(dark ? "light" : "dark")}

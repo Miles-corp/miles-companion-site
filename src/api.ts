@@ -285,6 +285,14 @@ export const api = {
     request<UpdateStatus>("/updates/apply", { method: "POST", body: {} }),
   updatesRollback: () =>
     request<UpdateStatus>("/updates/rollback", { method: "POST", body: {} }),
+  updatesSystemStatus: () =>
+    request<{
+      installed: string;
+      previous?: string | null;
+      available?: { version?: string } | null;
+      pending_reboot?: { version?: string; slot?: string } | null;
+      last_result?: { action?: string; version?: string; outcome?: string } | null;
+    }>("/updates/system/status"),
   accounts: () => request<{ accounts: Account[] }>("/accounts"),
   createAccount: (data: {
     username: string;

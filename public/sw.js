@@ -2,7 +2,7 @@
    Il ne touche jamais aux routes /api/, /setup, /healthz ni /cockpit :
    une réponse d'authentification ou de mesure ne doit jamais sortir du cache. */
 
-const VERSION = "miles-companion-v2";
+const VERSION = "miles-companion-v3";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -45,6 +45,19 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)));
       await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow("/");
     })(),
   );
 });
