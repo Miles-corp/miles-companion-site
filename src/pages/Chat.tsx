@@ -8,13 +8,26 @@ import {
   Info,
   Loader2,
   MessageSquare,
+  Mic,
+  MicOff,
   RotateCcw,
   Send,
   Sparkles,
   User,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { api, errorMessage } from "../api";
 import { useAuth } from "../auth";
+import {
+  getSpeechRecognition,
+  recognitionErrorMessage,
+  speakText,
+  speechSynthesisSupported,
+  stopSpeaking,
+  warmSpeechVoices,
+} from "../lib/voice";
+import type { SpeechRecognitionLike } from "../lib/voice";
 
 interface Message {
   id: number;
@@ -92,13 +105,38 @@ export function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [ttsEnabled, setTtsEnabled] = useState(() => {
+    try {
+      return window.localStorage.getItem("miles_voice_tts") !== "0";
+    } catch {
+      return true;
+    }
+  });
   const nextId = useRef(1);
   const bottom = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const finalTranscriptRef = useRef("");
   const reduce = useReducedMotion() ?? false;
 
   useEffect(() => {
     document.title = "Conversation — Miles Companion";
+  }, []);
+
+  useEffect(() => {
+    setVoiceSupported(Boolean(getSpeechRecognition()));
+    warmSpeechVoices();
+    return () => {
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        /* ignore */
+      }
+      stopSpeaking();
+    };
   }, []);
 
   useEffect(() => {
@@ -107,19 +145,21 @@ export function ChatPage() {
     bottom.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages]);
 
-  async function askMiles(value: string) {
+  async function askMiles(value: string, speakReply = false) {
     setBusy(true);
     try {
       const result = await api.message(value);
+      const reply = result.response || result.error || "Réponse vide.";
       setMessages((current) => [
         ...current,
         {
           id: nextId.current++,
           role: "miles",
-          text: result.response || result.error || "Réponse vide.",
+          text: reply,
           error: Boolean(result.error),
         },
       ]);
+      if (speakReply && !result.error && ttsEnabled) speakText(reply);
     } catch (exc) {
       setMessages((current) => [
         ...current,
@@ -130,14 +170,98 @@ export function ChatPage() {
     }
   }
 
+  async function submitValue(value: string, speakReply = false) {
+    const clean = value.trim();
+    if (!clean || busy) return;
+    const id = nextId.current++;
+    setMessages((current) => [...current, { id, role: "user", text: clean }]);
+    setText("");
+    await askMiles(clean, speakReply);
+  }
+
   async function send(event: FormEvent) {
     event.preventDefault();
-    const value = text.trim();
-    if (!value || busy) return;
-    const id = nextId.current++;
-    setMessages((current) => [...current, { id, role: "user", text: value }]);
-    setText("");
-    await askMiles(value);
+    await submitValue(text, false);
+  }
+
+  function toggleListening() {
+    if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    if (busy) return;
+    const Recognition = getSpeechRecognition();
+    if (!Recognition) {
+      setVoiceNotice("Reconnaissance vocale indisponible dans ce navigateur : le chat texte reste utilisable.");
+      return;
+    }
+    stopSpeaking();
+    setVoiceNotice(null);
+    finalTranscriptRef.current = "";
+    const recognition = new Recognition();
+    recognition.lang = "fr-FR";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = (event) => {
+      let interim = "";
+      let final = "";
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const transcript = result[0]?.transcript || "";
+        if (result.isFinal) final += transcript;
+        else interim += transcript;
+      }
+      if (final) {
+        finalTranscriptRef.current = `${finalTranscriptRef.current} ${final}`.trim();
+        setText(finalTranscriptRef.current);
+      } else if (interim) {
+        setText(`${finalTranscriptRef.current} ${interim}`.trim());
+      }
+    };
+    recognition.onerror = (event) => {
+      if (event.error !== "aborted") {
+        setVoiceNotice(recognitionErrorMessage(event.error));
+      }
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    recognition.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+      const transcript = finalTranscriptRef.current.trim();
+      if (transcript) {
+        finalTranscriptRef.current = "";
+        void submitValue(transcript, true);
+      }
+    };
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setListening(true);
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      setVoiceNotice("Impossible de démarrer l'écoute vocale.");
+    }
+  }
+
+  function toggleTts() {
+    const next = !ttsEnabled;
+    setTtsEnabled(next);
+    try {
+      window.localStorage.setItem("miles_voice_tts", next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    if (!next) stopSpeaking();
+    if (next && !speechSynthesisSupported()) {
+      setVoiceNotice("La lecture vocale n'est pas disponible dans ce navigateur.");
+    }
   }
 
   function retry(value: string) {
@@ -331,30 +455,94 @@ export function ChatPage() {
                 className="min-h-11 w-full rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink-faint focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
-            <motion.button
-              type="submit"
-              disabled={busy || !text.trim()}
-              whileHover={reduce || busy || !text.trim() ? undefined : { y: -1 }}
-              whileTap={reduce || busy || !text.trim() ? undefined : { scale: 0.98 }}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand-600"
-            >
-              {busy ? (
-                <Loader2
-                  size={16}
-                  aria-hidden="true"
-                  className={reduce ? "" : "animate-spin"}
-                />
-              ) : (
-                <Send size={16} aria-hidden="true" />
-              )}
-              Envoyer
-            </motion.button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleListening}
+                disabled={busy || !voiceSupported}
+                aria-pressed={listening}
+                aria-label={listening ? "Arrêter l'écoute vocale" : "Parler à MILES"}
+                title={
+                  voiceSupported
+                    ? "Assistant vocal : parler à MILES avec le micro de cet appareil"
+                    : "Reconnaissance vocale non disponible dans ce navigateur"
+                }
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-pill border px-3.5 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  listening
+                    ? "border-brand-500 bg-brand-600 text-white shadow-soft"
+                    : "border-slate-900/10 bg-white/70 text-ink hover:border-brand-500/40 hover:bg-brand-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                }`}
+              >
+                {listening ? (
+                  <MicOff size={16} aria-hidden="true" />
+                ) : (
+                  <Mic size={16} aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">{listening ? "Arrêter" : "Parler"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleTts}
+                aria-pressed={ttsEnabled}
+                aria-label={
+                  ttsEnabled
+                    ? "Désactiver la lecture vocale des réponses"
+                    : "Activer la lecture vocale des réponses"
+                }
+                title={ttsEnabled ? "Lecture vocale activée" : "Lecture vocale désactivée"}
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill border px-3 py-3 transition-colors ${
+                  ttsEnabled
+                    ? "border-brand-500/30 bg-brand-50 text-brand-700 dark:border-brand-400/30 dark:bg-brand-600/20 dark:text-brand-100"
+                    : "border-slate-900/10 bg-white/70 text-ink-soft hover:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08]"
+                }`}
+              >
+                {ttsEnabled ? (
+                  <Volume2 size={16} aria-hidden="true" />
+                ) : (
+                  <VolumeX size={16} aria-hidden="true" />
+                )}
+              </button>
+              <motion.button
+                type="submit"
+                disabled={busy || !text.trim()}
+                whileHover={reduce || busy || !text.trim() ? undefined : { y: -1 }}
+                whileTap={reduce || busy || !text.trim() ? undefined : { scale: 0.98 }}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand-600"
+              >
+                {busy ? (
+                  <Loader2
+                    size={16}
+                    aria-hidden="true"
+                    className={reduce ? "" : "animate-spin"}
+                  />
+                ) : (
+                  <Send size={16} aria-hidden="true" />
+                )}
+                Envoyer
+              </motion.button>
+            </div>
           </div>
+          {listening || voiceNotice || !voiceSupported ? (
+            <p
+              role={voiceNotice ? "alert" : "status"}
+              className={`mt-3 rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                voiceNotice
+                  ? "border border-amber-500/30 bg-amber-50 text-amber-900 dark:border-amber-400/25 dark:bg-amber-500/10 dark:text-amber-200"
+                  : "border border-brand-500/20 bg-brand-50/80 text-brand-800 dark:border-brand-400/20 dark:bg-brand-600/10 dark:text-brand-100"
+              }`}
+            >
+              {listening
+                ? "Écoute en cours… parlez maintenant, puis marquez une pause."
+                : voiceNotice ||
+                  "Reconnaissance vocale indisponible dans ce navigateur : le chat texte reste utilisable."}
+            </p>
+          ) : null}
           <p
             id="chat-hint"
             className="mt-3 border-t border-dashed border-slate-900/10 py-3 text-xs leading-relaxed text-ink-faint dark:border-white/10"
           >
             Entrée envoie le message ; MILES répond avec le contexte conservé sur la box.
+            Le bouton Parler utilise le micro de cet appareil et lit la réponse à voix haute.
           </p>
         </form>
       </motion.section>
@@ -383,6 +571,11 @@ export function ChatPage() {
             <li className="flex gap-2">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
               La valeur d'un accès IA n'est jamais exposée au navigateur.
+            </li>
+            <li className="flex gap-2">
+              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
+              Assistant vocal : le micro et la lecture à voix haute utilisent les API du
+              navigateur sur votre appareil ; aucune clé n'est exposée.
             </li>
             <li className="flex gap-2">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
