@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Mic,
   MicOff,
+  Radio,
   RotateCcw,
   Send,
   Sparkles,
@@ -108,6 +109,13 @@ export function ChatPage() {
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [handsFree, setHandsFree] = useState(() => {
+    try {
+      return window.localStorage.getItem("miles_voice_handsfree") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [ttsEnabled, setTtsEnabled] = useState(() => {
     try {
       return window.localStorage.getItem("miles_voice_tts") !== "0";
@@ -120,7 +128,18 @@ export function ChatPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const finalTranscriptRef = useRef("");
+  const handsFreeRef = useRef(handsFree);
+  const busyRef = useRef(false);
+  const manualStopRef = useRef(false);
   const reduce = useReducedMotion() ?? false;
+
+  useEffect(() => {
+    handsFreeRef.current = handsFree;
+  }, [handsFree]);
+
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
 
   useEffect(() => {
     document.title = "Conversation — Miles Companion";
@@ -130,6 +149,7 @@ export function ChatPage() {
     setVoiceSupported(Boolean(getSpeechRecognition()));
     warmSpeechVoices();
     return () => {
+      manualStopRef.current = true;
       try {
         recognitionRef.current?.abort();
       } catch {
@@ -167,6 +187,14 @@ export function ChatPage() {
       ]);
     } finally {
       setBusy(false);
+      busyRef.current = false;
+      if (handsFreeRef.current && !manualStopRef.current) {
+        window.setTimeout(() => {
+          if (handsFreeRef.current && !manualStopRef.current && !busyRef.current && !recognitionRef.current) {
+            startListening(true);
+          }
+        }, 500);
+      }
     }
   }
 
@@ -184,30 +212,30 @@ export function ChatPage() {
     await submitValue(text, false);
   }
 
-  function toggleListening() {
-    if (listening) {
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        /* ignore */
-      }
-      return;
-    }
-    if (busy) return;
+  function startListening(continuousMode = false) {
     const Recognition = getSpeechRecognition();
     if (!Recognition) {
       setVoiceNotice("Reconnaissance vocale indisponible dans ce navigateur : le chat texte reste utilisable.");
       return;
+    }
+    if (busyRef.current) return;
+    try {
+      recognitionRef.current?.abort();
+    } catch {
+      /* ignore */
     }
     stopSpeaking();
     setVoiceNotice(null);
     finalTranscriptRef.current = "";
     const recognition = new Recognition();
     recognition.lang = "fr-FR";
-    recognition.continuous = false;
+    recognition.continuous = continuousMode;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
     recognition.onresult = (event) => {
+      if (speechSynthesisSupported() && window.speechSynthesis.speaking) {
+        stopSpeaking();
+      }
       let interim = "";
       let final = "";
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
@@ -219,6 +247,13 @@ export function ChatPage() {
       if (final) {
         finalTranscriptRef.current = `${finalTranscriptRef.current} ${final}`.trim();
         setText(finalTranscriptRef.current);
+        if (continuousMode) {
+          try {
+            recognition.stop();
+          } catch {
+            /* ignore */
+          }
+        }
       } else if (interim) {
         setText(`${finalTranscriptRef.current} ${interim}`.trim());
       }
@@ -229,6 +264,10 @@ export function ChatPage() {
       }
       setListening(false);
       recognitionRef.current = null;
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        handsFreeRef.current = false;
+        setHandsFree(false);
+      }
     };
     recognition.onend = () => {
       setListening(false);
@@ -237,6 +276,12 @@ export function ChatPage() {
       if (transcript) {
         finalTranscriptRef.current = "";
         void submitValue(transcript, true);
+      } else if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
+        window.setTimeout(() => {
+          if (handsFreeRef.current && !manualStopRef.current && !busyRef.current && !recognitionRef.current) {
+            startListening(true);
+          }
+        }, 500);
       }
     };
     recognitionRef.current = recognition;
@@ -247,6 +292,49 @@ export function ChatPage() {
       recognitionRef.current = null;
       setListening(false);
       setVoiceNotice("Impossible de démarrer l'écoute vocale.");
+    }
+  }
+
+  function toggleListening() {
+    if (listening) {
+      manualStopRef.current = true;
+      handsFreeRef.current = false;
+      setHandsFree(false);
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    manualStopRef.current = false;
+    startListening(handsFree);
+  }
+
+  function toggleHandsFree() {
+    const next = !handsFree;
+    setHandsFree(next);
+    handsFreeRef.current = next;
+    try {
+      window.localStorage.setItem("miles_voice_handsfree", next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    if (next) {
+      manualStopRef.current = false;
+      if (busyRef.current) {
+        setVoiceNotice("Mains libres activées : écoute dès que MILES a fini de répondre.");
+      } else {
+        startListening(true);
+      }
+    } else {
+      manualStopRef.current = true;
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+      stopSpeaking();
     }
   }
 
@@ -482,6 +570,30 @@ export function ChatPage() {
               </button>
               <button
                 type="button"
+                onClick={toggleHandsFree}
+                disabled={!voiceSupported}
+                aria-pressed={handsFree}
+                aria-label={
+                  handsFree
+                    ? "Désactiver la conversation mains libres"
+                    : "Activer la conversation mains libres"
+                }
+                title={
+                  handsFree
+                    ? "Mains libres activées : MILES écoute après chaque réponse"
+                    : "Mains libres : parler, MILES répond, puis réécoute automatiquement"
+                }
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-pill border px-3.5 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  handsFree
+                    ? "border-brand-500/40 bg-brand-50 text-brand-700 dark:border-brand-400/30 dark:bg-brand-600/20 dark:text-brand-100"
+                    : "border-slate-900/10 bg-white/70 text-ink-soft hover:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08]"
+                }`}
+              >
+                <Radio size={16} aria-hidden="true" />
+                <span className="hidden sm:inline">Mains libres</span>
+              </button>
+              <button
+                type="button"
                 onClick={toggleTts}
                 aria-pressed={ttsEnabled}
                 aria-label={
@@ -532,7 +644,9 @@ export function ChatPage() {
               }`}
             >
               {listening
-                ? "Écoute en cours… parlez maintenant, puis marquez une pause."
+                ? handsFree
+                  ? "Écoute mains libres… parlez, MILES répond puis réécoute. Parlez pendant la réponse pour l’interrompre."
+                  : "Écoute en cours… parlez maintenant, puis marquez une pause."
                 : voiceNotice ||
                   "Reconnaissance vocale indisponible dans ce navigateur : le chat texte reste utilisable."}
             </p>
@@ -542,7 +656,8 @@ export function ChatPage() {
             className="mt-3 border-t border-dashed border-slate-900/10 py-3 text-xs leading-relaxed text-ink-faint dark:border-white/10"
           >
             Entrée envoie le message ; MILES répond avec le contexte conservé sur la box.
-            Le bouton Parler utilise le micro de cet appareil et lit la réponse à voix haute.
+            Parler utilise le micro de cet appareil et lit la réponse à voix haute ; Mains
+            libres réécoute automatiquement après chaque réponse.
           </p>
         </form>
       </motion.section>
