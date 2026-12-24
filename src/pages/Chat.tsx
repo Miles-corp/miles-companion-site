@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Mic,
   MicOff,
+  Radio,
   RotateCcw,
   Send,
   Sparkles,
@@ -28,6 +29,13 @@ import {
   warmSpeechVoices,
 } from "../lib/voice";
 import type { SpeechRecognitionLike } from "../lib/voice";
+import {
+  bytesToBase64,
+  playWavBase64,
+  startWavRecording,
+  stopLocalAudio,
+} from "../lib/voiceLocal";
+import type { LocalVoiceStatus, WavRecorder } from "../lib/voiceLocal";
 
 interface Message {
   id: number;
@@ -107,7 +115,15 @@ export function ChatPage() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
+  const [localVoice, setLocalVoice] = useState<LocalVoiceStatus | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [handsFree, setHandsFree] = useState(() => {
+    try {
+      return window.localStorage.getItem("miles_voice_handsfree") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [ttsEnabled, setTtsEnabled] = useState(() => {
     try {
       return window.localStorage.getItem("miles_voice_tts") !== "0";
@@ -119,8 +135,20 @@ export function ChatPage() {
   const bottom = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const recorderRef = useRef<WavRecorder | null>(null);
   const finalTranscriptRef = useRef("");
+  const handsFreeRef = useRef(handsFree);
+  const busyRef = useRef(false);
+  const manualStopRef = useRef(false);
   const reduce = useReducedMotion() ?? false;
+
+  useEffect(() => {
+    handsFreeRef.current = handsFree;
+  }, [handsFree]);
+
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
 
   useEffect(() => {
     document.title = "Conversation — Miles Companion";
@@ -129,21 +157,57 @@ export function ChatPage() {
   useEffect(() => {
     setVoiceSupported(Boolean(getSpeechRecognition()));
     warmSpeechVoices();
+    let active = true;
+    api
+      .voiceStatus()
+      .then((status) => {
+        if (active) setLocalVoice(status);
+      })
+      .catch(() => {
+        if (active) setLocalVoice(null);
+      });
     return () => {
+      active = false;
+      manualStopRef.current = true;
       try {
         recognitionRef.current?.abort();
       } catch {
         /* ignore */
       }
+      recorderRef.current?.cancel();
+      recorderRef.current = null;
       stopSpeaking();
+      stopLocalAudio();
     };
   }, []);
+
+  useEffect(() => {
+    setVoiceSupported(Boolean(localVoice?.stt || getSpeechRecognition()));
+  }, [localVoice]);
 
   useEffect(() => {
     // Le défilement doux est un mouvement : il cède la priorité au réglage système.
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     bottom.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages]);
+
+  function speakReplyText(reply: string) {
+    if (localVoice?.tts) {
+      stopSpeaking();
+      void api
+        .voiceSynthesize(reply)
+        .then((res) => {
+          if (res.ok && res.audio_base64) return playWavBase64(res.audio_base64);
+          speakText(reply);
+          return undefined;
+        })
+        .catch(() => {
+          speakText(reply);
+        });
+      return;
+    }
+    speakText(reply);
+  }
 
   async function askMiles(value: string, speakReply = false) {
     setBusy(true);
@@ -159,7 +223,7 @@ export function ChatPage() {
           error: Boolean(result.error),
         },
       ]);
-      if (speakReply && !result.error && ttsEnabled) speakText(reply);
+      if (speakReply && !result.error && ttsEnabled) speakReplyText(reply);
     } catch (exc) {
       setMessages((current) => [
         ...current,
@@ -167,6 +231,20 @@ export function ChatPage() {
       ]);
     } finally {
       setBusy(false);
+      busyRef.current = false;
+      if (handsFreeRef.current && !manualStopRef.current) {
+        window.setTimeout(() => {
+          if (
+            handsFreeRef.current &&
+            !manualStopRef.current &&
+            !busyRef.current &&
+            !recognitionRef.current &&
+            !recorderRef.current
+          ) {
+            startListening(true);
+          }
+        }, 500);
+      }
     }
   }
 
@@ -184,30 +262,77 @@ export function ChatPage() {
     await submitValue(text, false);
   }
 
-  function toggleListening() {
-    if (listening) {
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        /* ignore */
+  async function startLocalListening() {
+    if (busyRef.current) return;
+    stopSpeaking();
+    stopLocalAudio();
+    setVoiceNotice(null);
+    try {
+      const recorder = await startWavRecording({ maxMs: 15000, silenceMs: 1400 });
+      recorderRef.current = recorder;
+      setListening(true);
+      const wav = await recorder.done;
+      if (recorderRef.current === recorder) recorderRef.current = null;
+      setListening(false);
+      if (!wav || wav.length < 200) {
+        if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
+          window.setTimeout(() => startListening(true), 400);
+        } else if (!manualStopRef.current) {
+          setVoiceNotice("Aucune parole détectée. Réessayez en parlant plus près du micro.");
+        }
+        return;
       }
+      const res = await api.voiceTranscribe(bytesToBase64(wav));
+      const transcript = (res.text || "").trim();
+      if (!transcript) {
+        setVoiceNotice("Aucune parole reconnue. Réessayez.");
+        if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
+          window.setTimeout(() => startListening(true), 400);
+        }
+        return;
+      }
+      finalTranscriptRef.current = "";
+      void submitValue(transcript, true);
+    } catch (exc) {
+      recorderRef.current = null;
+      setListening(false);
+      if (!manualStopRef.current) {
+        setVoiceNotice(errorMessage(exc));
+      }
+      if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
+        window.setTimeout(() => startListening(true), 800);
+      }
+    }
+  }
+
+  function startListening(continuousMode = false) {
+    if (localVoice?.stt) {
+      void startLocalListening();
       return;
     }
-    if (busy) return;
     const Recognition = getSpeechRecognition();
     if (!Recognition) {
       setVoiceNotice("Reconnaissance vocale indisponible dans ce navigateur : le chat texte reste utilisable.");
       return;
+    }
+    if (busyRef.current) return;
+    try {
+      recognitionRef.current?.abort();
+    } catch {
+      /* ignore */
     }
     stopSpeaking();
     setVoiceNotice(null);
     finalTranscriptRef.current = "";
     const recognition = new Recognition();
     recognition.lang = "fr-FR";
-    recognition.continuous = false;
+    recognition.continuous = continuousMode;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
     recognition.onresult = (event) => {
+      if (speechSynthesisSupported() && window.speechSynthesis.speaking) {
+        stopSpeaking();
+      }
       let interim = "";
       let final = "";
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
@@ -219,6 +344,13 @@ export function ChatPage() {
       if (final) {
         finalTranscriptRef.current = `${finalTranscriptRef.current} ${final}`.trim();
         setText(finalTranscriptRef.current);
+        if (continuousMode) {
+          try {
+            recognition.stop();
+          } catch {
+            /* ignore */
+          }
+        }
       } else if (interim) {
         setText(`${finalTranscriptRef.current} ${interim}`.trim());
       }
@@ -229,6 +361,10 @@ export function ChatPage() {
       }
       setListening(false);
       recognitionRef.current = null;
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        handsFreeRef.current = false;
+        setHandsFree(false);
+      }
     };
     recognition.onend = () => {
       setListening(false);
@@ -237,6 +373,18 @@ export function ChatPage() {
       if (transcript) {
         finalTranscriptRef.current = "";
         void submitValue(transcript, true);
+      } else if (handsFreeRef.current && !manualStopRef.current && !busyRef.current) {
+        window.setTimeout(() => {
+          if (
+            handsFreeRef.current &&
+            !manualStopRef.current &&
+            !busyRef.current &&
+            !recognitionRef.current &&
+            !recorderRef.current
+          ) {
+            startListening(true);
+          }
+        }, 500);
       }
     };
     recognitionRef.current = recognition;
@@ -250,6 +398,55 @@ export function ChatPage() {
     }
   }
 
+  function toggleListening() {
+    if (listening) {
+      manualStopRef.current = true;
+      handsFreeRef.current = false;
+      setHandsFree(false);
+      if (recorderRef.current) {
+        recorderRef.current.stop();
+        return;
+      }
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    manualStopRef.current = false;
+    startListening(handsFree);
+  }
+
+  function toggleHandsFree() {
+    const next = !handsFree;
+    setHandsFree(next);
+    handsFreeRef.current = next;
+    try {
+      window.localStorage.setItem("miles_voice_handsfree", next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    if (next) {
+      manualStopRef.current = false;
+      if (busyRef.current) {
+        setVoiceNotice("Mains libres activées : écoute dès que MILES a fini de répondre.");
+      } else {
+        startListening(true);
+      }
+    } else {
+      manualStopRef.current = true;
+      recorderRef.current?.cancel();
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+      stopSpeaking();
+      stopLocalAudio();
+    }
+  }
+
   function toggleTts() {
     const next = !ttsEnabled;
     setTtsEnabled(next);
@@ -258,8 +455,11 @@ export function ChatPage() {
     } catch {
       /* ignore */
     }
-    if (!next) stopSpeaking();
-    if (next && !speechSynthesisSupported()) {
+    if (!next) {
+      stopSpeaking();
+      stopLocalAudio();
+    }
+    if (next && !speechSynthesisSupported() && !localVoice?.tts) {
       setVoiceNotice("La lecture vocale n'est pas disponible dans ce navigateur.");
     }
   }
@@ -482,6 +682,30 @@ export function ChatPage() {
               </button>
               <button
                 type="button"
+                onClick={toggleHandsFree}
+                disabled={!voiceSupported}
+                aria-pressed={handsFree}
+                aria-label={
+                  handsFree
+                    ? "Désactiver la conversation mains libres"
+                    : "Activer la conversation mains libres"
+                }
+                title={
+                  handsFree
+                    ? "Mains libres activées : MILES écoute après chaque réponse"
+                    : "Mains libres : parler, MILES répond, puis réécoute automatiquement"
+                }
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-pill border px-3.5 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  handsFree
+                    ? "border-brand-500/40 bg-brand-50 text-brand-700 dark:border-brand-400/30 dark:bg-brand-600/20 dark:text-brand-100"
+                    : "border-slate-900/10 bg-white/70 text-ink-soft hover:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08]"
+                }`}
+              >
+                <Radio size={16} aria-hidden="true" />
+                <span className="hidden sm:inline">Mains libres</span>
+              </button>
+              <button
+                type="button"
                 onClick={toggleTts}
                 aria-pressed={ttsEnabled}
                 aria-label={
@@ -532,9 +756,15 @@ export function ChatPage() {
               }`}
             >
               {listening
-                ? "Écoute en cours… parlez maintenant, puis marquez une pause."
+                ? handsFree
+                  ? localVoice?.stt
+                    ? "Écoute mains libres hors ligne… parlez, MILES répond puis réécoute."
+                    : "Écoute mains libres… parlez, MILES répond puis réécoute. Parlez pendant la réponse pour l’interrompre."
+                  : localVoice?.stt
+                    ? "Écoute hors ligne… parlez puis marquez une pause (15 s max)."
+                    : "Écoute en cours… parlez maintenant, puis marquez une pause."
                 : voiceNotice ||
-                  "Reconnaissance vocale indisponible dans ce navigateur : le chat texte reste utilisable."}
+                  "Reconnaissance vocale indisponible : le chat texte reste utilisable."}
             </p>
           ) : null}
           <p
@@ -542,7 +772,8 @@ export function ChatPage() {
             className="mt-3 border-t border-dashed border-slate-900/10 py-3 text-xs leading-relaxed text-ink-faint dark:border-white/10"
           >
             Entrée envoie le message ; MILES répond avec le contexte conservé sur la box.
-            Le bouton Parler utilise le micro de cet appareil et lit la réponse à voix haute.
+            Parler utilise le micro de cet appareil et lit la réponse à voix haute ; Mains
+            libres réécoute automatiquement après chaque réponse.
           </p>
         </form>
       </motion.section>
@@ -574,8 +805,9 @@ export function ChatPage() {
             </li>
             <li className="flex gap-2">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
-              Assistant vocal : le micro et la lecture à voix haute utilisent les API du
-              navigateur sur votre appareil ; aucune clé n'est exposée.
+              Assistant vocal : la voix locale hors ligne (Vosk/Piper) est utilisée quand
+              elle est installée sur la box ; sinon le micro et la lecture utilisent les API
+              du navigateur. Aucune clé n'est exposée.
             </li>
             <li className="flex gap-2">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />

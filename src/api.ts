@@ -285,6 +285,115 @@ export const api = {
     request<UpdateStatus>("/updates/apply", { method: "POST", body: {} }),
   updatesRollback: () =>
     request<UpdateStatus>("/updates/rollback", { method: "POST", body: {} }),
+  updatesSystemStatus: () =>
+    request<{
+      installed: string;
+      previous?: string | null;
+      available?: { version?: string } | null;
+      pending_reboot?: { version?: string; slot?: string } | null;
+      last_result?: { action?: string; version?: string; outcome?: string } | null;
+    }>("/updates/system/status"),
+  voiceStatus: () =>
+    request<{
+      available: boolean;
+      stt: boolean;
+      tts: boolean;
+      stt_engine?: string;
+      tts_engine?: string;
+      max_seconds?: number;
+    }>("/voice/status"),
+  voiceTranscribe: (audio_base64: string) =>
+    request<{ ok: boolean; text?: string; error?: string }>("/voice/transcribe", {
+      method: "POST",
+      body: { audio_base64 },
+    }),
+  voiceSynthesize: (text: string) =>
+    request<{ ok: boolean; mime?: string; audio_base64?: string; error?: string }>(
+      "/voice/synthesize",
+      { method: "POST", body: { text } },
+    ),
+  plans: () =>
+    request<{
+      plans: Array<{
+        id: string;
+        name: string;
+        price_cents: number;
+        duration_days: number;
+        daily_token_limit: number;
+        providers: string[];
+        is_free: boolean;
+        active: boolean;
+      }>;
+      subscription: {
+        plan_id: string;
+        status: string;
+        plan: { id: string; name: string; daily_token_limit: number };
+        expires_at?: number | null;
+      } | null;
+      usage: { tokens_today: number; messages_today: number; daily_token_limit: number; remaining: number };
+      providers_available: string[];
+      is_admin: boolean;
+      provider_keys?: Array<{ provider: string; configured: boolean; model: string; tested_ok: boolean; updated_at?: number | null }>;
+      admin_plans?: Array<Record<string, unknown>>;
+      accounts?: Array<{ account_id: string; username: string; display_name: string; role: string; subscription: { plan_id: string; status: string } | null }>;
+    }>("/plans"),
+  selectPlan: (plan_id: string) =>
+    request<{ ok: boolean; status: string; message: string; plan: { id: string; name: string } }>("/plans/select", {
+      method: "POST",
+      body: { plan_id },
+    }),
+  adminAddProviderKey: (provider: string, api_key: string, model: string) =>
+    request<{ ok: boolean; provider: string; model: string; tested_ok: boolean; provider_keys: Array<{ provider: string; configured: boolean; model: string; tested_ok: boolean }> }>(
+      "/admin/providers/key",
+      { method: "POST", body: { provider, api_key, model } },
+    ),
+  adminDeleteProviderKey: (provider: string) =>
+    request<{ ok: boolean; removed: boolean; provider_keys: Array<{ provider: string; configured: boolean; model: string; tested_ok: boolean }> }>(
+      "/admin/providers/key/delete",
+      { method: "POST", body: { provider } },
+    ),
+  adminSavePlan: (plan: Record<string, unknown>) =>
+    request<{ ok: boolean; plans: Array<Record<string, unknown>> }>("/admin/plans/save", {
+      method: "POST",
+      body: plan,
+    }),
+  adminAssignPlan: (account_id: string, plan_id: string, days?: number) =>
+    request<{ ok: boolean; status: string }>("/admin/subscriptions", {
+      method: "POST",
+      body: { account_id, plan_id, days },
+    }),
+  cameraStatus: () =>
+    request<{
+      enabled: boolean;
+      running: boolean;
+      recording: boolean;
+      live_ready: boolean;
+      retention_days: number;
+      sensitivity: string;
+      audio_enabled: boolean;
+      clip_seconds: number;
+      clip_count: number;
+      storage_bytes: number;
+      last_motion_at?: number | null;
+      available: boolean;
+      privacy: string;
+    }>("/camera/status"),
+  cameraClips: () =>
+    request<{ clips: Array<{ id: string; started_at?: number; created_at?: string; duration?: number; size?: number; audio?: boolean; trigger?: string }> }>(
+      "/camera/clips",
+    ),
+  cameraSettings: (data: Record<string, unknown>) =>
+    request<{ ok: boolean; enabled: boolean; running: boolean }>("/camera/settings", {
+      method: "POST",
+      body: data,
+    }),
+  cameraDeleteClip: (clip_id: string) =>
+    request<{ ok: boolean; removed: boolean; clips: Array<{ id: string }> }>("/camera/clips/delete", {
+      method: "POST",
+      body: { clip_id },
+    }),
+  cameraLiveUrl: () => `${BASE}/camera/live`,
+  cameraClipUrl: (clip_id: string) => `${BASE}/camera/clips/${clip_id}/download`,
   accounts: () => request<{ accounts: Account[] }>("/accounts"),
   createAccount: (data: {
     username: string;
