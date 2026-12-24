@@ -3597,3 +3597,199 @@ body:has(.mp) {
   color: #eef6ff;
 }
 
+/* ---------- 14. Système de like (vote public intégré au pied de page) ---------- */
+
+.mp-footer-like {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 20px 48px;
+  padding: 8px 0 30px;
+  margin-bottom: 30px;
+  border-bottom: 1px solid rgba(148, 180, 255, 0.16);
+}
+
+.mp-footer-like-copy .mp-eyebrow {
+  margin-bottom: 10px;
+}
+
+.mp-footer-like-copy h2 {
+  margin: 0 0 10px;
+  font-family: var(--mp-serif);
+  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  color: var(--mp-ink);
+  max-width: none;
+}
+
+.mp-footer-like-copy p:not(.mp-eyebrow) {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--mp-ink-2);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.mp-like {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  text-align: left;
+}
+
+.mp-like-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mp-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid rgba(148, 180, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--mp-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.mp-like-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(90, 167, 255, 0.55);
+  background: rgba(90, 167, 255, 0.12);
+  box-shadow: 0 12px 28px -18px rgba(56, 130, 246, 0.8);
+}
+
+.mp-like-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mp-like-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.mp-like-icon {
+  display: grid;
+  place-items: center;
+  color: #7bb8ff;
+}
+
+.mp-like-btn--down .mp-like-icon {
+  color: #c084fc;
+}
+
+.mp-like-label {
+  white-space: nowrap;
+}
+
+.mp-like-count {
+  min-width: 1.4ch;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mp-ink);
+}
+
+.mp-like-btn--up.is-picked {
+  background: linear-gradient(135deg, #2a63e6 0%, #4863ea 52%, #7355ea 100%);
+  border-color: rgba(190, 214, 255, 0.55);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 12px 30px -14px rgba(56, 130, 246, 0.9),
+    0 0 42px -18px rgba(167, 139, 250, 0.75);
+}
+
+.mp-like-btn--down.is-picked {
+  background: rgba(167, 139, 250, 0.24);
+  border-color: rgba(192, 132, 252, 0.68);
+  color: #ffffff;
+}
+
+.mp-like-btn.is-picked .mp-like-icon,
+.mp-like-btn.is-picked .mp-like-count {
+  color: #ffffff;
+}
+
+.mp-like-status {
+  margin: 0;
+  font-size: 13.5px;
+  color: #c2ccdd;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-like-notice {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #9cc8ff;
+}
+
+.mp-like-foot {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #94a1b8;
+}
+
+.mp-like .mp-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9cc8ff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mp-like .mp-link-btn:hover {
+  color: #eef6ff;
+}
+
+@media (max-width: 860px) {
+  .mp-footer-like {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding-bottom: 24px;
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mp-like-actions {
+    width: 100%;
+  }
+
+  .mp-like-btn {
+    flex: 1 1 140px;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 14px;
+  }
+}
+

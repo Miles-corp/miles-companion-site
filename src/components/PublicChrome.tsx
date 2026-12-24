@@ -6,6 +6,7 @@ import { Soundtrack } from "./cinematic/Soundtrack";
 import StarBorder from "./fx/StarBorder/StarBorder";
 import { MOTION_STORAGE_KEY } from "../lib/motionOverride";
 import { ControlBoxButton } from "./ControlBoxButton";
+import { LikeCard } from "./LikeCard";
 
 /** En-tête translucide commun à l'accueil, au soutien et aux partenaires. */
 export function PublicHeader({ variant }: { variant: "home" | "support" | "partners" }) {
@@ -120,6 +121,19 @@ function MotionToggle() {
 export function PublicFooter() {
   return (
     <footer className="mp-footer">
+      <div className="mp-wrap">
+        <section className="mp-footer-like" aria-labelledby="mp-footer-like-title">
+          <div className="mp-footer-like-copy">
+            <p className="mp-eyebrow">Votre avis</p>
+            <h2 id="mp-footer-like-title">Ça vous a plu ?</h2>
+            <p>
+              Dites-le en un clic : un seul vote par navigateur, que vous pouvez modifier ou
+              retirer à tout moment.
+            </p>
+          </div>
+          <LikeCard />
+        </section>
+      </div>
       <div className="mp-wrap mp-footer-inner">
         <div className="mp-footer-brand">
           <img src="/assets/miles-logo.png" alt="" width={38} height={38} />
