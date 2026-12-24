@@ -80,6 +80,23 @@ export async function promptInstall(): Promise<"accepted" | "dismissed" | "unava
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD) return;
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  // Aperçu local (127.0.0.1 / localhost) : jamais de cache persistant, sinon un
+  // ancien build ou un chunk périmé peut être resservi après un rebuild et
+  // provoquer des bugs d'animation. On nettoie aussi les anciens SW/caches.
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1") {
+    void navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => Promise.all(registrations.map((r) => r.unregister())))
+      .catch(() => undefined);
+    if ("caches" in window) {
+      void caches
+        .keys()
+        .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+        .catch(() => undefined);
+    }
+    return;
+  }
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {
       /* installation refusée ou indisponible : le site reste utilisable en ligne */

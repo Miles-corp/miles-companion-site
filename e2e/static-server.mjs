@@ -32,6 +32,12 @@ createServer(async (request, response) => {
     const info = await stat(file);
     if (info.isDirectory()) file = join(file, "index.html");
   } catch {
+    const assetLike = /^\/(app|assets|icons)\//.test(pathname) || /\.[a-z0-9]+$/i.test(pathname);
+    if (assetLike) {
+      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("introuvable");
+      return;
+    }
     file = join(root, "index.html");
   }
   try {

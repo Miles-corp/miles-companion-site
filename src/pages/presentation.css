@@ -3458,42 +3458,13 @@ body:has(.mp) {
 }
 
 /* ==========================================================================
-   13. Balayage final — animations douces & touches de couleur (2026-12-24)
+   13. Balayage final — touches de couleur & micro-animations sûres (2026-12-24)
+   Pas d'animation continue sur les grands calques (halos, titres, logos) pour
+   éviter les saccades et les bugs de compositing ; seuls les survols et les
+   transitions courtes sont animés.
    ========================================================================== */
 
-@keyframes mp-final-aura {
-  0% { transform: translate3d(-1.5%, -1%, 0) scale(1); opacity: 0.72; }
-  100% { transform: translate3d(1.5%, 1.2%, 0) scale(1.05); opacity: 1; }
-}
-
-@keyframes mp-final-sheen {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
-@keyframes mp-final-btn {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-@keyframes mp-final-sweep {
-  0%, 55% { left: -75%; opacity: 0; }
-  62% { opacity: 0.85; }
-  82%, 100% { left: 135%; opacity: 0; }
-}
-
-@keyframes mp-final-logo {
-  0%, 100% { filter: drop-shadow(0 0 6px rgba(90, 167, 255, 0.4)); }
-  50% { filter: drop-shadow(0 0 16px rgba(167, 139, 250, 0.72)); }
-}
-
-@keyframes mp-final-glow {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 0.95; transform: scale(1.08); }
-}
-
-/* Halos colorés lents derrière les sections du récit et de soutien. */
+/* Halos colorés doux derrière les sections du récit et de soutien. */
 .mp-seq::after,
 .mp-support-section::after {
   content: "";
@@ -3506,8 +3477,6 @@ body:has(.mp) {
     radial-gradient(ellipse 36% 38% at 86% 82%, rgba(167, 139, 250, 0.12) 0%, transparent 68%),
     radial-gradient(ellipse 26% 28% at 72% 12%, rgba(0, 209, 255, 0.07) 0%, transparent 70%);
   opacity: 0.85;
-  animation: mp-final-aura 17s ease-in-out infinite alternate;
-  will-change: transform, opacity;
 }
 
 .mp-seq:nth-of-type(even)::after {
@@ -3515,8 +3484,6 @@ body:has(.mp) {
     radial-gradient(ellipse 38% 36% at 84% 22%, rgba(167, 139, 250, 0.14) 0%, transparent 68%),
     radial-gradient(ellipse 42% 44% at 12% 84%, rgba(0, 209, 255, 0.1) 0%, transparent 68%),
     radial-gradient(ellipse 30% 30% at 45% 50%, rgba(56, 130, 246, 0.06) 0%, transparent 72%);
-  animation-duration: 21s;
-  animation-direction: alternate-reverse;
 }
 
 .mp-seq > .mp-wrap,
@@ -3526,18 +3493,6 @@ body:has(.mp) {
   z-index: 1;
 }
 
-/* Le halo du héros respire et dérive lentement. */
-.mp-hero::before {
-  animation: mp-final-hero-aura 12s ease-in-out infinite alternate;
-  will-change: transform, opacity;
-}
-
-@keyframes mp-final-hero-aura {
-  0% { transform: translate(-50%, -36%) scale(1); opacity: 0.86; }
-  100% { transform: translate(-50.8%, -38%) scale(1.06); opacity: 1; }
-}
-
-/* Héros de soutien : voile coloré animé derrière le titre. */
 .mp-support-hero {
   overflow: hidden;
   isolation: isolate;
@@ -3553,32 +3508,18 @@ body:has(.mp) {
     radial-gradient(ellipse 36% 44% at 18% 30%, rgba(0, 209, 255, 0.12) 0%, transparent 68%),
     radial-gradient(ellipse 34% 42% at 82% 62%, rgba(167, 139, 250, 0.16) 0%, transparent 70%);
   filter: blur(6px);
-  animation: mp-final-aura 15s ease-in-out infinite alternate;
-  will-change: transform, opacity;
 }
 
-/* Titres en dégradé : reflet bleu/violet qui glisse très lentement. */
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .mp-hero-line--2 > span,
-  .mp-support-hero h1 {
-    background-size: 220% 100%;
-    animation: mp-final-sheen 9s ease-in-out infinite alternate;
-  }
-}
-
-/* Liseré des sur-titres animé + petite lueur. */
+/* Sur-titres : teinte plus lumineuse et liseré dégradé. */
 .mp .mp-eyebrow {
   color: #9cc8ff;
-  text-shadow: 0 0 22px rgba(90, 167, 255, 0.3);
 }
 
 .mp .mp-eyebrow::before {
-  background: linear-gradient(90deg, #3882f6, #5aa7ff, #a78bfa, #00d1ff, #3882f6);
-  background-size: 220% 100%;
-  animation: mp-final-sheen 5.5s linear infinite;
+  background: linear-gradient(90deg, #5aa7ff, #a78bfa, #00d1ff);
 }
 
-/* Boutons étoilés (StarBorder) : lueur douce au survol sans toucher à leur structure. */
+/* Boutons étoilés : lueur douce au survol sans toucher à leur structure. */
 .mp .mp-star-cta,
 .mp .mp-star-support {
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.28s ease;
@@ -3609,44 +3550,7 @@ body:has(.mp) {
   transform: translateY(0) scale(0.98);
 }
 
-/* Bordures lumineuses des cartes : le dégradé tourne au survol. */
-.mp-card::before,
-.mp-legend-item::before,
-.mp-diagram-node::before,
-.mp-audience::before,
-.mp-contact-card::before,
-.mp-checklist::before,
-.mp-control-panel::before {
-  background-size: 220% 220%;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mp .mp-card:hover,
-  .mp .mp-legend-item:hover,
-  .mp .mp-diagram-node:hover,
-  .mp .mp-audience:hover,
-  .mp .mp-contact-card:hover,
-  .mp .mp-checklist:hover {
-    transform: translateY(-6px) scale(1.012);
-  }
-
-  .mp .mp-card:hover::before,
-  .mp .mp-legend-item:hover::before,
-  .mp .mp-diagram-node:hover::before,
-  .mp .mp-audience:hover::before,
-  .mp .mp-contact-card:hover::before,
-  .mp .mp-checklist:hover::before,
-  .mp .mp-control-panel:hover::before {
-    animation: mp-final-btn 2.8s linear infinite;
-  }
-}
-
-/* Navigation, marque et pied de page. */
-.mp-brand img,
-.mp-footer-brand img {
-  animation: mp-final-logo 6s ease-in-out infinite;
-}
-
+/* Navigation, liens et pied de page : transitions courtes au survol. */
 .mp-nav a {
   transition: color 0.25s ease, text-shadow 0.25s ease;
 }
@@ -3657,51 +3561,16 @@ body:has(.mp) {
   text-shadow: 0 0 18px rgba(90, 167, 255, 0.55);
 }
 
-.mp-nav a::after {
-  background: linear-gradient(90deg, #5aa7ff, #a78bfa, #00d1ff);
-  background-size: 200% 100%;
+.mp .mp-footer-links a {
+  transition: color 0.22s ease, text-shadow 0.22s ease;
 }
 
-.mp-nav a:hover::after,
-.mp-nav a:focus-visible::after,
-.mp-nav a.is-current::after {
-  animation: mp-final-sheen 2.4s linear infinite;
-}
-
-.mp-top-progress {
-  background-size: 220% 100%;
-  animation: mp-final-sheen 4s linear infinite;
-}
-
-.mp-footer::before {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(90, 167, 255, 0.55) 20%,
-    rgba(167, 139, 250, 0.6) 45%,
-    rgba(0, 209, 255, 0.5) 65%,
-    rgba(167, 139, 250, 0.45) 82%,
-    transparent 100%
-  );
-  background-size: 220% 100%;
-  animation: mp-final-sheen 8s linear infinite;
-}
-
-.mp-footer-links a {
-  transition: color 0.22s ease, transform 0.22s ease, text-shadow 0.22s ease;
-}
-
-.mp-footer-links a:hover {
+.mp .mp-footer-links a:hover {
   color: #dcebff;
   text-shadow: 0 0 14px rgba(90, 167, 255, 0.4);
-  transform: translateY(-1px);
 }
 
-/* Pastilles et statuts : petites respirations colorées. */
-.mp-sound-dot[data-on="true"] {
-  animation: mp-final-glow 3.2s ease-in-out infinite;
-}
-
+/* Pastilles et tags : petites touches de couleur statiques. */
 .mp-tag--done {
   box-shadow: 0 0 18px -8px rgba(111, 214, 150, 0.55);
 }
@@ -3714,7 +3583,7 @@ body:has(.mp) {
   box-shadow: 0 0 18px -8px rgba(167, 139, 250, 0.6);
 }
 
-/* Liens de contenu : soulignement dégradé animé. */
+/* Liens de contenu : soulignement dégradé au survol. */
 .mp .mp-link {
   background-image: linear-gradient(90deg, #5aa7ff, #a78bfa, #00d1ff);
   background-size: 0% 1px;
@@ -3726,45 +3595,5 @@ body:has(.mp) {
 .mp .mp-link:hover {
   background-size: 100% 1px;
   color: #eef6ff;
-}
-
-/* Désactivation propre des nouvelles animations décoratives. */
-html[data-motion="reduce"] .mp-hero::before,
-html[data-motion="reduce"] .mp-support-hero::after,
-html[data-motion="reduce"] .mp-seq::after,
-html[data-motion="reduce"] .mp-support-section::after,
-html[data-motion="reduce"] .mp-eyebrow::before,
-html[data-motion="reduce"] .mp-hero-line--2 > span,
-html[data-motion="reduce"] .mp-support-hero h1,
-html[data-motion="reduce"] .mp-brand img,
-html[data-motion="reduce"] .mp-footer-brand img,
-html[data-motion="reduce"] .mp-top-progress,
-html[data-motion="reduce"] .mp-footer::before,
-html[data-motion="reduce"] .mp-sound-dot[data-on="true"],
-html[data-motion="reduce"] .mp-card:hover::before,
-html[data-motion="reduce"] .mp-legend-item:hover::before,
-html[data-motion="reduce"] .mp-diagram-node:hover::before,
-html[data-motion="reduce"] .mp-audience:hover::before,
-html[data-motion="reduce"] .mp-contact-card:hover::before,
-html[data-motion="reduce"] .mp-checklist:hover::before,
-html[data-motion="reduce"] .mp-control-panel:hover::before {
-  animation: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mp-hero::before,
-  .mp-support-hero::after,
-  .mp-seq::after,
-  .mp-support-section::after,
-  .mp-eyebrow::before,
-  .mp-hero-line--2 > span,
-  .mp-support-hero h1,
-  .mp-brand img,
-  .mp-footer-brand img,
-  .mp-top-progress,
-  .mp-footer::before,
-  .mp-sound-dot[data-on="true"] {
-    animation: none !important;
-  }
 }
 
