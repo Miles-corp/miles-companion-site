@@ -18,6 +18,27 @@ export interface VoteCounts {
   firstVoteAt: number | null;
   lastVoteAt: number | null;
   recent: RecentVote[];
+  /** Vrai si l'identité du navigateur est vérifiée (compte ou e-mail confirmé). */
+  verified: boolean;
+  /** Moyen de vérification de l'identité courante. */
+  method: "email" | "account" | null;
+  /** Adresse e-mail de l'identité vérifiée (ou null). */
+  email: string | null;
+}
+
+export interface VoteConfirmationRequest {
+  ok: boolean;
+  sent: boolean;
+  email?: string;
+  expiresAt?: number;
+  /** Présent uniquement sur l'aperçu local (pas de vrai e-mail envoyé). */
+  localConfirmUrl?: string;
+  message: string;
+}
+
+export interface AccountResult {
+  ok: boolean;
+  email: string;
 }
 
 const VISITOR_KEY = "miles.visitor.v1";
@@ -120,6 +141,42 @@ export function sendVote(vote: VoteChoice | "none"): Promise<VoteCounts> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ vote }),
   });
+}
+
+/** Demande un e-mail de confirmation avec un bouton pour valider le vote officiel. */
+export function requestVoteConfirmation(
+  email: string,
+  vote: VoteChoice,
+): Promise<VoteConfirmationRequest> {
+  return jsonRequest<VoteConfirmationRequest>("/api/vote/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, vote }),
+  });
+}
+
+export function accountRegister(email: string, password: string): Promise<AccountResult> {
+  return jsonRequest<AccountResult>("/api/account/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function accountLogin(email: string, password: string): Promise<AccountResult> {
+  return jsonRequest<AccountResult>("/api/account/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function accountLogout(): Promise<{ ok: boolean }> {
+  return jsonRequest<{ ok: boolean }>("/api/account/logout", { method: "POST" });
+}
+
+export function fetchPublicAccount(): Promise<{ account: { email: string } | null }> {
+  return jsonRequest<{ account: { email: string } | null }>("/api/account/me");
 }
 
 export async function registerReferralVisit(code: string, visitor: string): Promise<void> {
