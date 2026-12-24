@@ -725,3 +725,27 @@
   display: block;
   background: #fbfdff;
 }
+
+/* Glissement lumineux unique pendant la révélation (aucun rebond). */
+.mc-shutter-sweep {
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 38vw;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transform: skewX(-16deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(150, 205, 255, 0.18) 28%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(170, 220, 255, 0.18) 72%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+

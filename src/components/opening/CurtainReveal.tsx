@@ -94,6 +94,7 @@ export function CurtainReveal({
   const skyRef = useRef<HTMLDivElement>(null);
   const raysRef = useRef<HTMLDivElement>(null);
   const shutterRef = useRef<HTMLDivElement>(null);
+  const sweepRef = useRef<HTMLSpanElement>(null);
   const wordCanvasRef = useRef<HTMLCanvasElement>(null);
   const timeRef = useRef(0);
   const revealedRef = useRef(false);
@@ -155,6 +156,7 @@ export function CurtainReveal({
     const shutterBands = shutter
       ? Array.from(shutter.querySelectorAll<HTMLElement>(".mc-shutter-band"))
       : [];
+    const sweep = sweepRef.current;
 
     if (!gate || !wordStage) {
       reveal();
@@ -192,8 +194,11 @@ export function CurtainReveal({
         world.classList.add("mp-world--miniature", "mp-world--reveal");
         gsap.set(world, {
           transformOrigin: "50% 50%",
+          transformPerspective: 1400,
           scale: MINIATURE_SCALE,
-          rotationX: 0,
+          rotationX: 9,
+          rotationY: -7,
+          y: 24,
           borderRadius: "34px",
           opacity: 0,
         });
@@ -273,9 +278,10 @@ export function CurtainReveal({
     }
     if (world || shutterBands.length) {
       // Cadre rectangulaire taillé comme le site : les 4 bandes blanches,
-      // fines, entourent exactement la miniature (même format que la page)
-      // puis s'écartent avec elle en rebondissant.
-      const progress = { s: MINIATURE_SCALE };
+      // fines, entourent exactement la miniature (même format que la page).
+      // Révélation fluide et monotone, sans battement : le cadre et la carte
+      // 3D avancent en douceur pendant qu'un unique glissement lumineux passe.
+      const progress = { s: MINIATURE_SCALE, rx: 9, ry: -7, y: 24 };
       const bandThickness = Math.max(12, Math.min(30, Math.min(viewportW, viewportH) * 0.035));
       const applyFrame = () => {
         const s = progress.s;
@@ -298,38 +304,41 @@ export function CurtainReveal({
             bandEl.style.height = `${rectH}px`;
           }
         }
-        // Le site au centre est exactement à l'échelle du cadre : il suit
-        // chaque rebond des bandes sans décalage.
-        if (world) gsap.set(world, { scale: s });
+        if (world) {
+          gsap.set(world, {
+            scale: s,
+            rotationX: progress.rx,
+            rotationY: progress.ry,
+            y: progress.y,
+          });
+        }
       };
       applyFrame();
-      gsap.set(world, { opacity: 0, rotationX: 0 });
+      gsap.set(world, { opacity: 0 });
       if (world) {
-        tl.to(world, { opacity: 1, duration: 0.16, ease: "power1.out" }, growStart);
-      }
-      // Rebonds liquides : chaque segment utilise la même courbe sinusoïdale
-      // (vitesse nulle aux extrema), donc aucune rupture de vitesse entre les
-      // rebonds — le mouvement reste fluide au lieu de saccader.
-      const steps: Array<{ s: number; duration: number }> = [
-        { s: 0.46, duration: 0.8 },
-        { s: 0.39, duration: 0.36 },
-        { s: 0.72, duration: 0.72 },
-        { s: 0.63, duration: 0.36 },
-        { s: 0.9, duration: 0.46 },
-        { s: 0.86, duration: 0.16 },
-        { s: 1, duration: 0.24 },
-      ];
-      let stepAt = growStart;
-      for (const step of steps) {
+        tl.to(world, { opacity: 1, duration: 0.2, ease: "power1.out" }, growStart);
         tl.to(
           progress,
-          { s: step.s, duration: step.duration, ease: "sine.inOut", onUpdate: applyFrame },
-          stepAt,
+          {
+            s: 1,
+            rx: 0,
+            ry: 0,
+            y: 0,
+            duration: 2.85,
+            ease: "power3.inOut",
+            onUpdate: applyFrame,
+          },
+          growStart,
         );
-        stepAt += step.duration;
+        tl.to(world, { borderRadius: "0px", duration: 1.15, ease: "power2.inOut" }, growStart + 1.7);
       }
-      if (world) {
-        tl.to(world, { borderRadius: "0px", duration: 0.72, ease: "power1.out" }, growStart + 2.38);
+      if (sweep) {
+        tl.fromTo(
+          sweep,
+          { x: -viewportW * 0.8, opacity: 0 },
+          { x: viewportW * 1.85, opacity: 0.95, duration: 1.45, ease: "power2.inOut" },
+          growStart + 0.55,
+        ).to(sweep, { opacity: 0, duration: 0.35, ease: "power1.in" }, growStart + 1.75);
       }
     }
     if (shutter) {
@@ -424,6 +433,7 @@ export function CurtainReveal({
       <span className="mc-shutter-band mc-shutter-band--right" data-dir="right" />
       <span className="mc-shutter-band mc-shutter-band--bottom" data-dir="bottom" />
       <span className="mc-shutter-band mc-shutter-band--left" data-dir="left" />
+      <span className="mc-shutter-sweep" ref={sweepRef} />
     </div>
     </>
   );

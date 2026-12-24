@@ -556,7 +556,7 @@ export function BoxStage({
             0.05,
             0.95,
           );
-          const zoomPulse = autoRotate ? 1 + Math.sin(autoCam * 0.37 + 0.4) * 0.025 : 1;
+          const zoomPulse = 1;
           pivot.rotation.y = pose.yaw + autoSpin;
           pivot.updateMatrixWorld(true);
           // Cadrage automatique sur la boîte englobante de l'union coque +

@@ -6,7 +6,6 @@ import type {
   Material,
   Mesh,
   MeshPhysicalMaterial,
-  Object3D,
   PerspectiveCamera,
   Scene,
   WebGLRenderer,
@@ -111,7 +110,7 @@ const LETTER_STYLE: Record<
 
 interface LetterRuntime {
   name: LetterName;
-  mesh: Object3D;
+  mesh: Mesh;
   basePos: { x: number; y: number; z: number };
   half: { x: number; y: number };
   stemLocalX: number;
@@ -153,7 +152,6 @@ export function CurtainWord3D({
     let letters: LetterRuntime[] = [];
     let wordGroup: Group | null = null;
     let chrome: MeshPhysicalMaterial | null = null;
-    let edge: MeshPhysicalMaterial | null = null;
     let wordWidth = 1.9;
     let baseDistance = 3.4;
     const view = { halfWidth: 1.1875, halfHeight: 0.742 };
@@ -201,76 +199,67 @@ export function CurtainWord3D({
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
 
-      // Environnement studio procédural pour des reflets métalliques crédibles.
+      // Environnement studio doux (dégradé + grandes zones lumineuses) :
+      // reflets homogènes sur toutes les lettres, sans taches blanches/noires.
       const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new THREE.Scene();
-      const addPanel = (
-        w: number,
-        h: number,
-        pos: [number, number, number],
-        color: number,
-        intensity: number,
-      ) => {
-        const panel = new THREE.Mesh(
-          new THREE.PlaneGeometry(w, h),
-          new THREE.MeshBasicMaterial({
-            color: new THREE.Color(color).multiplyScalar(intensity),
-            side: THREE.DoubleSide,
-          }),
-        );
-        panel.position.set(pos[0], pos[1], pos[2]);
-        panel.lookAt(0, 0, 0);
-        envScene.add(panel);
-      };
-      addPanel(6.5, 2.6, [0, 4.2, 1.8], 0xffffff, 4.6);
-      addPanel(4.8, 2.8, [0.2, 1.3, 5.2], 0xffffff, 3.4);
-      addPanel(2.2, 3.2, [-4.2, 1.2, 1.4], 0x4c9bff, 2.8);
-      addPanel(2.0, 3.0, [4.4, 0.6, 0.8], 0x5ce8ff, 2.4);
-      addPanel(3.8, 1.6, [0.4, -2.4, 2.6], 0xdfeaff, 1.8);
-      const envTexture = pmrem.fromScene(envScene, 0.04).texture;
-      envScene.traverse((object) => {
-        const mesh = object as Mesh;
-        if (mesh.isMesh) {
-          mesh.geometry.dispose();
-          (mesh.material as Material).dispose();
-        }
-      });
+      const envCanvas = document.createElement("canvas");
+      envCanvas.width = 1024;
+      envCanvas.height = 512;
+      const envCtx = envCanvas.getContext("2d");
+      if (envCtx) {
+        const base = envCtx.createLinearGradient(0, 0, 0, 512);
+        base.addColorStop(0, "#dcecff");
+        base.addColorStop(0.28, "#6aa8ff");
+        base.addColorStop(0.55, "#263a9c");
+        base.addColorStop(0.8, "#141b46");
+        base.addColorStop(1, "#050912");
+        envCtx.fillStyle = base;
+        envCtx.fillRect(0, 0, 1024, 512);
+        const glow = (x: number, y: number, r: number, color: string) => {
+          const g = envCtx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, color);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          envCtx.fillStyle = g;
+          envCtx.fillRect(x - r, y - r, r * 2, r * 2);
+        };
+        glow(512, 86, 340, "rgba(255,255,255,0.95)");
+        glow(190, 215, 250, "rgba(58,190,255,0.75)");
+        glow(850, 230, 260, "rgba(150,120,255,0.7)");
+        glow(520, 330, 420, "rgba(40,80,210,0.45)");
+      }
+      const envSource = new THREE.CanvasTexture(envCanvas);
+      envSource.mapping = THREE.EquirectangularReflectionMapping;
+      envSource.colorSpace = THREE.SRGBColorSpace;
+      const envTexture = pmrem.fromEquirectangular(envSource).texture;
+      envSource.dispose();
       scene.environment = envTexture;
-      scene.environmentIntensity = 1.15;
+      scene.environmentIntensity = 0.95;
 
-      scene.add(new THREE.HemisphereLight(0xdcecff, 0x081226, 0.85));
-      const sky = new THREE.DirectionalLight(0xffffff, 4.2);
-      sky.position.set(0.3, 4.5, 2.2);
-      scene.add(sky);
-      const rimBlue = new THREE.DirectionalLight(0x3f8dff, 2.6);
-      rimBlue.position.set(-3.4, 1.4, -1.4);
-      scene.add(rimBlue);
-      const rimCyan = new THREE.DirectionalLight(0x66f2ff, 2.0);
-      rimCyan.position.set(3.2, 0.6, -1.8);
-      scene.add(rimCyan);
-      const fill = new THREE.DirectionalLight(0xdbe9ff, 1.0);
-      fill.position.set(0, -1.2, 2.4);
+      scene.add(new THREE.HemisphereLight(0xe9f3ff, 0x172a5c, 0.95));
+      const key = new THREE.DirectionalLight(0xffffff, 2.8);
+      key.position.set(1.4, 3.8, 4.6);
+      scene.add(key);
+      const fill = new THREE.DirectionalLight(0xb9d6ff, 1.25);
+      fill.position.set(-3.4, 0.8, 3.2);
       scene.add(fill);
+      const rimCyan = new THREE.DirectionalLight(0x4fd6ff, 1.7);
+      rimCyan.position.set(3.2, 1.0, -2.2);
+      scene.add(rimCyan);
+      const rimViolet = new THREE.DirectionalLight(0xa78bfa, 1.45);
+      rimViolet.position.set(-3.0, -1.0, -1.8);
+      scene.add(rimViolet);
 
-      const baseEmissive = new THREE.Color("#2f6fff");
-      const edgeEmissive = new THREE.Color("#2f7bff");
-      const barEmissive = new THREE.Color("#cfe4ff");
+      const baseEmissive = new THREE.Color("#235cff");
+      const barEmissive = new THREE.Color("#f2f7ff");
       chrome = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color("#f4f9ff"),
-        metalness: 1,
-        roughness: 0.09,
+        color: 0xffffff,
+        vertexColors: true,
+        metalness: 0.38,
+        roughness: 0.25,
         clearcoat: 1,
-        clearcoatRoughness: 0.06,
-        envMapIntensity: 2.4,
+        clearcoatRoughness: 0.13,
+        envMapIntensity: 0.95,
         emissive: baseEmissive.clone(),
-        emissiveIntensity: 0.05,
-      });
-      edge = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color("#9fc4ff"),
-        metalness: 1,
-        roughness: 0.28,
-        envMapIntensity: 1.3,
-        emissive: edgeEmissive.clone(),
         emissiveIntensity: 0.12,
       });
 
@@ -359,7 +348,7 @@ export function CurtainWord3D({
           (Object.keys(LETTER_SPECS) as LetterName[]).forEach((name) => {
             const mesh = found.get(name);
             if (!mesh) return;
-            mesh.geometry.computeVertexNormals();
+            if (!mesh.geometry.getAttribute("normal")) mesh.geometry.computeVertexNormals();
             mesh.geometry.computeBoundingBox();
             const box = mesh.geometry.boundingBox;
             if (!box) return;
@@ -369,12 +358,7 @@ export function CurtainWord3D({
             maxX = Math.max(maxX, mesh.position.x + size.x / 2);
             geometries.add(mesh.geometry);
             materials.add(chrome!);
-            materials.add(edge!);
             mesh.material = chrome!;
-            const rim = new THREE.Mesh(mesh.geometry, edge!);
-            rim.position.set(0, 0, -0.018);
-            rim.scale.setScalar(0.998);
-            mesh.add(rim);
 
             // La tige du L est sur la gauche de sa boîte ; on mémorise son
             // centre local pour pouvoir la couper/centrer à l'horizontale.
@@ -390,6 +374,37 @@ export function CurtainWord3D({
             });
             wordGroup?.add(mesh);
           });
+          // Dégradé de couleur maîtrisé sur tout le mot : bleu électrique → cyan
+          // → indigo → violet, appliqué en couleurs de sommets (aucune texture
+          // plaquée ni reflet tacheté).
+          const palette = [
+            new THREE.Color("#3f78ff"),
+            new THREE.Color("#2ecbff"),
+            new THREE.Color("#7c6bff"),
+            new THREE.Color("#c084fc"),
+          ];
+          const samplePalette = (value: number, out: InstanceType<typeof THREE.Color>) => {
+            const clamped = clamp01(value);
+            const scaled = clamped * (palette.length - 1);
+            const index = Math.min(palette.length - 2, Math.floor(scaled));
+            return out.copy(palette[index]).lerp(palette[index + 1], scaled - index);
+          };
+          const span = Math.max(0.001, maxX - minX);
+          const tint = new THREE.Color();
+          for (const letter of letters) {
+            const positions = letter.mesh.geometry.getAttribute("position");
+            if (!positions) continue;
+            const colors = new Float32Array(positions.count * 3);
+            for (let i = 0; i < positions.count; i += 1) {
+              const x = letter.basePos.x + positions.getX(i);
+              samplePalette((x - minX) / span, tint);
+              colors[i * 3] = tint.r;
+              colors[i * 3 + 1] = tint.g;
+              colors[i * 3 + 2] = tint.b;
+            }
+            letter.mesh.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+          }
+
           wordWidth = Math.max(1.9, maxX - minX);
           resize();
 
@@ -408,15 +423,13 @@ export function CurtainWord3D({
             };
 
             const apply = (t: number) => {
-            if (!wordGroup || !renderer || !camera || !scene || !chrome || !edge) return;
-            renderer.toneMappingExposure = 1.18;
+            if (!wordGroup || !renderer || !camera || !scene || !chrome) return;
+            renderer.toneMappingExposure = 1.06;
             wordGroup.rotation.set(0, 0, 0);
             wordGroup.position.set(0, 0, 0);
             wordGroup.scale.setScalar(1);
             chrome.emissive.copy(baseEmissive);
-            chrome.emissiveIntensity = 0.05;
-            edge.emissive.copy(edgeEmissive);
-            edge.emissiveIntensity = 0.12;
+            chrome.emissiveIntensity = 0.12;
             for (const letter of letters) {
               letter.mesh.visible = true;
               // Pose « bancale » : jamais alignée sur une ligne droite fixe.
@@ -461,17 +474,6 @@ export function CurtainWord3D({
               }
             }
 
-            // 2) Courte respiration quand le mot est formé.
-            if (t >= OPENING_TIMES.convergeEnd && t < OPENING_TIMES.spinStart) {
-              const p = clamp01(
-                (t - OPENING_TIMES.convergeEnd) /
-                  (OPENING_TIMES.spinStart - OPENING_TIMES.convergeEnd),
-              );
-              const pulse = Math.sin(p * Math.PI);
-              wordGroup.scale.setScalar(1 + 0.025 * pulse);
-              wordGroup.rotation.y = 0.04 * pulse;
-            }
-
             // 3) Tour complet du mot sur son axe horizontal : le bas monte,
             //    le haut descend, comme une roue en 3D.
             if (t >= OPENING_TIMES.spinStart && t < OPENING_TIMES.spinEnd) {
@@ -483,7 +485,6 @@ export function CurtainWord3D({
               const arc = Math.sin(e * Math.PI);
               wordGroup.rotation.x = -Math.PI * 2 * e;
               wordGroup.rotation.y = -0.15 * arc;
-              wordGroup.scale.setScalar(1 + 0.06 * arc);
               wordGroup.position.y = 0.03 * arc;
             }
 
@@ -557,10 +558,8 @@ export function CurtainWord3D({
                 if (t >= OPENING_TIMES.barStart) {
                   const glow = Math.pow(pBar, 1.5);
                   chrome!.emissive.copy(baseEmissive).lerp(barEmissive, glow);
-                  chrome!.emissiveIntensity = 0.05 + 1.1 * glow;
-                  edge!.emissive.copy(edgeEmissive).lerp(barEmissive, glow);
-                  edge!.emissiveIntensity = 0.12 + 0.8 * glow;
-                  renderer.toneMappingExposure = 1.18 + 0.36 * glow;
+                  chrome!.emissiveIntensity = 0.12 + 1.05 * glow;
+                  renderer.toneMappingExposure = 1.06 + 0.34 * glow;
                 }
               }
             }
