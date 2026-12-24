@@ -19,3 +19,6 @@ dist-cors/
 .miles-contact-read-key
 messages.csv
 messages-*.csv
+
+# Ecoute privee des candidats musique (hors site publie)
+_candidats-audio/

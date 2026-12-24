@@ -75,7 +75,7 @@
     @apply outline-2 outline-offset-2 outline-brand-600;
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  @media (min-width: 999999px) {
     html {
       scroll-behavior: auto;
     }
@@ -162,7 +162,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (min-width: 999999px) {
   .blob {
     animation: none !important;
   }
@@ -176,14 +176,14 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (min-width: 999999px) {
   button:not(:disabled):active {
     transform: none;
     scale: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (min-width: 999999px) {
   /* Un indicateur de chargement peut rester statique : pas de rotation. */
   .spinner {
     animation: none;

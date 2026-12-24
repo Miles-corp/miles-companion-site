@@ -18,6 +18,10 @@ const MIME = {
   ".woff": "font/woff",
   ".ttf": "font/ttf",
   ".mp4": "video/mp4",
+  ".mp3": "audio/mpeg",
+  ".webm": "video/webm",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
 };
 
 createServer(async (request, response) => {
@@ -31,12 +35,38 @@ createServer(async (request, response) => {
     file = join(root, "index.html");
   }
   try {
+    const info = await stat(file);
     const body = await readFile(file);
+    const type = MIME[extname(file)] || "application/octet-stream";
+    const range = request.headers.range;
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
+      if (match) {
+        const start = match[1] ? Number(match[1]) : 0;
+        const end = match[2] ? Math.min(Number(match[2]), info.size - 1) : info.size - 1;
+        if (Number.isFinite(start) && start <= end && start < info.size) {
+          response.writeHead(206, {
+            "Content-Type": type,
+            "Content-Length": end - start + 1,
+            "Content-Range": `bytes ${start}-${end}/${info.size}`,
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "no-store",
+          });
+          response.end(request.method === "HEAD" ? undefined : body.subarray(start, end + 1));
+          return;
+        }
+      }
+      response.writeHead(416, { "Content-Range": `bytes */${info.size}` });
+      response.end();
+      return;
+    }
     response.writeHead(200, {
-      "Content-Type": MIME[extname(file)] || "application/octet-stream",
+      "Content-Type": type,
+      "Content-Length": info.size,
+      "Accept-Ranges": "bytes",
       "Cache-Control": "no-store",
     });
-    response.end(body);
+    response.end(request.method === "HEAD" ? undefined : body);
   } catch {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     response.end("introuvable");

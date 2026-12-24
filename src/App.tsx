@@ -31,6 +31,9 @@ const DevPage = lazy(() => import("./pages/Dev").then((m) => ({ default: m.DevPa
 const NetworkPage = lazy(() => import("./pages/Network").then((m) => ({ default: m.NetworkPage })));
 const GatePage = lazy(() => import("./pages/Gate").then((m) => ({ default: m.GatePage })));
 const PresentationPage = lazy(() => import("./pages/Presentation").then((m) => ({ default: m.PresentationPage })));
+const SupportPage = lazy(() => import("./pages/Support").then((m) => ({ default: m.SupportPage })));
+const PartnersPage = lazy(() => import("./pages/Partners").then((m) => ({ default: m.PartnersPage })));
+const ApercuPage = lazy(() => import("./pages/Apercu").then((m) => ({ default: m.ApercuPage })));
 
 function Splash() {
   return (
@@ -41,6 +44,17 @@ function Splash() {
   );
 }
 
+/** Attente d'un module de route : discret et neutre pour les pages publiques. */
+function RouteFallback() {
+  const { pathname } = useLocation();
+  const isPublic =
+    pathname === "/" || pathname === "/presentation" || pathname === "/soutenir" || pathname === "/partenaires" || pathname === "/apercu";
+  if (isPublic) {
+    return <main className="mp-public-loading" role="status" aria-label="Chargement de la page" />;
+  }
+  return <Splash />;
+}
+
 /**
  * Remixicon ne sert qu'au cockpit authentifié et aux écrans de compte : la
  * page publique n'en charge ni le CSS ni la police. Le lien est ajouté à la
@@ -48,7 +62,8 @@ function Splash() {
  */
 function RemixiconStyles() {
   const { pathname } = useLocation();
-  const needed = pathname !== "/" && pathname !== "/presentation";
+  const needed =
+    pathname !== "/" && pathname !== "/presentation" && pathname !== "/soutenir" && pathname !== "/partenaires" && pathname !== "/apercu";
   useEffect(() => {
     if (!needed) return undefined;
     const id = "remixicon-css";
@@ -71,12 +86,12 @@ function Protected({ children }: { children: React.ReactNode }) {
   if (loading) {
     // La page publique ne dépend pas de la session : on l'affiche tout de
     // suite, la réponse d'authentification ne fera que mettre à jour le CTA.
-    if (location.pathname === "/") return <PresentationPage />;
+    if (location.pathname === "/") return <PresentationPage key={location.pathname} />;
     return <Splash />;
   }
   if (!me) {
     // La racine présente le produit ; les autres pages renvoient à la connexion.
-    if (location.pathname === "/") return <PresentationPage />;
+    if (location.pathname === "/") return <PresentationPage key={location.pathname} />;
     return <Navigate to="/connexion" replace state={{ from: location.pathname }} />;
   }
   return <>{children}</>;
@@ -99,34 +114,47 @@ function NotFound() {
 
 function GuardedRoutes() {
   const { gateRequired } = useAuth();
-  if (gateRequired) return <GatePage />;
   return (
     <Routes>
-      <Route path="/connexion" element={<LoginPage />} />
+      {/* Pages publiques : toujours accessibles, même quand la porte de la
+          box est active (le portail ne doit pas bloquer le site vitrine). */}
       <Route path="/presentation" element={<PresentationPage />} />
-      <Route path="/appairer" element={<PairPage />} />
-      <Route
-        element={
-          <Protected>
-            <Layout />
-          </Protected>
-        }
-      >
-        <Route index element={<HomePage />} />
-        <Route path="/boitier" element={<DevicePage />} />
-        <Route path="/missions" element={<MissionsPage />} />
-        <Route path="/missions/:id" element={<MissionDetailPage />} />
-        <Route path="/memoire" element={<MemoryPage />} />
-        <Route path="/routines" element={<RoutinesPage />} />
-        <Route path="/ia" element={<ProvidersPage />} />
-        <Route path="/miles" element={<ChatPage />} />
-        <Route path="/decouvrir" element={<DiscoverPage />} />
-        <Route path="/reglages" element={<SettingsPage />} />
-        <Route path="/journal" element={<JournalPage />} />
-        <Route path="/developpeur" element={<DevPage />} />
-        <Route path="/reseau" element={<NetworkPage />} />
-      </Route>
-      <Route path="*" element={<NotFound />} />
+      <Route path="/soutenir" element={<SupportPage />} />
+      <Route path="/partenaires" element={<PartnersPage />} />
+      <Route path="/apercu" element={<ApercuPage />} />
+      {gateRequired ? (
+        <>
+          <Route path="/connexion" element={<GatePage />} />
+          <Route path="*" element={<GatePage />} />
+        </>
+      ) : (
+        <>
+          <Route path="/connexion" element={<LoginPage />} />
+          <Route path="/appairer" element={<PairPage />} />
+          <Route
+            element={
+              <Protected>
+                <Layout />
+              </Protected>
+            }
+          >
+            <Route index element={<HomePage />} />
+            <Route path="/boitier" element={<DevicePage />} />
+            <Route path="/missions" element={<MissionsPage />} />
+            <Route path="/missions/:id" element={<MissionDetailPage />} />
+            <Route path="/memoire" element={<MemoryPage />} />
+            <Route path="/routines" element={<RoutinesPage />} />
+            <Route path="/ia" element={<ProvidersPage />} />
+            <Route path="/miles" element={<ChatPage />} />
+            <Route path="/decouvrir" element={<DiscoverPage />} />
+            <Route path="/reglages" element={<SettingsPage />} />
+            <Route path="/journal" element={<JournalPage />} />
+            <Route path="/developpeur" element={<DevPage />} />
+            <Route path="/reseau" element={<NetworkPage />} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </>
+      )}
     </Routes>
   );
 }
@@ -134,7 +162,7 @@ function GuardedRoutes() {
 /** Le bandeau de la copie publique ne concerne pas la page de présentation. */
 function PublicCopyBannerGate() {
   const { pathname } = useLocation();
-  if (pathname === "/" || pathname === "/presentation") return null;
+  if (pathname === "/" || pathname === "/presentation" || pathname === "/soutenir" || pathname === "/partenaires" || pathname === "/apercu") return null;
   return <PublicCopyBanner />;
 }
 
@@ -145,15 +173,29 @@ function ReferralCapture() {
   return null;
 }
 
+function ScrollToTop() {
+  const location = useLocation();
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+  }, []);
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [location.pathname]);
+  return null;
+}
+
 export function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <ReferralCapture />
       <AuthProvider>
         <ToastProvider>
           <RemixiconStyles />
           {PUBLIC_COPY ? <PublicCopyBannerGate /> : null}
-          <Suspense fallback={<Splash />}>
+          <Suspense fallback={<RouteFallback />}>
             <GuardedRoutes />
           </Suspense>
         </ToastProvider>

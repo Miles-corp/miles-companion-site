@@ -1,17 +1,35 @@
 /**
- * Contenu éditorial et réglages de la page de présentation.
+ * Contenu éditorial et réglages des pages publiques (accueil et soutien).
  *
- * Le concours Innovez est centralisé ici : son nom, son organisateur et son
- * lien officiel se modifient à un seul endroit. Le titre, la description, les
- * balises de partage et le JSON-LD de index.html sont générés depuis ce
- * fichier au build (voir vite.config.ts).
+ * Le titre, la description, les balises de partage et le JSON-LD de index.html
+ * sont générés depuis ce fichier au build (voir vite.config.ts). Aucun nom de
+ * concours, aucun compteur social et aucune coordonnée inventée n'y figure.
  */
 export const SITE_URL = "https://miles-companion.netlify.app";
 export const PUBLIC_REPO = "https://github.com/Miles-corp/miles-companion-site";
+/** Adresse officielle de contact et de partenariat. */
+export const CONTACT_EMAIL = "milescorp.contact@gmail.com";
 
-export const PAGE_TITLE = "Miles Box — l'assistant IA local qui reste chez vous";
+/** URL publique du cockpit de contrôle de la box (vide = « bientôt disponible »). */
+export const CONTROL_BOX_URL = String(
+  (import.meta as { env?: Record<string, string> }).env?.VITE_CONTROL_BOX_URL || "",
+).trim();
+/** Lien de don / cagnotte externe (vide = emplacement « à venir »). */
+export const SUPPORT_DONATION_URL = String(
+  (import.meta as { env?: Record<string, string> }).env?.VITE_SUPPORT_DONATION_URL || "",
+).trim();
+/** Endpoint du formulaire de contact (vide = formulaire non relié, aucun envoi). */
+export const CONTACT_ENDPOINT = String(
+  (import.meta as { env?: Record<string, string> }).env?.VITE_CONTACT_ENDPOINT || "",
+).trim();
+
+export const PAGE_TITLE = "MILES — Deux idées. Une ambition commune.";
 export const PAGE_DESCRIPTION =
-  "Miles Box, prototype d'assistant IA local imaginé par deux développeurs : mémoire chez vous, actions validées. En lice au Concours Innovez de Science & Vie Junior.";
+  "MILES réunit une intelligence locale, la Miles Box et Miles Companion : un assistant personnel imaginé par Stan et Adam, en développement. Découvrez le récit, les rendus studio du boîtier et comment contribuer.";
+
+export const SUPPORT_PAGE_TITLE = "Soutenir MILES — Milescorp";
+export const SUPPORT_PAGE_DESCRIPTION =
+  "Particuliers, entreprises, passionnés : découvrez comment contribuer à MILES. Aucun paiement en ligne, aucune collecte publique, aucun compte requis.";
 
 export const OG_IMAGE = `${SITE_URL}/assets/img/og-miles-box.jpg`;
 /** Image de partage pour une origine donnée (production ou préversion). */
@@ -19,15 +37,57 @@ export function ogImageFor(siteUrl: string = SITE_URL): string {
   return `${siteUrl}/assets/img/og-miles-box.jpg`;
 }
 export const OG_IMAGE_ALT =
-  "Le boîtier bleu Miles Box et son monogramme MILES en relief, présenté sur fond clair.";
+  "Rendu studio du boîtier bleu Miles Box à côté du titre « Deux idées. Une ambition commune. ».";
 
-/** Concours d'inventions auquel le projet est inscrit. */
-export const COMPETITION = {
-  name: "Concours Innovez",
-  organizer: "Science & Vie Junior",
-  url: "https://science-et-vie-junior.fr/concours-innovez/",
-  juryNote: "Le passage devant le jury est prévu en février.",
-};
+/** Rendus studio du prototype : seules images du site public. */
+export interface StudioRender {
+  id: string;
+  title: string;
+  caption: string;
+  alt: string;
+  src: string;
+  srcSet: string;
+}
+
+function renderSet(name: string): { src: string; srcSet: string } {
+  return {
+    src: `/assets/img/${name}-960.webp`,
+    srcSet: `/assets/img/${name}-480.webp 480w, /assets/img/${name}-960.webp 960w, /assets/img/${name}-1600.webp 1600w`,
+  };
+}
+
+export const STUDIO_RENDERS: StudioRender[] = [
+  {
+    id: "boitier",
+    title: "Boîtier fermé",
+    caption: "Le boîtier bleu imprimé en 3D, vu de trois quarts.",
+    alt: "Rendu studio du boîtier Miles Box fermé, bleu, avec le monogramme MILES en relief sur le couvercle.",
+    ...renderSet("box-hero-light"),
+  },
+  {
+    id: "couvercle",
+    title: "Couvercle",
+    caption: "Le monogramme MILES en relief et les ouvertures du couvercle.",
+    alt: "Couvercle seul de la Miles Box avec son monogramme MILES en relief.",
+    ...renderSet("box-lid-light"),
+  },
+  {
+    id: "coque",
+    title: "Coque ouverte",
+    caption: "La coque et le couvercle du boîtier, posés côte à côte.",
+    alt: "Rendu studio de la coque Miles Box ouverte, posée à côté de son couvercle.",
+    ...renderSet("box-inside-light"),
+  },
+];
+
+/** Sections du récit, dans l'ordre d'affichage. */
+export const STORY_SECTIONS = [
+  { id: "deux-idees", name: "Deux idées" },
+  { id: "createurs", name: "Deux créateurs" },
+  { id: "miles-box", name: "La Miles Box" },
+  { id: "ecosysteme", name: "L'écosystème MILES" },
+  { id: "ensemble", name: "Construire la suite ensemble" },
+] as const;
 
 /** Données structurées schema.org de la page, générées depuis ce contenu. */
 export function buildStructuredData() {
@@ -37,13 +97,10 @@ export function buildStructuredData() {
   const webpage = `${SITE_URL}/#webpage`;
   const app = `${SITE_URL}/#app`;
   const product = `${SITE_URL}/#product`;
+  const images = STUDIO_RENDERS.map((render) => `${SITE_URL}${render.src}`);
   const sections = [
-    { id: "plan-decouvrir", name: "Vos données restent sur la box" },
-    { id: "plan-maitrise", name: "Vous gardez la main" },
-    { id: "plan-equipe", name: "Miles Box pour une équipe" },
-    { id: "plan-essayer", name: "Essayer Miles Box" },
-    { id: "avis", name: "Votre avis sur Miles Box" },
-    { id: "contact", name: "Contacter les deux développeurs" },
+    { id: "mp-hero", name: "Deux idées. Une ambition commune." },
+    ...STORY_SECTIONS.map((section) => ({ id: section.id, name: section.name })),
   ];
   return {
     "@context": "https://schema.org",
@@ -59,15 +116,22 @@ export function buildStructuredData() {
           width: 512,
           height: 512,
         },
-        brand: { "@type": "Brand", name: "Miles Box" },
+        brand: { "@type": "Brand", name: "MILES" },
         sameAs: [PUBLIC_REPO],
+        email: CONTACT_EMAIL,
+        contactPoint: {
+          "@type": "ContactPoint",
+          email: CONTACT_EMAIL,
+          contactType: "partenariats et contact",
+          availableLanguage: ["fr", "en"],
+        },
       },
       {
         "@type": "WebSite",
         "@id": website,
         url: root,
-        name: "Miles Box",
-        alternateName: ["Miles Companion", "Milescorp"],
+        name: "MILES",
+        alternateName: ["Miles Box", "Miles Companion", "Milescorp"],
         inLanguage: "fr",
         publisher: { "@id": org },
       },
@@ -85,14 +149,10 @@ export function buildStructuredData() {
           width: 1200,
           height: 630,
         },
-        image: [
-          `${SITE_URL}/assets/img/box-hero-light-960.webp`,
-          `${SITE_URL}/assets/img/box-detail-light-960.webp`,
-          `${SITE_URL}/assets/img/box-inside-light-960.webp`,
-        ],
+        image: images,
         inLanguage: "fr",
         datePublished: "2026-12-16",
-        dateModified: "2026-12-19",
+        dateModified: "2026-12-20",
         hasPart: sections.map((section) => ({
           "@type": "WebPageElement",
           "@id": `${SITE_URL}/#${section.id}`,
@@ -104,19 +164,18 @@ export function buildStructuredData() {
       {
         "@type": "SoftwareApplication",
         "@id": app,
-        name: "Miles Companion",
-        alternateName: ["Miles Box", "MILES"],
+        name: "MILES",
+        alternateName: ["Miles Companion", "Miles Box"],
         applicationCategory: "UtilitiesApplication",
-        operatingSystem: "Debian Linux, Web",
+        operatingSystem: "Web, Linux (prévu)",
         url: root,
         description:
-          "Logiciel de Miles Box : il lit les capteurs de la box, garde missions et souvenirs en local, demande votre accord avant une action sensible et laisse choisir le service d'IA.",
+          "Assistant personnel local : échanges textuels et mémoire fonctionnels ; actions sur l'ordinateur annoncées pour une prochaine version. Miles Companion est l'interface de contrôle et de personnalisation en cours de développement.",
         publisher: { "@id": org },
         featureList: [
-          "Mesures réelles des capteurs de la box",
-          "Mémoire, missions et routines locales",
-          "Confirmation explicite des actions sensibles",
-          "Choix du service d'IA sur la box",
+          "Échanges textuels avec l'assistant (prototype fonctionnel)",
+          "Mémoire des informations (prototype fonctionnel)",
+          "Interface de contrôle et de personnalisation en construction (Miles Companion)",
         ],
       },
       {
@@ -124,14 +183,10 @@ export function buildStructuredData() {
         "@id": product,
         name: "Miles Box",
         description:
-          "Boîtier prototype d'assistant IA local imaginé par Milescorp, imprimé en 3D. Non commercialisé en décembre 2026.",
-        brand: { "@type": "Brand", name: "Miles Box" },
+          "Boîtier Miles Box imaginé par Milescorp, conçu en 3D et imprimé. Projet en développement, non commercialisé en décembre 2026.",
+        brand: { "@type": "Brand", name: "MILES" },
         manufacturer: { "@id": org },
-        image: [
-          `${SITE_URL}/assets/img/box-hero-light-960.webp`,
-          `${SITE_URL}/assets/img/box-detail-light-960.webp`,
-          `${SITE_URL}/assets/img/box-inside-light-960.webp`,
-        ],
+        image: images,
         url: root,
       },
     ],

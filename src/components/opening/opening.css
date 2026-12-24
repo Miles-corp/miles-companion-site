@@ -1,0 +1,972 @@
+/* ==========================================================================
+   Ouverture MILES — phase 1, correction visuelle 03 bis (choix validés)
+   Écran noir très profond, mot MILES en serif contemporain (Fraunces),
+   séparation exacte au milieu du L avec un halo bleu électrique très discret
+   concentré sur la fente (violet en accent secondaire), bouton LANCER sombre
+   à fin liseré bleu lumineux, sortie cinématographique distincte de la
+   séparation du mot : éclat au clic puis volets horizontaux à liseré bleu qui
+   révèlent progressivement la présentation.
+   Les durées (var(--mv-t-*), --mp-reveal-ms) sont posées depuis
+   OPENING_TIMINGS (OpeningGate.tsx, Presentation.tsx) : source unique.
+   ========================================================================== */
+
+.mv-gate {
+  --mv-bg: #040506;
+  --mv-text: #f4f2ec;
+  --mv-ink: #0a0a0b;
+  --mv-blue: #3f7dff;
+  --mv-blue-bright: #9cc4ff;
+  --mv-violet: #7c5cff;
+  --mv-focus: #dbe8ff;
+  --mv-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --mv-word-size: min(26.8vw, 54vh);
+  --mv-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --mv-ease-panel: cubic-bezier(0.76, 0, 0.24, 1);
+  --mv-ease-exit: cubic-bezier(0.6, 0, 0.18, 1);
+  --mv-aura-w: calc(var(--mv-word-size) * 0.82);
+  --mv-aura-h: calc(var(--mv-word-size) * 1.35);
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  color: var(--mv-text);
+  font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif;
+  background: var(--mv-bg);
+  isolation: isolate;
+}
+
+.mv-gate *,
+.mv-gate *::before,
+.mv-gate *::after {
+  box-sizing: border-box;
+}
+
+.mv-gate:focus {
+  outline: none;
+}
+
+.mv-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Lien d'évitement (toujours disponible au clavier) ---------- */
+
+.mv-skip {
+  position: absolute;
+  left: 16px;
+  top: max(14px, env(safe-area-inset-top));
+  z-index: 6;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--mv-text);
+  color: var(--mv-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transform: translateY(-220%);
+  transition: transform 180ms ease;
+}
+
+.mv-skip:focus,
+.mv-skip:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--mv-focus);
+  outline-offset: 3px;
+}
+
+/* ---------- États 1 et 2 — écran noir et mot MILES ---------- */
+
+.mv-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mv-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  overflow: hidden;
+  background: var(--mv-bg);
+  will-change: transform;
+}
+
+.mv-panel--left {
+  left: 0;
+}
+
+.mv-panel--right {
+  left: 50%;
+}
+
+/* Halo bleu électrique très discret, concentré autour de la séparation
+   centrale du L : chaque panneau porte la moitié de l'ellipse, centrée sur
+   sa tranche. Le mot (couche au-dessus) reste ivoire pur ; le halo ne
+   déborde pas derrière tout le mot. Violet en accent secondaire, en frange. */
+.mv-panel::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  z-index: 0;
+  width: var(--mv-aura-w);
+  height: var(--mv-aura-h);
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(98, 158, 255, 0.46) 0%,
+    rgba(63, 125, 255, 0.28) 32%,
+    rgba(63, 125, 255, 0.16) 58%,
+    rgba(124, 92, 255, 0.08) 80%,
+    transparent 100%
+  );
+}
+
+.mv-panel--left::before {
+  right: calc(var(--mv-aura-w) * -0.5);
+}
+
+.mv-panel--right::before {
+  left: calc(var(--mv-aura-w) * -0.5);
+}
+
+.mv-curtain.is-ready .mv-panel::before {
+  animation: mv-aura-in 900ms var(--mv-ease-out) both;
+}
+
+.mv-curtain.is-open .mv-panel::before {
+  animation: mv-aura-out var(--mv-t-open, 900ms) var(--mv-ease-panel) both;
+}
+
+@keyframes mv-aura-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.72;
+  }
+}
+
+@keyframes mv-aura-out {
+  0% {
+    opacity: 0.72;
+  }
+  45% {
+    opacity: 0.36;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Liseré lumineux sur la tranche des panneaux : visible uniquement pendant
+   l'ouverture, jamais au repos. */
+.mv-panel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: min(12vw, 110px);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.mv-panel--left::after {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    rgba(190, 218, 255, 0.95) 0,
+    rgba(63, 125, 255, 0.55) 1px,
+    rgba(63, 125, 255, 0.18) 10px,
+    rgba(124, 92, 255, 0.06) 26px,
+    transparent 100%
+  );
+}
+
+.mv-panel--right::after {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    rgba(190, 218, 255, 0.95) 0,
+    rgba(63, 125, 255, 0.55) 1px,
+    rgba(63, 125, 255, 0.18) 10px,
+    rgba(124, 92, 255, 0.06) 26px,
+    transparent 100%
+  );
+}
+
+/* Chaque couche de mot couvre toute la largeur du portail : les deux copies
+   sont alignées au pixel près et chaque panneau masque ce qui dépasse. */
+.mv-word-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mv-panel--left .mv-word-layer {
+  left: 0;
+}
+
+.mv-panel--right .mv-word-layer {
+  left: -100%;
+}
+
+.mv-word,
+.mv-static-title {
+  font-family: var(--mv-serif);
+  font-weight: 800;
+  font-optical-sizing: auto;
+  font-variation-settings: "opsz" 144;
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--mv-text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mv-word {
+  display: inline-block;
+  font-size: var(--mv-word-size);
+  opacity: 0;
+  transform: translateX(var(--mv-shift, 0px));
+  text-rendering: geometricPrecision;
+}
+
+.mv-curtain.is-ready .mv-word {
+  animation: mv-word-in var(--mv-t-word-in, 620ms) var(--mv-ease-out) both;
+}
+
+@keyframes mv-word-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--mv-shift, 0px)) scale(0.972);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(var(--mv-shift, 0px)) scale(1);
+  }
+}
+
+/* Éclat central de séparation : bleu électrique au cœur, frange violette
+   secondaire. Invisible au repos, il n'accompagne que l'ouverture. */
+.mv-seam {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 2px;
+  margin-left: -1px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(124, 174, 255, 0.5) 20%,
+    #eaf2ff 50%,
+    rgba(124, 174, 255, 0.5) 80%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 14px 2px rgba(63, 125, 255, 0.72),
+    0 0 46px 8px rgba(63, 125, 255, 0.3),
+    0 0 110px 22px rgba(124, 92, 255, 0.17);
+}
+
+.mv-curtain.is-open .mv-seam {
+  animation: mv-seam-in var(--mv-t-beam, 560ms) ease-out both;
+}
+
+@keyframes mv-seam-in {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.3);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1.04);
+  }
+}
+
+/* Ouverture : les panneaux glissent symétriquement hors écran (50vw chacun). */
+.mv-curtain.is-open .mv-panel--left {
+  animation: mv-panel-out-left var(--mv-t-open, 900ms) var(--mv-ease-panel) both;
+}
+
+.mv-curtain.is-open .mv-panel--right {
+  animation: mv-panel-out-right var(--mv-t-open, 900ms) var(--mv-ease-panel) both;
+}
+
+.mv-curtain.is-open .mv-panel--left::after {
+  animation: mv-edge-glow var(--mv-t-open, 900ms) ease-out both;
+}
+
+.mv-curtain.is-open .mv-panel--right::after {
+  animation: mv-edge-glow var(--mv-t-open, 900ms) ease-out both;
+}
+
+@keyframes mv-panel-out-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes mv-panel-out-right {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes mv-edge-glow {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- État 3 — bouton LANCER ---------- */
+
+.mv-lancer-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(36px, 8vh, 76px);
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  animation: mv-lancer-wrap-in var(--mv-t-lancer, 620ms) var(--mv-ease-out) both;
+}
+
+/* Ambiance bleu électrique très discrète autour du bouton, jamais derrière
+   tout l'écran. */
+.mv-lancer-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    28% 18% at 50% 50%,
+    rgba(63, 125, 255, 0.09) 0%,
+    rgba(124, 92, 255, 0.03) 44%,
+    transparent 72%
+  );
+}
+
+@keyframes mv-lancer-wrap-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mv-static-title {
+  font-size: min(21vw, 32vh);
+  line-height: 0.8;
+}
+
+/* Bouton sombre, fin liseré bleu électrique lumineux. Le liseré et le halo
+   se renforcent légèrement au survol ; le focus clavier ajoute un contour
+   net de 2 px. */
+.mv-lancer {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(84vw, 420px);
+  height: 76px;
+  padding: 0;
+  border: 1px solid rgba(84, 144, 255, 0.62);
+  border-radius: 999px;
+  appearance: none;
+  background: linear-gradient(180deg, rgba(16, 21, 34, 0.92) 0%, rgba(7, 9, 15, 0.96) 100%);
+  color: var(--mv-text);
+  font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 rgba(160, 200, 255, 0.16),
+    inset 0 0 24px rgba(63, 125, 255, 0.07),
+    0 0 20px -4px rgba(63, 125, 255, 0.38),
+    0 0 54px -14px rgba(63, 125, 255, 0.34);
+  transition:
+    transform 240ms var(--mv-ease-out),
+    border-color 240ms ease,
+    background 240ms ease,
+    box-shadow 280ms ease;
+  animation: mv-lancer-pop var(--mv-t-lancer, 620ms) var(--mv-ease-out) 70ms backwards;
+}
+
+@keyframes mv-lancer-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Halo bleu doux derrière le bouton. */
+.mv-lancer::before {
+  content: "";
+  position: absolute;
+  inset: -34px;
+  z-index: -1;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(63, 125, 255, 0.2) 0%,
+    rgba(63, 125, 255, 0.07) 46%,
+    transparent 74%
+  );
+  opacity: 0.55;
+  transition: opacity 280ms ease;
+}
+
+.mv-lancer-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(140, 185, 255, 0.85);
+  box-shadow: 0 0 18px rgba(63, 125, 255, 0.5);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.mv-lancer-label {
+  position: relative;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+  text-transform: uppercase;
+  color: var(--mv-text);
+  text-shadow: 0 0 14px rgba(120, 165, 255, 0.35);
+  transition: opacity 160ms ease;
+}
+
+.mv-lancer:focus-visible {
+  outline: 2px solid var(--mv-focus);
+  outline-offset: 6px;
+  border-color: var(--mv-blue-bright);
+  box-shadow:
+    inset 0 1px 0 rgba(180, 210, 255, 0.22),
+    inset 0 0 26px rgba(63, 125, 255, 0.12),
+    0 0 0 8px rgba(63, 125, 255, 0.16),
+    0 0 34px -4px rgba(63, 125, 255, 0.6),
+    0 0 78px -18px rgba(63, 125, 255, 0.5);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mv-lancer:hover {
+    transform: translateY(-1px) scale(1.016);
+    border-color: rgba(130, 178, 255, 0.95);
+    background: linear-gradient(180deg, rgba(20, 27, 44, 0.95) 0%, rgba(9, 12, 20, 0.97) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(185, 212, 255, 0.22),
+      inset 0 0 28px rgba(63, 125, 255, 0.12),
+      0 0 26px -3px rgba(63, 125, 255, 0.58),
+      0 0 70px -16px rgba(63, 125, 255, 0.48);
+  }
+
+  .mv-lancer:hover::before {
+    opacity: 0.95;
+  }
+}
+
+/* Retour visuel immédiat au toucher et à la touche d'activation. */
+.mv-lancer[data-pressed="true"],
+.mv-lancer:active {
+  transform: scale(0.965);
+  border-color: #b9d4ff;
+  background: linear-gradient(180deg, rgba(12, 16, 27, 0.96) 0%, rgba(6, 8, 13, 0.98) 100%);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.4),
+    inset 0 0 24px rgba(63, 125, 255, 0.14),
+    0 0 34px -6px rgba(63, 125, 255, 0.55);
+}
+
+.mv-lancer[data-pressed="true"]::before,
+.mv-lancer:active::before {
+  opacity: 1;
+}
+
+/* ---------- État 4 — sortie cinématographique ---------- */
+
+.mv-gate[data-phase="leaving"] {
+  background: transparent;
+  pointer-events: none;
+}
+
+.mv-gate[data-phase="leaving"] .mv-lancer-wrap {
+  animation: none;
+  pointer-events: none;
+}
+
+.mv-gate[data-phase="leaving"] .mv-lancer-wrap::before {
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+/* Le bouton se comprime, éclate dans une lumière bleue, puis s'efface
+   pendant que les volets s'ouvrent. */
+.mv-gate[data-phase="leaving"] .mv-lancer {
+  animation: mv-lancer-launch 680ms var(--mv-ease-out) both;
+  border-color: #b9d4ff;
+}
+
+@keyframes mv-lancer-launch {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+    box-shadow:
+      0 0 20px -4px rgba(63, 125, 255, 0.38),
+      0 0 54px -14px rgba(63, 125, 255, 0.34);
+  }
+  14% {
+    transform: scale(0.945);
+    opacity: 1;
+  }
+  34% {
+    transform: scale(1.035);
+    opacity: 1;
+    background: rgba(18, 26, 46, 0.9);
+    box-shadow:
+      0 0 0 12px rgba(63, 125, 255, 0.14),
+      0 0 60px -4px rgba(63, 125, 255, 0.62),
+      0 0 120px -10px rgba(124, 92, 255, 0.35);
+  }
+  100% {
+    transform: scale(1.13);
+    opacity: 0;
+    border-color: rgba(185, 212, 255, 0);
+    box-shadow:
+      0 0 0 26px rgba(63, 125, 255, 0),
+      0 0 90px 0 rgba(63, 125, 255, 0);
+  }
+}
+
+.mv-gate[data-phase="leaving"] .mv-lancer-label {
+  animation: mv-label-out 200ms ease 70ms both;
+}
+
+@keyframes mv-label-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.mv-gate[data-phase="leaving"] .mv-lancer-ring {
+  animation: mv-ring 780ms var(--mv-ease-out) both;
+}
+
+.mv-gate[data-phase="leaving"] .mv-lancer-ring--2 {
+  animation-duration: 860ms;
+  animation-delay: 110ms;
+}
+
+@keyframes mv-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.mv-gate[data-phase="leaving"] .mv-lancer::before {
+  animation: mv-halo 780ms var(--mv-ease-out) both;
+}
+
+@keyframes mv-halo {
+  0% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+/* Volets noirs de sortie : ils couvrent encore la page au clic, puis
+   s'écartent depuis le centre avec une courbe plus douce et plus tardive
+   que la séparation du mot, en révélant progressivement la présentation.
+   Leur tranche porte une traînée lumineuse bleue (violet en frange). */
+.mv-exit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mv-exit-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: var(--mv-bg);
+  will-change: transform;
+}
+
+.mv-exit-panel--left {
+  left: 0;
+}
+
+.mv-exit-panel--right {
+  left: 50%;
+}
+
+.mv-exit-panel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(26vw, 280px);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.mv-exit-panel--left::after {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    rgba(150, 195, 255, 0.62) 0,
+    rgba(63, 125, 255, 0.28) 2px,
+    rgba(63, 125, 255, 0.12) 18px,
+    rgba(124, 92, 255, 0.06) 78px,
+    transparent 100%
+  );
+  animation: mv-exit-edge var(--mv-t-exit-open, 880ms) ease-out var(--mv-t-reveal-delay, 260ms) both;
+}
+
+.mv-exit-panel--right::after {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    rgba(150, 195, 255, 0.62) 0,
+    rgba(63, 125, 255, 0.28) 2px,
+    rgba(63, 125, 255, 0.12) 18px,
+    rgba(124, 92, 255, 0.06) 78px,
+    transparent 100%
+  );
+  animation: mv-exit-edge var(--mv-t-exit-open, 880ms) ease-out var(--mv-t-reveal-delay, 260ms) both;
+}
+
+.mv-gate[data-phase="leaving"] .mv-exit-panel--left {
+  animation: mv-exit-left var(--mv-t-exit-open, 880ms) var(--mv-ease-exit)
+    var(--mv-t-reveal-delay, 260ms) both;
+}
+
+.mv-gate[data-phase="leaving"] .mv-exit-panel--right {
+  animation: mv-exit-right var(--mv-t-exit-open, 880ms) var(--mv-ease-exit)
+    var(--mv-t-reveal-delay, 260ms) both;
+}
+
+@keyframes mv-exit-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes mv-exit-right {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes mv-exit-edge {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Éclats au clic : halo et faisceau horizontal bleus (signature du bouton).
+   Aucune fente verticale ici : la séparation verticale appartient au mot. */
+.mv-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mv-flash-bloom {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 80vmin;
+  height: 80vmin;
+  margin: -40vmin 0 0 -40vmin;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(130, 178, 255, 0.24) 0%,
+    rgba(63, 125, 255, 0.11) 30%,
+    rgba(124, 92, 255, 0.05) 50%,
+    transparent 70%
+  );
+  animation: mv-bloom var(--mv-t-bloom, 920ms) var(--mv-ease-out) both;
+}
+
+@keyframes mv-bloom {
+  from {
+    transform: scale(0.18);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.mv-flash-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(63, 125, 255, 0.25) 12%,
+    rgba(170, 205, 255, 0.92) 50%,
+    rgba(63, 125, 255, 0.25) 88%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 22px 2px rgba(63, 125, 255, 0.45),
+    0 0 70px 14px rgba(124, 92, 255, 0.14);
+  animation: mv-beam var(--mv-t-beam, 560ms) var(--mv-ease-out) both;
+}
+
+@keyframes mv-beam {
+  from {
+    transform: scaleX(0.06);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1.08);
+    opacity: 0;
+  }
+}
+
+/* ---------- Arrivée de la présentation derrière les volets ---------- */
+
+.mp--behind {
+  opacity: 0;
+}
+
+/* Le titre reçoit le focus après le lancement sans contour visuel disgracieux. */
+.mp #mp-hero-title:focus,
+.mp #mp-hero-title:focus-visible {
+  outline: none;
+}
+
+/* La page se pose pendant que les volets s'écartent (durée : OPENING_TIMINGS.settle,
+   posée par Presentation.tsx dans --mp-reveal-ms). Sans fill forwards : après
+   l'animation, aucune transformation ne subsiste sur <main>. */
+.mp--reveal {
+  animation: mp-reveal-settle var(--mp-reveal-ms, 1100ms) cubic-bezier(0.16, 1, 0.3, 1)
+    backwards;
+}
+
+@keyframes mp-reveal-settle {
+  from {
+    opacity: 0;
+    transform: scale(1.016);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Petits écrans et paysage bas ---------- */
+
+@media (max-width: 480px) {
+  .mv-lancer-label {
+    font-size: 13px;
+    letter-spacing: 0.32em;
+    padding-left: 0.32em;
+  }
+
+  /* Sur petit écran, l'éclat de séparation reste fin et proportionné. */
+  .mv-seam {
+    box-shadow:
+      0 0 9px 1px rgba(63, 125, 255, 0.68),
+      0 0 26px 4px rgba(63, 125, 255, 0.26),
+      0 0 58px 10px rgba(124, 92, 255, 0.14);
+  }
+
+  .mv-panel::after {
+    width: min(18vw, 72px);
+  }
+}
+
+@media (max-height: 480px) {
+  .mv-lancer-wrap {
+    gap: 18px;
+  }
+
+  .mv-lancer {
+    height: 64px;
+  }
+
+  .mv-static-title {
+    font-size: min(19vw, 28vh);
+  }
+}
+
+/* ---------- Mouvement réduit : états finaux fixes, aucun glissement ---------- */
+
+@media (min-width: 999999px) {
+  .mv-gate *,
+  .mv-gate *::before,
+  .mv-gate *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Le mot MILES reste affiché fixes pendant 1 700 ms (sans apparition ni
+     glissement) avec son halo discret ; la fente lumineuse ne sert qu'à
+     l'ouverture animée. */
+  .mv-curtain.is-ready .mv-word {
+    opacity: 1;
+  }
+
+  .mv-curtain.is-ready .mv-panel::before {
+    opacity: 0.72;
+  }
+
+  .mv-seam {
+    display: none;
+  }
+
+  /* Passage très court et discret vers LANCER, sans déplacement. */
+  .mv-gate .mv-lancer-wrap {
+    animation: mv-fade-in 180ms linear both !important;
+  }
+
+  @keyframes mv-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .mv-lancer[data-pressed="true"],
+  .mv-lancer:active {
+    transform: none;
+  }
+
+  .mp--reveal {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Variante directe / aperçu inline ---------- */
+
+.mv-gate--inline {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+}
+
+/* Variante directe : dès que les panneaux s'écartent, le portail devient
+   transparent pour révéler la page derrière le rideau (pas d'écran noir). */
+.mv-gate[data-variant="direct"][data-open="true"] {
+  background: transparent;
+}
+
+.mv-gate[data-variant="direct"] .mv-skip {
+  z-index: 7;
+}

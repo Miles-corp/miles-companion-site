@@ -1,0 +1,178 @@
+/* Séquence 3D : pupitre en marbre + Miles Box → caméra → logo plein écran */
+
+.mc-logo-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 72% 60% at 50% 40%, #0a1a36 0%, #050b18 52%, #02040a 100%);
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.mc-logo-atmo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mc-logo-sky {
+  position: absolute;
+  left: 50%;
+  top: -22%;
+  width: min(76vw, 1020px);
+  height: 128%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 40% 66% at 50% 0%,
+    rgba(190, 228, 255, 0.75) 0%,
+    rgba(80, 145, 255, 0.3) 36%,
+    transparent 74%
+  );
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+.mc-logo-rays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mc-logo-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 76% 70% at 50% 48%, transparent 40%, rgba(2, 4, 10, 0.72) 100%),
+    linear-gradient(180deg, rgba(2, 4, 10, 0.18) 0%, transparent 26%, transparent 68%, rgba(2, 4, 10, 0.78) 100%);
+  pointer-events: none;
+}
+
+.mc-logo-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+}
+
+.mc-logo-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  opacity: 0.9;
+}
+
+.mc-logo-fallback img {
+  width: min(66vw, 720px);
+  height: auto;
+  filter: drop-shadow(0 34px 60px rgba(0, 0, 0, 0.7));
+}
+
+.mc-logo-lid-mark {
+  position: absolute;
+  z-index: 4;
+  left: var(--lid-x, 50%);
+  top: var(--lid-y, 44%);
+  width: var(--lid-size, clamp(58px, 7.4vw, 108px));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  filter:
+    drop-shadow(0 0 14px rgba(120, 220, 255, 0.95))
+    drop-shadow(0 0 34px rgba(60, 150, 255, 0.75));
+  will-change: transform, opacity;
+  animation: mc-lid-pulse 1.5s ease-in-out infinite;
+}
+
+.mc-logo-lid-mark img,
+.mc-logo-emerge img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes mc-lid-pulse {
+  0%,
+  100% {
+    filter:
+      drop-shadow(0 0 12px rgba(120, 220, 255, 0.85))
+      drop-shadow(0 0 28px rgba(60, 150, 255, 0.65));
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 22px rgba(170, 240, 255, 1))
+      drop-shadow(0 0 48px rgba(80, 175, 255, 0.9));
+  }
+}
+
+.mc-logo-emerge {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  /* Grande taille de rendu : le logo est ensuite réduit par transform pour
+     coïncider avec le couvercle, puis agrandi jusqu'au plein écran sans
+     jamais être étiré depuis une petite bitmap. */
+  width: 200vmin;
+  height: 200vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.mc-logo-emerge::before {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(140, 225, 255, 0.55) 0%,
+    rgba(56, 130, 246, 0.32) 38%,
+    transparent 70%
+  );
+  filter: blur(18px);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.mc-logo-emerge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.mc-logo-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 50%, #ffffff 0%, #d9efff 30%, #7ebcff 58%, #2f6fe8 100%);
+  mix-blend-mode: screen;
+}
+
+.mc-logo-stage .mc-skip {
+  z-index: 12;
+  pointer-events: auto;
+}
+
+@media (max-width: 760px) {
+  .mc-logo-lid-mark {
+    width: var(--lid-size, 62px);
+  }
+}

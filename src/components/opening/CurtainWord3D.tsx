@@ -1,0 +1,628 @@
+import { useEffect, useState } from "react";
+import type { MutableRefObject, RefObject } from "react";
+import type {
+  BufferGeometry,
+  Group,
+  Material,
+  Mesh,
+  MeshPhysicalMaterial,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+  WebGLRenderer,
+} from "three";
+import "./curtain-word3d.css";
+
+/**
+ * Repères de l'ouverture (en secondes), partagés entre la timeline GSAP
+ * (CurtainReveal) et la scène WebGL des lettres (CurtainWord3D).
+ *
+ * 0 → 1,10  : M et I arrivent de la gauche, L du haut, E et S de la droite.
+ * 1,10→1,32 : le mot est formé, respiration et reflet.
+ * 1,32→2,24 : le mot fait un tour complet sur son axe horizontal (cercle).
+ * 2,24→2,78 : M, I, E, S sortent de l'écran ; L reste et se couche.
+ * 2,78→3,40 : la grande barre du L devient horizontale et remplit l'écran.
+ * 3,30→4,62 : le site apparaît en miniature puis grandit jusqu'à plein écran.
+ */
+export const OPENING_TIMES = {
+  convergeEnd: 2.35,
+  spinStart: 2.75,
+  spinEnd: 4.45,
+  exitStart: 4.45,
+  exitEnd: 5.2,
+  barStart: 5.2,
+  barFull: 6.15,
+  revealAt: 6.1,
+  flashInAt: 5.55,
+  flashPeakAt: 6.15,
+  flashOutAt: 6.15,
+  gateFadeAt: 6.18,
+  finishAt: 9.65,
+} as const;
+
+type LetterName = "M" | "I" | "L" | "E" | "S";
+type EnterDir = "left" | "top" | "right";
+type ExitDir = "left" | "right";
+
+interface LetterSpec {
+  enter: {
+    dir: EnterDir;
+    delay: number;
+    duration: number;
+    ease: "outQuart" | "outCubic" | "inOutCubic";
+    rx: number;
+    ry: number;
+    rz: number;
+    yDrift: number;
+    arc: number;
+  };
+  exit: {
+    dir: ExitDir;
+    dy: number;
+    dz: number;
+    rx: number;
+    ry: number;
+    rz: number;
+  };
+}
+
+const LETTER_SPECS: Record<LetterName, LetterSpec> = {
+  M: {
+    // Départ vif puis pose rapide : la plus rapide des cinq.
+    enter: { dir: "left", delay: 0, duration: 1.3, ease: "outQuart", rx: 0.16, ry: 1.12, rz: -0.46, yDrift: 0.06, arc: -0.04 },
+    exit: { dir: "left", dy: 0.42, dz: 0.7, rx: -0.5, ry: -1.35, rz: 0.9 },
+  },
+  I: {
+    // Un peu plus lente, avec un flottement au milieu du trajet.
+    enter: { dir: "left", delay: 0.22, duration: 1.7, ease: "inOutCubic", rx: -0.18, ry: 0.88, rz: 0.36, yDrift: -0.1, arc: -0.28 },
+    exit: { dir: "left", dy: -0.38, dz: 0.4, rx: 0.75, ry: -1.1, rz: -0.7 },
+  },
+  L: {
+    // Descente lente et posée : le L prend son temps avant de flotter.
+    enter: { dir: "top", delay: 0.05, duration: 2.05, ease: "inOutCubic", rx: -1.05, ry: 0.18, rz: 0.25, yDrift: 0, arc: 0 },
+    exit: { dir: "left", dy: 0, dz: 0, rx: 0, ry: 0, rz: 0 },
+  },
+  E: {
+    enter: { dir: "right", delay: 0.15, duration: 1.45, ease: "outCubic", rx: 0.14, ry: -1.02, rz: -0.36, yDrift: 0.05, arc: 0.08 },
+    exit: { dir: "right", dy: 0.4, dz: 0.55, rx: -0.55, ry: 1.25, rz: -0.85 },
+  },
+  S: {
+    // Arrivée plus souple que E, pour désynchroniser la droite.
+    enter: { dir: "right", delay: 0.1, duration: 1.75, ease: "inOutCubic", rx: -0.14, ry: -1.15, rz: 0.42, yDrift: -0.06, arc: 0.24 },
+    exit: { dir: "right", dy: -0.36, dz: 0.75, rx: 0.65, ry: 1.35, rz: 0.75 },
+  },
+};
+
+/**
+ * Décalage volontaire de chaque lettre : le mot « MILES » n'est jamais posé
+ * bien droit sur une ligne fixe. Chaque lettre a sa propre hauteur, son
+ * inclinaison et un léger flottement continu (désynchronisé par `phase`).
+ */
+const LETTER_STYLE: Record<
+  LetterName,
+  { dx: number; dy: number; dz: number; rx: number; ry: number; rz: number; phase: number; drift: number }
+> = {
+  M: { dx: -0.03, dy: 0.085, dz: 0.02, rx: 0.1, ry: -0.22, rz: -0.16, phase: 0.2, drift: 0.04 },
+  I: { dx: 0.02, dy: -0.08, dz: -0.03, rx: -0.08, ry: 0.26, rz: 0.15, phase: 1.4, drift: 0.05 },
+  L: { dx: 0.0, dy: 0.03, dz: 0.01, rx: 0.05, ry: 0.12, rz: -0.09, phase: 2.5, drift: 0.035 },
+  E: { dx: -0.02, dy: 0.07, dz: 0.04, rx: -0.1, ry: -0.24, rz: 0.13, phase: 3.3, drift: 0.045 },
+  S: { dx: 0.03, dy: -0.09, dz: 0.0, rx: 0.12, ry: 0.2, rz: -0.17, phase: 4.2, drift: 0.055 },
+};
+
+interface LetterRuntime {
+  name: LetterName;
+  mesh: Object3D;
+  basePos: { x: number; y: number; z: number };
+  half: { x: number; y: number };
+  stemLocalX: number;
+  stemHalfThickness: number;
+  spec: LetterSpec;
+}
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3);
+const easeOutQuart = (x: number) => 1 - Math.pow(1 - x, 4);
+const easeInOutCubic = (x: number) =>
+  x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const enterEase = (kind: "outQuart" | "outCubic" | "inOutCubic", x: number) =>
+  kind === "outQuart" ? easeOutQuart(x) : kind === "inOutCubic" ? easeInOutCubic(x) : easeOutCubic(x);
+
+export function CurtainWord3D({
+  onError,
+  onReady,
+  targetCanvasRef,
+  timeRef,
+}: {
+  onError?: () => void;
+  onReady?: () => void;
+  targetCanvasRef?: RefObject<HTMLCanvasElement | null>;
+  timeRef?: MutableRefObject<number>;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const canvas = targetCanvasRef?.current;
+    if (!canvas) return undefined;
+    let alive = true;
+    let raf = 0;
+    let renderer: WebGLRenderer | null = null;
+    let cleanupFns: Array<() => void> = [];
+    let readySent = false;
+    let modelReady = false;
+    let letters: LetterRuntime[] = [];
+    let wordGroup: Group | null = null;
+    let chrome: MeshPhysicalMaterial | null = null;
+    let edge: MeshPhysicalMaterial | null = null;
+    let wordWidth = 1.9;
+    let baseDistance = 3.4;
+    const view = { halfWidth: 1.1875, halfHeight: 0.742 };
+    let camera: PerspectiveCamera | null = null;
+    let scene: Scene | null = null;
+
+    const start = async () => {
+      let THREE: typeof import("three");
+      let GLTFLoader: typeof import("three/examples/jsm/loaders/GLTFLoader.js").GLTFLoader;
+      let DRACOLoader: typeof import("three/examples/jsm/loaders/DRACOLoader.js").DRACOLoader;
+      try {
+        [THREE, { GLTFLoader }, { DRACOLoader }] = await Promise.all([
+          import("three"),
+          import("three/examples/jsm/loaders/GLTFLoader.js"),
+          import("three/examples/jsm/loaders/DRACOLoader.js"),
+        ]);
+      } catch {
+        if (alive) {
+          setFailed(true);
+          onError?.();
+        }
+        return;
+      }
+      if (!alive) return;
+
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+        });
+      } catch {
+        if (alive) {
+          setFailed(true);
+          onError?.();
+        }
+        return;
+      }
+      renderer.setClearColor(0x000000, 0);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
+
+      // Environnement studio procédural pour des reflets métalliques crédibles.
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      const addPanel = (
+        w: number,
+        h: number,
+        pos: [number, number, number],
+        color: number,
+        intensity: number,
+      ) => {
+        const panel = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(color).multiplyScalar(intensity),
+            side: THREE.DoubleSide,
+          }),
+        );
+        panel.position.set(pos[0], pos[1], pos[2]);
+        panel.lookAt(0, 0, 0);
+        envScene.add(panel);
+      };
+      addPanel(6.5, 2.6, [0, 4.2, 1.8], 0xffffff, 4.6);
+      addPanel(4.8, 2.8, [0.2, 1.3, 5.2], 0xffffff, 3.4);
+      addPanel(2.2, 3.2, [-4.2, 1.2, 1.4], 0x4c9bff, 2.8);
+      addPanel(2.0, 3.0, [4.4, 0.6, 0.8], 0x5ce8ff, 2.4);
+      addPanel(3.8, 1.6, [0.4, -2.4, 2.6], 0xdfeaff, 1.8);
+      const envTexture = pmrem.fromScene(envScene, 0.04).texture;
+      envScene.traverse((object) => {
+        const mesh = object as Mesh;
+        if (mesh.isMesh) {
+          mesh.geometry.dispose();
+          (mesh.material as Material).dispose();
+        }
+      });
+      scene.environment = envTexture;
+      scene.environmentIntensity = 1.15;
+
+      scene.add(new THREE.HemisphereLight(0xdcecff, 0x081226, 0.85));
+      const sky = new THREE.DirectionalLight(0xffffff, 4.2);
+      sky.position.set(0.3, 4.5, 2.2);
+      scene.add(sky);
+      const rimBlue = new THREE.DirectionalLight(0x3f8dff, 2.6);
+      rimBlue.position.set(-3.4, 1.4, -1.4);
+      scene.add(rimBlue);
+      const rimCyan = new THREE.DirectionalLight(0x66f2ff, 2.0);
+      rimCyan.position.set(3.2, 0.6, -1.8);
+      scene.add(rimCyan);
+      const fill = new THREE.DirectionalLight(0xdbe9ff, 1.0);
+      fill.position.set(0, -1.2, 2.4);
+      scene.add(fill);
+
+      const baseEmissive = new THREE.Color("#2f6fff");
+      const edgeEmissive = new THREE.Color("#2f7bff");
+      const barEmissive = new THREE.Color("#cfe4ff");
+      chrome = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color("#f4f9ff"),
+        metalness: 1,
+        roughness: 0.09,
+        clearcoat: 1,
+        clearcoatRoughness: 0.06,
+        envMapIntensity: 2.4,
+        emissive: baseEmissive.clone(),
+        emissiveIntensity: 0.05,
+      });
+      edge = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color("#9fc4ff"),
+        metalness: 1,
+        roughness: 0.28,
+        envMapIntensity: 1.3,
+        emissive: edgeEmissive.clone(),
+        emissiveIntensity: 0.12,
+      });
+
+      const resize = () => {
+        if (!renderer || !camera) return;
+        const rect = canvas.getBoundingClientRect();
+        const cssWidth = Math.max(1, rect.width || window.innerWidth || 1280);
+        const cssHeight = Math.max(1, rect.height || window.innerHeight || 720);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+        renderer.setPixelRatio(1);
+        renderer.setSize(Math.round(cssWidth * dpr), Math.round(cssHeight * dpr), false);
+        camera.aspect = cssWidth / cssHeight;
+        camera.updateProjectionMatrix();
+        const vfov = (camera.fov * Math.PI) / 180;
+        const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+        const fitWidth = wordWidth / 0.8;
+        const fitHeight = 0.72 / 0.5;
+        baseDistance = Math.max(
+          fitWidth / (2 * Math.tan(hfov / 2)),
+          fitHeight / (2 * Math.tan(vfov / 2)),
+        );
+        view.halfHeight = Math.tan(vfov / 2) * baseDistance;
+        view.halfWidth = view.halfHeight * camera.aspect;
+      };
+
+      window.addEventListener("resize", resize);
+      cleanupFns.push(() => window.removeEventListener("resize", resize));
+      let resizeObserver: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(() => resize());
+        resizeObserver.observe(canvas);
+        cleanupFns.push(() => resizeObserver?.disconnect());
+      }
+
+      const geometries = new Set<BufferGeometry>();
+      const materials = new Set<Material>();
+
+      const loader = new GLTFLoader();
+      // Modèle compressé Draco : 884 Ko au lieu de 8,96 Mo, même géométrie.
+      const draco = new DRACOLoader();
+      draco.setDecoderPath("/assets/draco/");
+      loader.setDRACOLoader(draco);
+      cleanupFns.push(() => {
+        try {
+          draco.dispose();
+        } catch {
+          /* ignore */
+        }
+      });
+      loader.load(
+        "/assets/models/miles-text.glb",
+        (gltf) => {
+          if (!alive) return;
+          const root = gltf.scene;
+          const found = new Map<string, Mesh>();
+          root.updateMatrixWorld(true);
+          root.traverse((object) => {
+            const mesh = object as Mesh;
+            if (!mesh.isMesh) return;
+            const name = (mesh.name || "").toUpperCase() as LetterName;
+            if (LETTER_SPECS[name] && !found.has(name)) found.set(name, mesh);
+          });
+
+          // Repli de sécurité : si les noms manquent, on prend les enfants dans l'ordre.
+          if (found.size < 5) {
+            found.clear();
+            const ordered = [...root.children]
+              .filter((child) => (child as Mesh).isMesh)
+              .sort((a, b) => a.position.x - b.position.x) as Mesh[];
+            (Object.keys(LETTER_SPECS) as LetterName[]).forEach((name, index) => {
+              if (ordered[index]) found.set(name, ordered[index]);
+            });
+          }
+          if (found.size < 5) {
+            setFailed(true);
+            onError?.();
+            return;
+          }
+
+          wordGroup = new THREE.Group();
+          scene?.add(wordGroup);
+
+          let minX = Infinity;
+          let maxX = -Infinity;
+          letters = [];
+          (Object.keys(LETTER_SPECS) as LetterName[]).forEach((name) => {
+            const mesh = found.get(name);
+            if (!mesh) return;
+            mesh.geometry.computeVertexNormals();
+            mesh.geometry.computeBoundingBox();
+            const box = mesh.geometry.boundingBox;
+            if (!box) return;
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            minX = Math.min(minX, mesh.position.x - size.x / 2);
+            maxX = Math.max(maxX, mesh.position.x + size.x / 2);
+            geometries.add(mesh.geometry);
+            materials.add(chrome!);
+            materials.add(edge!);
+            mesh.material = chrome!;
+            const rim = new THREE.Mesh(mesh.geometry, edge!);
+            rim.position.set(0, 0, -0.018);
+            rim.scale.setScalar(0.998);
+            mesh.add(rim);
+
+            // La tige du L est sur la gauche de sa boîte ; on mémorise son
+            // centre local pour pouvoir la couper/centrer à l'horizontale.
+            const half = { x: size.x / 2, y: size.y / 2 };
+            letters.push({
+              name,
+              mesh,
+              basePos: { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z },
+              half,
+              stemLocalX: -half.x * 0.436,
+              stemHalfThickness: half.x * 0.354,
+              spec: LETTER_SPECS[name],
+            });
+            wordGroup?.add(mesh);
+          });
+          wordWidth = Math.max(1.9, maxX - minX);
+          resize();
+
+            const restPose = (letter: LetterRuntime, at: number) => {
+              const style = LETTER_STYLE[letter.name];
+              const wobble = Math.sin(at * 1.35 + style.phase);
+              const wobble2 = Math.cos(at * 1.05 + style.phase * 1.6);
+              return {
+                x: letter.basePos.x + style.dx,
+                y: letter.basePos.y + style.dy + style.drift * wobble,
+                z: letter.basePos.z + style.dz + style.drift * 0.5 * wobble2,
+                rx: style.rx + style.drift * 0.6 * wobble2,
+                ry: style.ry + style.drift * 1.1 * wobble,
+                rz: style.rz + style.drift * 0.8 * wobble2,
+              };
+            };
+
+            const apply = (t: number) => {
+            if (!wordGroup || !renderer || !camera || !scene || !chrome || !edge) return;
+            renderer.toneMappingExposure = 1.18;
+            wordGroup.rotation.set(0, 0, 0);
+            wordGroup.position.set(0, 0, 0);
+            wordGroup.scale.setScalar(1);
+            chrome.emissive.copy(baseEmissive);
+            chrome.emissiveIntensity = 0.05;
+            edge.emissive.copy(edgeEmissive);
+            edge.emissiveIntensity = 0.12;
+            for (const letter of letters) {
+              letter.mesh.visible = true;
+              // Pose « bancale » : jamais alignée sur une ligne droite fixe.
+              const rest = restPose(letter, t);
+              letter.mesh.position.set(rest.x, rest.y, rest.z);
+              letter.mesh.rotation.set(rest.rx, rest.ry, rest.rz);
+              letter.mesh.scale.setScalar(1);
+            }
+
+            // 1) Arrivée des lettres depuis les bords de l'écran.
+            if (t < OPENING_TIMES.convergeEnd + 0.1) {
+              for (const letter of letters) {
+                const spec = letter.spec.enter;
+                const p = clamp01((t - spec.delay) / spec.duration);
+                if (p >= 1) continue;
+                const e = enterEase(spec.ease, p);
+                const re = enterEase(spec.ease, p);
+                const rest = restPose(letter, t);
+                const startX =
+                  spec.dir === "left"
+                    ? -view.halfWidth - letter.half.x - 0.4
+                    : spec.dir === "right"
+                      ? view.halfWidth + letter.half.x + 0.4
+                      : rest.x + 0.06;
+                const startY =
+                  spec.dir === "top"
+                    ? view.halfHeight + letter.half.y + 0.42
+                    : rest.y + spec.yDrift;
+                const startZ = spec.dir === "top" ? 0.45 : 0.65;
+                const arc = Math.sin(p * Math.PI) * spec.arc;
+                letter.mesh.position.set(
+                  lerp(startX, rest.x, e),
+                  lerp(startY, rest.y, e) + arc,
+                  lerp(startZ, rest.z, e),
+                );
+                letter.mesh.rotation.set(
+                  lerp(spec.rx, rest.rx, re),
+                  lerp(spec.ry, rest.ry, re),
+                  lerp(spec.rz, rest.rz, re),
+                );
+                letter.mesh.scale.setScalar(lerp(1.14, 1, e));
+              }
+            }
+
+            // 2) Courte respiration quand le mot est formé.
+            if (t >= OPENING_TIMES.convergeEnd && t < OPENING_TIMES.spinStart) {
+              const p = clamp01(
+                (t - OPENING_TIMES.convergeEnd) /
+                  (OPENING_TIMES.spinStart - OPENING_TIMES.convergeEnd),
+              );
+              const pulse = Math.sin(p * Math.PI);
+              wordGroup.scale.setScalar(1 + 0.025 * pulse);
+              wordGroup.rotation.y = 0.04 * pulse;
+            }
+
+            // 3) Tour complet du mot sur son axe horizontal : le bas monte,
+            //    le haut descend, comme une roue en 3D.
+            if (t >= OPENING_TIMES.spinStart && t < OPENING_TIMES.spinEnd) {
+              const p = clamp01(
+                (t - OPENING_TIMES.spinStart) /
+                  (OPENING_TIMES.spinEnd - OPENING_TIMES.spinStart),
+              );
+              const e = easeInOutCubic(p);
+              const arc = Math.sin(e * Math.PI);
+              wordGroup.rotation.x = -Math.PI * 2 * e;
+              wordGroup.rotation.y = -0.15 * arc;
+              wordGroup.scale.setScalar(1 + 0.06 * arc);
+              wordGroup.position.y = 0.03 * arc;
+            }
+
+            // 4) Sortie des autres lettres, puis le L reste et se couche.
+            if (t >= OPENING_TIMES.exitStart) {
+              const pExit = clamp01(
+                (t - OPENING_TIMES.exitStart) /
+                  (OPENING_TIMES.exitEnd - OPENING_TIMES.exitStart),
+              );
+              const eExitMove = easeInOutCubic(pExit);
+              const eOut = Math.pow(pExit, 2.5);
+              const pBar = clamp01(
+                (t - OPENING_TIMES.barStart) /
+                  (OPENING_TIMES.barFull - OPENING_TIMES.barStart),
+              );
+              const eBar = Math.pow(pBar, 2.2);
+
+              for (const letter of letters) {
+                if (letter.name === "L") continue;
+                const spec = letter.spec.exit;
+                const rest = restPose(letter, t);
+                const targetX =
+                  spec.dir === "left"
+                    ? -view.halfWidth - letter.half.x - 0.55
+                    : view.halfWidth + letter.half.x + 0.55;
+                const targetY = rest.y + spec.dy;
+                const targetZ = rest.z + spec.dz;
+                letter.mesh.position.set(
+                  lerp(rest.x, targetX, eOut),
+                  lerp(rest.y, targetY, eOut),
+                  lerp(rest.z, targetZ, eOut),
+                );
+                letter.mesh.rotation.set(
+                  rest.rx + spec.rx * eOut,
+                  rest.ry + spec.ry * eOut,
+                  rest.rz + spec.rz * eOut,
+                );
+                if (pExit >= 1) letter.mesh.visible = false;
+              }
+
+              const l = letters.find((letter) => letter.name === "L");
+              if (l) {
+                const rest = restPose(l, t);
+                const rotZ = (-Math.PI / 2) * eExitMove;
+                const sExit = lerp(1, 1.7, eExitMove);
+                let s = sExit;
+                if (t >= OPENING_TIMES.barStart) {
+                  const coverX =
+                    (view.halfWidth * 2 * 1.06) / Math.max(0.001, l.half.y * 2);
+                  const coverY =
+                    (view.halfHeight * 2 * 1.08) / Math.max(0.001, l.stemHalfThickness * 2);
+                  const sCover = Math.max(coverX, coverY);
+                  s = lerp(1.7, sCover, eBar);
+                }
+                const rvx = l.stemLocalX * Math.cos(rotZ);
+                const rvy = l.stemLocalX * Math.sin(rotZ);
+                const centerX = -rvx * s;
+                const centerY = -rvy * s;
+                l.mesh.position.set(
+                  lerp(rest.x, centerX, eExitMove),
+                  lerp(rest.y, centerY, eExitMove),
+                  lerp(rest.z, 0, eExitMove),
+                );
+                l.mesh.rotation.set(
+                  lerp(rest.rx, 0, eExitMove),
+                  lerp(rest.ry, 0, eExitMove),
+                  lerp(rest.rz, rotZ, eExitMove),
+                );
+                // Échelle uniforme : aucune déformation ni écrasement du L.
+                l.mesh.scale.setScalar(s);
+                if (t >= OPENING_TIMES.barStart) {
+                  const glow = Math.pow(pBar, 1.5);
+                  chrome!.emissive.copy(baseEmissive).lerp(barEmissive, glow);
+                  chrome!.emissiveIntensity = 0.05 + 1.1 * glow;
+                  edge!.emissive.copy(edgeEmissive).lerp(barEmissive, glow);
+                  edge!.emissiveIntensity = 0.12 + 0.8 * glow;
+                  renderer.toneMappingExposure = 1.18 + 0.36 * glow;
+                }
+              }
+            }
+
+            camera.position.set(0, 0.06, baseDistance);
+            camera.lookAt(0, 0, 0);
+            renderer.render(scene, camera);
+            modelReady = true;
+            if (modelReady && !readySent) {
+              readySent = true;
+              onReady?.();
+            }
+          };
+
+          const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+          const frame = () => {
+            raf = requestAnimationFrame(frame);
+            if (!alive || !renderer) return;
+            if (document.hidden) return;
+            const t = reduce ? 1.2 : Math.max(0, timeRef?.current ?? 0);
+            // Le portail est masqué pendant l'agrandissement du site : on
+            // arrête de rendre la scène WebGL pour libérer le GPU et garder
+            // les rebonds des bandes parfaitement fluides.
+            if (!reduce && t > OPENING_TIMES.gateFadeAt + 0.35) return;
+            apply(t);
+          };
+          frame();
+          cleanupFns.push(() => cancelAnimationFrame(raf));
+        },
+        undefined,
+        () => {
+          if (alive) {
+            setFailed(true);
+            onError?.();
+          }
+        },
+      );
+
+      cleanupFns.push(() => {
+        cancelAnimationFrame(raf);
+        envTexture.dispose();
+        pmrem.dispose();
+        for (const geometry of geometries) geometry.dispose();
+        for (const material of materials) material.dispose();
+        scene?.traverse((object) => {
+          const mesh = object as Mesh;
+          if (mesh.isMesh && !geometries.has(mesh.geometry)) mesh.geometry?.dispose();
+        });
+        renderer?.dispose();
+        renderer = null;
+      });
+    };
+
+    void start();
+
+    return () => {
+      alive = false;
+      for (const fn of cleanupFns) fn();
+      cleanupFns = [];
+    };
+  }, [onError, onReady, targetCanvasRef, timeRef]);
+
+  if (failed) return null;
+  return <div className="mc-word3d-engine" aria-hidden="true" />;
+}

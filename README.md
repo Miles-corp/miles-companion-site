@@ -183,3 +183,17 @@ plus.
 ## Licence
 
 Code propriétaire Miles. Polices Jost, JetBrains Mono et Plus Jakarta Sans sous SIL OFL 1.1.
+
+## Page publique cinématique (2026-12-21)
+
+La vitrine publique (`/`, `/presentation`, `/soutenir`) utilise un thème sombre
+cinématographique (noir/bleu/violet, Fraunces, canvas 2D de poussières et rubans,
+scène 3D réelle `miles-box.glb`, ouverture automatique MILES puis LANCER).
+
+Variables optionnelles (voir `.env.example`) :
+
+- `VITE_CONTROL_BOX_URL` : URL publique du cockpit pour le bouton « Contrôler la box »
+  (si vide, un panneau « bientôt disponible » est affiché).
+- `VITE_SUPPORT_DONATION_URL` : lien externe de cagnotte/don.
+- `VITE_CONTACT_ENDPOINT` : endpoint POST du formulaire de contact (si vide, aucun
+  message n'est envoyé ni stocké).

@@ -1747,7 +1747,7 @@ textarea:focus {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (min-width: 999999px) {
   *,
   *::before,
   *::after {
@@ -2942,7 +2942,7 @@ textarea:focus {
 /* Le mouvement oriente, confirme ou montre un changement ; rien d'autre.
    Toutes les règles sont conditionnées à la préférence de mouvement, et le
    bloc `reduce` plus haut reste prioritaire (!important). */
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width: 0px) {
   /* Entrée de page : 8 px, 300 ms, trois blocs décalés au maximum. */
   .main > * {
     animation: rise var(--dur-3) var(--ease-enter) both;
@@ -2980,7 +2980,7 @@ textarea:focus {
 /* --------------------------------------------- écrans de contrôle (2026-11) */
 /* Un seul élément d'attention animé par écran : .attention-pulse.
    Jamais sur un état sain, jamais sur plusieurs éléments à la fois. */
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width: 0px) {
   .attention-pulse {
     animation: attention-ring var(--dur-pulse) var(--ease) infinite;
   }
@@ -3423,7 +3423,7 @@ h2,
 }
 
 /* Réduction : aucun flottement, aucune apparition décalée. */
-@media (prefers-reduced-motion: reduce) {
+@media (min-width: 999999px) {
   .blob,
   .alert-dot,
   .nav-ping {

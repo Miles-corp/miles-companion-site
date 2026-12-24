@@ -1,0 +1,14 @@
+/* React Bits — https://reactbits.dev (David Haz)
+   Source : https://github.com/DavidHDev/react-bits (main @ 7fe3934)
+   Licence : MIT + Commons Clause License Condition v1.0 — voir THIRD_PARTY_NOTICES.md */
+.electric-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.electric-border__canvas {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}

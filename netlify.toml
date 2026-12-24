@@ -23,6 +23,18 @@
   to = "/api-404.json"
   status = 404
 
+# Un fichier absent sous /assets/ ou /app/ ne doit jamais renvoyer la coque
+# HTML en 200 : un MP3 manquant serait décodé comme du HTML (durée 0 s).
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/app/*"
+  to = "/404.html"
+  status = 404
+
 # Application monopage : toutes les autres routes rendent index.html.
 [[redirects]]
   from = "/*"

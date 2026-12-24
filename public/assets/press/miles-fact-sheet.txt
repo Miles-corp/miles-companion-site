@@ -1,0 +1,43 @@
+MILES — FICHE PRESSE
+====================
+
+En une phrase
+-------------
+MILES est un assistant personnel local : une intelligence qui tourne sur votre
+ordinateur, un boîtier physique (la Miles Box) et une interface de contrôle
+(Miles Companion), imaginés par Stan et Adam chez Milescorp.
+
+Le projet
+---------
+- Nom : MILES (Miles Companion / Miles Box)
+- Équipe : Stan et Adam, deux créateurs (Milescorp)
+- Statut : prototype en construction, non commercialisé
+- Aujourd'hui : échanges textuels et mémoire fonctionnels ; assemblage de la
+  Miles Box et développement de Miles Companion
+- Prochainement : actions sur l'ordinateur, mises à jour de la box, tests
+- Site : https://miles-companion.netlify.app
+- Code public du site : https://github.com/Miles-corp/miles-companion-site
+
+Ce que nous ne promettons pas
+-----------------------------
+Aucun produit fini, aucun prix, aucune date de commercialisation. Le projet est
+documenté et testé pas à pas ; les fonctions non opérationnelles sont annoncées
+comme telles.
+
+Partenariats
+------------
+Matériel (composants, capteurs, impression 3D, test), compétences (IA locale,
+électronique, firmware, design, vidéo), financement ou collaboration
+commerciale à explorer. Contact : milescorp.contact@gmail.com
+
+Kit média
+---------
+Ce dossier contient :
+- miles-logo.png (1024 × 1024) et miles-logo-64.png (original 64 × 64)
+- box-hero-light-1600.webp : rendu studio du boîtier fermé
+- box-detail-light-1600.webp : détail du couvercle et du monogramme
+- box-inside-light-1600.webp : coque ouverte et couvercle
+- og-miles-box.jpg : visuel de partage 1200 × 630
+- miles-fact-sheet.txt : cette fiche
+
+Merci de ne pas redessiner le logo et de créditer « MILES / Milescorp ».

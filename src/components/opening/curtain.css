@@ -1,0 +1,727 @@
+/* ==========================================================================
+   Rideau d'ouverture MILES (transition « Curtains » façon PowerPoint)
+   Deux panneaux-rideaux noirs à plis verticaux, mot MILES coupé au milieu du
+   L, ouverture en perspective avec liseré bleu. Timeline GSAP dans
+   CurtainReveal.tsx : transforms/opacité uniquement.
+   ========================================================================== */
+
+.mc-gate {
+  --mc-bg: #040506;
+  --mc-text: #f4f2ec;
+  --mc-blue: #3f7dff;
+  --mc-blue-bright: #9cc4ff;
+  --mc-violet: #7c5cff;
+  --mc-focus: #dbe8ff;
+  --mc-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --mc-word-size: min(26.8vw, 54vh);
+  --mc-shift: 0px;
+  --mc-aura-w: calc(var(--mc-word-size) * 1.1);
+  --mc-aura-h: calc(var(--mc-word-size) * 1.65);
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  color: var(--mc-text);
+  font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif;
+  /* Derrière le rideau : le fond classique du site (FilmAtmosphere). */
+  background: transparent;
+  isolation: isolate;
+}
+
+.mc-gate--inline {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+}
+
+/* Dès que les rideaux s'ouvrent, le portail devient transparent pour laisser
+   voir la page derrière eux. */
+.mc-gate.is-open {
+  background: transparent;
+}
+
+.mc-gate *,
+.mc-gate *::before,
+.mc-gate *::after {
+  box-sizing: border-box;
+}
+
+.mc-gate:focus {
+  outline: none;
+}
+
+.mc-skip {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 12;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 180, 255, 0.28);
+  background: rgba(6, 10, 20, 0.66);
+  color: #eaf2ff;
+  font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0.66;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: opacity 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.mc-skip:hover,
+.mc-skip:focus,
+.mc-skip:focus-visible {
+  opacity: 1;
+  background: rgba(14, 24, 48, 0.86);
+  border-color: rgba(148, 180, 255, 0.55);
+  outline: none;
+}
+
+.mc-skip:focus-visible {
+  outline: 2px solid var(--mc-focus);
+  outline-offset: 3px;
+}
+
+.mc-stage {
+  position: absolute;
+  inset: 0;
+  perspective: 1600px;
+  perspective-origin: 50% 50%;
+}
+
+.mc-curtain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-style: preserve-3d;
+}
+
+/* Voiles haut/bas placés entre la page et les panneaux : leurs scaleY
+   sculptent l'ouverture en amande puis en trapèze (balayage haut d'abord). */
+.mc-wing {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  width: 112vw;
+  height: 38vh;
+  background:
+    radial-gradient(ellipse 70% 100% at 50% 0%, rgba(80, 130, 220, 0.12) 0%, transparent 62%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.035) 0 1px,
+      transparent 1px 26px,
+      rgba(0, 0, 0, 0.35) 26px 30px,
+      transparent 30px 58px
+    ),
+    linear-gradient(180deg, #05070c 0%, #030405 55%, #010203 100%);
+  pointer-events: none;
+  will-change: transform;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
+}
+
+.mc-wing--top {
+  top: 0;
+  transform-origin: 50% 0;
+  border-radius: 0 0 58% 58% / 0 0 120% 120%;
+}
+
+.mc-wing--bottom {
+  bottom: 0;
+  transform-origin: 50% 100%;
+  border-radius: 58% 58% 0 0 / 120% 120% 0 0;
+}
+
+.mc-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 50%;
+  overflow: hidden;
+  background: #030405;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.mc-panel--left {
+  left: 0;
+  transform-origin: 0% 50%;
+}
+
+.mc-panel--right {
+  left: 50%;
+  transform-origin: 100% 50%;
+}
+
+/* Plis verticaux du rideau : fines bandes de lumière et d'ombre, très
+   sombres pour rester dans l'univers #040506. */
+.mc-folds {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 18%, rgba(120, 170, 255, 0.09) 0%, transparent 62%),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.62) 0%,
+      rgba(255, 255, 255, 0.06) 7%,
+      rgba(0, 0, 0, 0.46) 15%,
+      rgba(255, 255, 255, 0.085) 24%,
+      rgba(0, 0, 0, 0.5) 33%,
+      rgba(255, 255, 255, 0.055) 42%,
+      rgba(0, 0, 0, 0.46) 51%,
+      rgba(255, 255, 255, 0.075) 60%,
+      rgba(0, 0, 0, 0.5) 69%,
+      rgba(255, 255, 255, 0.05) 78%,
+      rgba(0, 0, 0, 0.52) 87%,
+      rgba(255, 255, 255, 0.06) 94%,
+      rgba(0, 0, 0, 0.62) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.028) 0 1px,
+      transparent 1px 14px,
+      rgba(0, 0, 0, 0.28) 14px 17px,
+      transparent 17px 34px,
+      rgba(255, 255, 255, 0.018) 34px 36px,
+      transparent 36px 52px
+    );
+  opacity: 0;
+}
+
+.mc-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(190, 220, 255, 0.05) 0%, transparent 22%, transparent 74%, rgba(0, 0, 0, 0.4) 100%),
+    radial-gradient(ellipse 60% 40% at 50% 40%, rgba(255, 255, 255, 0.03) 0%, transparent 70%);
+}
+
+.mc-panel--right .mc-folds {
+  transform: scaleX(-1);
+}
+
+/* Couche du mot : chaque panneau porte une copie identique du mot, masquée
+   par le bord de son panneau ; la fente à 50 % traverse le milieu du L. */
+.mc-word-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 200%;
+  display: block;
+  pointer-events: none;
+}
+
+.mc-word-half {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mc-word3d-engine {
+  display: none;
+}
+
+.mc-panel--left .mc-word-layer {
+  left: 0;
+}
+
+.mc-panel--right .mc-word-layer {
+  left: -100%;
+}
+
+.mc-word-stack {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  transform-style: preserve-3d;
+}
+
+.mc-word {
+  grid-area: 1 / 1;
+  display: inline-block;
+  font-family: var(--mc-serif);
+  font-weight: 800;
+  font-optical-sizing: auto;
+  font-variation-settings: "opsz" 144;
+  font-size: var(--mc-word-size);
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-rendering: geometricPrecision;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transform: translateX(var(--mc-shift));
+  will-change: transform, opacity;
+}
+
+/* Épaisseur du relief : couches successives bleu nuit vers l'arrière. */
+.mc-word--depth {
+  z-index: 1;
+  color: transparent;
+  background: linear-gradient(180deg, #2a66d8 0%, #123a8f 38%, #06122e 72%, #020612 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  translate: calc(var(--d) * 1.15px) calc(var(--d) * 1.55px);
+  filter: none;
+}
+
+.mc-word--front {
+  z-index: 2;
+  color: #f8f5ee;
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f3f8ff 26%,
+    #dbe9ff 42%,
+    #ffffff 50%,
+    #c9dcf7 62%,
+    #94add2 82%,
+    #6d87b0 100%
+  );
+  background-size: 100% 220%;
+  background-position: 0% 20%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 2px 0 #b9c9e2)
+    drop-shadow(0 4px 0 #7689a8)
+    drop-shadow(0 7px 1px rgba(3, 8, 20, 0.75))
+    drop-shadow(0 18px 24px rgba(0, 0, 0, 0.65))
+    drop-shadow(0 0 32px rgba(130, 190, 255, 0.45));
+  animation: mc-word-sheen 5.5s ease-in-out infinite alternate;
+}
+
+@keyframes mc-word-sheen {
+  0% {
+    background-position: 0% 8%;
+  }
+  100% {
+    background-position: 0% 92%;
+  }
+}
+
+/* Lumière venue du ciel (zénith) qui éclaire le mot en volume */
+.mc-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(
+      ellipse 46% 58% at 50% -10%,
+      rgba(220, 240, 255, 0.78) 0%,
+      rgba(115, 172, 255, 0.36) 32%,
+      rgba(70, 120, 255, 0.1) 56%,
+      transparent 76%
+    ),
+    linear-gradient(180deg, rgba(190, 225, 255, 0.18) 0%, transparent 48%);
+}
+
+.mc-rays {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* Liseré lumineux sur la tranche des rideaux (côté ouverture). */
+.mc-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: min(11vw, 96px);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.mc-panel--left .mc-edge {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    rgba(198, 224, 255, 0.95) 0,
+    rgba(63, 125, 255, 0.55) 1px,
+    rgba(63, 125, 255, 0.18) 10px,
+    rgba(124, 92, 255, 0.06) 26px,
+    transparent 100%
+  );
+}
+
+.mc-panel--right .mc-edge {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    rgba(198, 224, 255, 0.95) 0,
+    rgba(63, 125, 255, 0.55) 1px,
+    rgba(63, 125, 255, 0.18) 10px,
+    rgba(124, 92, 255, 0.06) 26px,
+    transparent 100%
+  );
+}
+
+/* Halo bleu discret autour de la fente du L. */
+.mc-aura {
+  display: none !important;
+  position: absolute;
+  top: 50%;
+  z-index: 0;
+  width: var(--mc-aura-w);
+  height: var(--mc-aura-h);
+  right: calc(var(--mc-aura-w) * -0.5);
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(98, 158, 255, 0.34) 0%,
+    rgba(63, 125, 255, 0.18) 34%,
+    rgba(63, 125, 255, 0.09) 60%,
+    rgba(124, 92, 255, 0.05) 82%,
+    transparent 100%
+  );
+}
+
+.mc-aura--right {
+  left: calc(var(--mc-aura-w) * -0.5);
+  right: auto;
+}
+
+/* Fente lumineuse centrale au moment de l'ouverture. */
+.mc-seam {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 2px;
+  margin-left: -1px;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(124, 174, 255, 0.5) 20%,
+    #eaf2ff 50%,
+    rgba(124, 174, 255, 0.5) 80%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 14px 2px rgba(63, 125, 255, 0.72),
+    0 0 46px 8px rgba(63, 125, 255, 0.3),
+    0 0 110px 22px rgba(124, 92, 255, 0.17);
+}
+
+@media (max-width: 480px) {
+  .mc-panel .mc-edge {
+    width: min(18vw, 72px);
+  }
+
+  .mc-seam {
+    box-shadow:
+      0 0 9px 1px rgba(63, 125, 255, 0.68),
+      0 0 26px 4px rgba(63, 125, 255, 0.26),
+      0 0 58px 10px rgba(124, 92, 255, 0.14);
+  }
+}
+
+@media (min-width: 999999px) {
+  .mc-gate *,
+  .mc-gate *::before,
+  .mc-gate *::after {
+    transition: none !important;
+  }
+}
+
+/* Texture textile réelle : trame tissée + grain fin, sans image externe. */
+.mc-panel::after,
+.mc-wing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 4px),
+    url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 180px 180px;
+  background-blend-mode: soft-light, soft-light, overlay;
+  opacity: 0.55;
+  mix-blend-mode: soft-light;
+}
+
+.mc-panel::after {
+  z-index: 1;
+}
+
+.mc-wing::after {
+  z-index: 0;
+  opacity: 0.35;
+}
+
+.mc-folds {
+  animation: mc-fabric-shift 9s ease-in-out infinite alternate;
+}
+
+@keyframes mc-fabric-shift {
+  0% { background-position: 0% 0%, 0% 0%, 0% 0%; }
+  100% { background-position: 2% 0%, 0% 0%, 0% 0%; }
+}
+
+/* --------------------------------------------------------------------------
+   Rideau WebGL (CurtainCloth) : toile de velours plein écran + mot MILES
+   solidaire des deux pans. Le shader dessine les plis, la valance et le
+   galon ; le DOM ne porte que le mot et la lumière.
+   -------------------------------------------------------------------------- */
+
+.mc-cloth-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mc-word-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mc-word-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.mc-word-side--left {
+  left: 0;
+  transform-origin: 0% 50%;
+}
+
+.mc-word-side--right {
+  left: 50%;
+  transform-origin: 100% 50%;
+}
+
+.mc-word-side .mc-word-half {
+  position: absolute;
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  max-width: none;
+  display: block;
+}
+
+.mc-word-side--right .mc-word-half {
+  left: -100%;
+}
+
+.mc-word-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.mc-gate .mc-sky--gate {
+  z-index: 4;
+}
+
+/* Canvas 2D hors écran qui porte le mot MILES 3D pour le shader du rideau. */
+.mc-word-texture {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Ouverture sans rideau : mot MILES 3D sur le fond classique du site.
+   -------------------------------------------------------------------------- */
+.mc-word-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.mc-word-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 4;
+  width: 42%;
+  margin-left: -21%;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 18%,
+    rgba(170, 215, 255, 0.18) 36%,
+    rgba(255, 255, 255, 0.78) 50%,
+    rgba(170, 215, 255, 0.18) 64%,
+    transparent 82%
+  );
+  filter: blur(7px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-word-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mc-orbit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-orbit-disc {
+  width: min(72vmin, 700px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(156, 196, 255, 0.26);
+  border-top-color: rgba(236, 246, 255, 0.88);
+  border-right-color: rgba(124, 92, 255, 0.58);
+  border-bottom-color: rgba(63, 125, 255, 0.42);
+  box-shadow:
+    0 0 46px rgba(63, 125, 255, 0.22),
+    inset 0 0 46px rgba(63, 125, 255, 0.1);
+  animation: mc-orbit-spin 5.5s linear infinite;
+}
+
+@keyframes mc-orbit-spin {
+  from {
+    transform: rotateX(67deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(67deg) rotateZ(360deg);
+  }
+}
+
+.mc-word-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: min(88vw, 1200px);
+  height: min(48vh, 460px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(120, 180, 255, 0.38) 0%,
+    rgba(60, 120, 255, 0.18) 40%,
+    transparent 72%
+  );
+  filter: blur(28px);
+  opacity: 0;
+}
+
+.mc-word-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(210, 232, 255, 0.92) 42%,
+      rgba(120, 176, 255, 0.65) 74%,
+      rgba(63, 125, 255, 0.35) 100%
+    ),
+    #eaf4ff;
+}
+
+.mc-word-fallback {
+  z-index: 3;
+}
+
+.mc-word-fallback .mc-word {
+  opacity: 1;
+}
+
+
+/* --------------------------------------------------------------------------
+   Cadre à 4 bandes blanches fines, taillé comme le site : les bandes
+   entourent exactement la miniature rectangulaire (même format que la page)
+   puis s'écartent avec elle en rebondissant. Leurs positions/tailles sont
+   pilotées par GSAP dans CurtainReveal (applyFrame) ; ici uniquement l'aspect.
+   Le fond noir de l'ouverture (mp-opening-backdrop) fait ressortir le cadre.
+   -------------------------------------------------------------------------- */
+.mc-shutter {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.mc-shutter-band {
+  position: absolute;
+  display: block;
+  background: #fbfdff;
+}

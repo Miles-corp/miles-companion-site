@@ -1,0 +1,17 @@
+/* React Bits — https://reactbits.dev (David Haz)
+   Source : https://github.com/DavidHDev/react-bits (main @ 7fe3934)
+   Licence : MIT + Commons Clause License Condition v1.0 — voir THIRD_PARTY_NOTICES.md */
+.liquid-chrome {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.liquid-chrome__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
