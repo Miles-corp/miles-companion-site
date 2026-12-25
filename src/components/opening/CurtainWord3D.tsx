@@ -151,6 +151,8 @@ export function CurtainWord3D({
     let modelReady = false;
     let letters: LetterRuntime[] = [];
     let wordGroup: Group | null = null;
+    let reflectionGroup: Group | null = null;
+    const mirrorMeshes: Mesh[] = [];
     let chrome: MeshPhysicalMaterial | null = null;
     let wordWidth = 1.9;
     let baseDistance = 3.4;
@@ -208,12 +210,12 @@ export function CurtainWord3D({
       const envCtx = envCanvas.getContext("2d");
       if (envCtx) {
         const base = envCtx.createLinearGradient(0, 0, 0, 1024);
-        base.addColorStop(0, "#eef6ff");
-        base.addColorStop(0.18, "#8ebeff");
-        base.addColorStop(0.42, "#2a48b8");
-        base.addColorStop(0.66, "#111a46");
-        base.addColorStop(0.86, "#070c1f");
-        base.addColorStop(1, "#02040a");
+        base.addColorStop(0, "#ffffff");
+        base.addColorStop(0.18, "#c2d7f7");
+        base.addColorStop(0.42, "#4f5c7d");
+        base.addColorStop(0.66, "#1e2436");
+        base.addColorStop(0.86, "#0a0d18");
+        base.addColorStop(1, "#020308");
         envCtx.fillStyle = base;
         envCtx.fillRect(0, 0, 2048, 1024);
 
@@ -232,11 +234,27 @@ export function CurtainWord3D({
           envCtx.fillRect(centerX - width / 2, 0, width, 1024);
           envCtx.restore();
         };
-        softbox(505, 170, 0.98, "rgba(220,240,255,0.9)");
-        softbox(1024, 80, 0.84, "rgba(190,230,255,0.9)");
-        softbox(1495, 240, 0.82, "rgba(170,210,255,0.9)");
-        softbox(250, 190, 0.55, "rgba(80,200,255,0.85)");
-        softbox(1810, 150, 0.5, "rgba(167,139,250,0.85)");
+        softbox(505, 120, 1, "rgba(235,245,255,0.98)");
+        softbox(1024, 58, 0.95, "rgba(210,238,255,0.95)");
+        softbox(1495, 170, 0.95, "rgba(195,225,255,0.95)");
+        softbox(250, 150, 0.75, "rgba(30,190,255,0.95)");
+        softbox(1810, 130, 0.7, "rgba(150,110,255,0.95)");
+        softbox(760, 26, 0.85, "rgba(255,255,255,0.95)");
+        softbox(1250, 22, 0.8, "rgba(255,255,255,0.95)");
+        // bande lumineuse horizontale (reflet de plafonnier)
+        const strip = envCtx.createLinearGradient(0, 230, 0, 330);
+        strip.addColorStop(0, "rgba(255,255,255,0)");
+        strip.addColorStop(0.5, "rgba(230,244,255,0.55)");
+        strip.addColorStop(1, "rgba(255,255,255,0)");
+        envCtx.fillStyle = strip;
+        envCtx.fillRect(0, 230, 2048, 100);
+        // assombrissement de la partie basse pour un contraste métallique net
+        const floor = envCtx.createLinearGradient(0, 560, 0, 1024);
+        floor.addColorStop(0, "rgba(3,6,16,0)");
+        floor.addColorStop(0.55, "rgba(3,6,16,0.72)");
+        floor.addColorStop(1, "rgba(1,2,8,0.95)");
+        envCtx.fillStyle = floor;
+        envCtx.fillRect(0, 560, 2048, 464);
 
         // Zones colorées douces (cyan à gauche, violet à droite) et sol sombre.
         const glow = (x: number, y: number, r: number, color: string) => {
@@ -277,14 +295,62 @@ export function CurtainWord3D({
       chrome = new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         vertexColors: true,
-        metalness: 0.86,
-        roughness: 0.14,
+        metalness: 1,
+        roughness: 0.09,
         clearcoat: 1,
-        clearcoatRoughness: 0.055,
-        envMapIntensity: 1.55,
+        clearcoatRoughness: 0.035,
+        envMapIntensity: 1.85,
         emissive: baseEmissive.clone(),
-        emissiveIntensity: 0.07,
+        emissiveIntensity: 0.035,
       });
+
+      // Micro-rayures procédurales (métal brossé) : carte de rugosité + bump
+      // sans UV externe ; les reflets deviennent plus crédibles et vivants.
+      const metalCanvas = document.createElement("canvas");
+      metalCanvas.width = 512;
+      metalCanvas.height = 512;
+      const metalCtx = metalCanvas.getContext("2d");
+      if (metalCtx) {
+        metalCtx.fillStyle = "#9c9c9c";
+        metalCtx.fillRect(0, 0, 512, 512);
+        let seed = 20261225;
+        const rnd = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        for (let i = 0; i < 2400; i += 1) {
+          const x = rnd() * 512;
+          const alpha = 0.04 + rnd() * 0.14;
+          const light = rnd() > 0.5;
+          metalCtx.strokeStyle = light
+            ? `rgba(255,255,255,${alpha})`
+            : `rgba(0,0,0,${alpha})`;
+          metalCtx.lineWidth = 0.5 + rnd() * 1.3;
+          metalCtx.beginPath();
+          const y = rnd() * 512;
+          const len = 40 + rnd() * 360;
+          const slant = (rnd() - 0.5) * 14;
+          metalCtx.moveTo(x, y);
+          metalCtx.lineTo(x + slant, Math.min(560, y + len));
+          metalCtx.stroke();
+        }
+        for (let i = 0; i < 140; i += 1) {
+          const x = rnd() * 512;
+          const y = rnd() * 512;
+          metalCtx.fillStyle = `rgba(255,255,255,${0.05 + rnd() * 0.12})`;
+          metalCtx.fillRect(x, y, 1 + rnd() * 2, 1 + rnd() * 2);
+        }
+      }
+      const metalTexture = new THREE.CanvasTexture(metalCanvas);
+      metalTexture.wrapS = THREE.RepeatWrapping;
+      metalTexture.wrapT = THREE.RepeatWrapping;
+      metalTexture.repeat.set(2, 2);
+      metalTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      chrome.roughnessMap = metalTexture;
+      chrome.bumpMap = metalTexture;
+      chrome.bumpScale = 0.014;
+      chrome.roughness = 0.34;
+      chrome.needsUpdate = true;
 
       const resize = () => {
         if (!renderer || !camera) return;
@@ -401,10 +467,10 @@ export function CurtainWord3D({
           // → indigo → violet, appliqué en couleurs de sommets (aucune texture
           // plaquée ni reflet tacheté).
           const palette = [
-            new THREE.Color("#3f78ff"),
-            new THREE.Color("#2ecbff"),
-            new THREE.Color("#7c6bff"),
-            new THREE.Color("#c084fc"),
+            new THREE.Color("#cfe0ff"),
+            new THREE.Color("#c9efff"),
+            new THREE.Color("#d8dcff"),
+            new THREE.Color("#e6d6ff"),
           ];
           const samplePalette = (value: number, out: InstanceType<typeof THREE.Color>) => {
             const clamped = clamp01(value);
@@ -428,6 +494,42 @@ export function CurtainWord3D({
             letter.mesh.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
           }
 
+          // UV planaires par lettre (pour la carte de métal brossé).
+          for (const letter of letters) {
+            const positions = letter.mesh.geometry.getAttribute("position");
+            if (!positions) continue;
+            const bbox = letter.mesh.geometry.boundingBox;
+            if (!bbox) continue;
+            const size = new THREE.Vector3();
+            bbox.getSize(size);
+            const sx = Math.max(0.001, size.x);
+            const sy = Math.max(0.001, size.y);
+            const uvs = new Float32Array(positions.count * 2);
+            for (let i = 0; i < positions.count; i += 1) {
+              uvs[i * 2] = (positions.getX(i) - bbox.min.x) / sx;
+              uvs[i * 2 + 1] = (positions.getY(i) - bbox.min.y) / sy;
+            }
+            letter.mesh.geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+          }
+
+          // Reflet miroir au sol sous les lettres (visible pendant la pose).
+          const mirrorMaterial = chrome!.clone();
+          mirrorMaterial.transparent = true;
+          mirrorMaterial.opacity = 0.15;
+          mirrorMaterial.depthWrite = false;
+          mirrorMaterial.envMapIntensity = 1.0;
+          materials.add(mirrorMaterial);
+          reflectionGroup = new THREE.Group();
+          reflectionGroup.position.y = -0.72;
+          reflectionGroup.scale.set(1, -1, 1);
+          scene?.add(reflectionGroup);
+          for (const letter of letters) {
+            const mirror = new THREE.Mesh(letter.mesh.geometry, mirrorMaterial);
+            mirror.renderOrder = -1;
+            reflectionGroup.add(mirror);
+            mirrorMeshes.push(mirror);
+          }
+
           wordWidth = Math.max(1.9, maxX - minX);
           resize();
 
@@ -447,12 +549,12 @@ export function CurtainWord3D({
 
             const apply = (t: number) => {
             if (!wordGroup || !renderer || !camera || !scene || !chrome) return;
-            renderer.toneMappingExposure = 1.08;
+            renderer.toneMappingExposure = 1.12;
             wordGroup.rotation.set(0, 0, 0);
             wordGroup.position.set(0, 0, 0);
             wordGroup.scale.setScalar(1);
             chrome.emissive.copy(baseEmissive);
-            chrome.emissiveIntensity = 0.07;
+            chrome.emissiveIntensity = 0.035;
             for (const letter of letters) {
               letter.mesh.visible = true;
               // Pose « bancale » : jamais alignée sur une ligne droite fixe.
@@ -581,8 +683,25 @@ export function CurtainWord3D({
                 if (t >= OPENING_TIMES.barStart) {
                   const glow = Math.pow(pBar, 1.5);
                   chrome!.emissive.copy(baseEmissive).lerp(barEmissive, glow);
-                  chrome!.emissiveIntensity = 0.07 + 1.05 * glow;
-                  renderer.toneMappingExposure = 1.08 + 0.32 * glow;
+                  chrome!.emissiveIntensity = 0.035 + 1.1 * glow;
+                  renderer.toneMappingExposure = 1.12 + 0.3 * glow;
+                }
+              }
+            }
+
+            // Reflet au sol : uniquement quand le mot est posé (pas pendant le tour).
+            if (reflectionGroup) {
+              const showMirror = t < OPENING_TIMES.spinStart + 0.15;
+              reflectionGroup.visible = showMirror;
+              if (showMirror) {
+                for (let i = 0; i < mirrorMeshes.length; i += 1) {
+                  const source = letters[i];
+                  const mirror = mirrorMeshes[i];
+                  if (!source || !mirror) continue;
+                  mirror.visible = source.mesh.visible;
+                  mirror.position.copy(source.mesh.position);
+                  mirror.rotation.copy(source.mesh.rotation);
+                  mirror.scale.copy(source.mesh.scale);
                 }
               }
             }
@@ -624,6 +743,7 @@ export function CurtainWord3D({
       cleanupFns.push(() => {
         cancelAnimationFrame(raf);
         envTexture.dispose();
+        if (metalTexture) metalTexture.dispose();
         pmrem.dispose();
         for (const geometry of geometries) geometry.dispose();
         for (const material of materials) material.dispose();

@@ -376,7 +376,10 @@ export function LikeCard() {
                 <div>
                   <p className="mp-eyebrow">Vote officiel</p>
                   <h2 id="mp-like-modal-title">
-                    Confirmez votre vote « {chosenVote === "up" ? "J'aime" : "J'aime pas"} »
+                    Confirmez votre vote{" "}
+                    <span className="mp-like-modal-choice">
+                      «&nbsp;{chosenVote === "up" ? "J'aime" : "J'aime pas"}&nbsp;»
+                    </span>
                   </h2>
                 </div>
                 <button
@@ -445,7 +448,7 @@ export function LikeCard() {
                         <li>
                           <span>2</span>
                           <span>
-                            Cliquez sur le bouton <strong>« Confirmer mon vote »</strong> dans le
+                            Cliquez sur le bouton <strong className="mp-like-nowrap">«&nbsp;Confirmer mon vote&nbsp;»</strong> dans le
                             message reçu.
                           </span>
                         </li>
@@ -525,7 +528,7 @@ export function LikeCard() {
                         <li>
                           <span>3</span>
                           <span>
-                            Cliquez sur le bouton <strong>« Confirmer mon vote »</strong>.
+                            Cliquez sur le bouton <strong className="mp-like-nowrap">«&nbsp;Confirmer mon vote&nbsp;»</strong>.
                           </span>
                         </li>
                       </ol>

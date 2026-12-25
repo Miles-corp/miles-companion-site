@@ -4494,3 +4494,29 @@ body:has(.mp) {
   }
 }
 
+/* Garde le groupe « J'aime » / « J'aime pas » avec ses guillemets sur une
+   seule ligne et empêche tout débordement du titre dans la pop-up. */
+.mp-like-modal-head > div {
+  min-width: 0;
+}
+
+.mp-like-modal-head h2 {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.mp-like-modal-choice {
+  display: inline-block;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.mp-like-modal {
+  overflow-x: clip;
+}
+
+.mp-like-nowrap {
+  white-space: nowrap;
+}
+
