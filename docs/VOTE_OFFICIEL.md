@@ -48,3 +48,17 @@ npm run build   # avec VITE_PUBLIC_COPY=1
 node e2e/static-server.mjs dist 4181
 # ouvrir http://127.0.0.1:4181/soutenir ou /partenaires
 ```
+
+## Mise à jour du 25/12/2026 — anti-spam, rapidité, redirection boîte mail, pop-up
+
+- **Pop-up** : la vérification s'ouvre dans une fenêtre modale (portal dans `body`) avec étapes
+  visuelles 1-2-3 et message explicite « un seul clic sur le bouton dans l'e-mail reçu suffit ».
+- **Redirection boîte mail** : à l'envoi réussi (production), un onglet s'ouvre directement sur
+  la boîte du fournisseur détecté (Gmail, Outlook/Hotmail, Yahoo, iCloud, Orange, Free, La Poste,
+  Proton) ; l'onglet du site reste ouvert et se met à jour automatiquement au retour.
+  En aperçu local, aucun e-mail réel n'est envoyé : un bouton « Confirmer mon vote (aperçu local) »
+  est affiché à la place.
+- **Anti-spam / vitesse** : limitation dédiée `email` (5/min, 25/h par IP) en plus de la limite
+  générale, délai de 30 s par adresse e-mail (`vote-throttle/<hash>`), jeton aléatoire 24 octets
+  à usage unique valable 30 min, appel Brevo direct avec délai maximal de 9 s. Bouton
+  « Renvoyer l'e-mail » et « Modifier l'adresse » dans l'attente.

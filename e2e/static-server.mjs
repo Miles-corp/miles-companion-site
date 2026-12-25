@@ -142,9 +142,10 @@ async function readState() {
       accounts: parsed && typeof parsed.accounts === "object" ? parsed.accounts : {},
       official: parsed && typeof parsed.official === "object" ? parsed.official : {},
       pending: parsed && typeof parsed.pending === "object" ? parsed.pending : {},
+      throttle: parsed && typeof parsed.throttle === "object" ? parsed.throttle : {},
     };
   } catch {
-    return { accounts: {}, official: {}, pending: {} };
+    return { accounts: {}, official: {}, pending: {}, throttle: {} };
   }
 }
 
@@ -335,9 +336,25 @@ async function handleApi(request, response, pathname, url) {
       json(response, { error: "Vote invalide." }, 400);
       return;
     }
+    const hash = hashEmail(email);
+    const last = Number(state.throttle?.[hash]) || 0;
+    if (last && Date.now() - last < 30_000) {
+      const retryAfter = Math.ceil((30_000 - (Date.now() - last)) / 1000);
+      json(
+        response,
+        {
+          error: `Un e-mail de confirmation vient déjà d'être envoyé. Patientez ${retryAfter} seconde${retryAfter > 1 ? "s" : ""} avant d'en redemander un.`,
+        },
+        429,
+        { "Retry-After": String(Math.max(1, retryAfter)) },
+      );
+      return;
+    }
     const token = randomBytes(24).toString("hex");
     const expiresAt = Date.now() + PENDING_TTL_MS;
-    state.pending[token] = { emailHash: hashEmail(email), email, choice, exp: expiresAt };
+    state.pending[token] = { emailHash: hash, email, choice, exp: expiresAt };
+    state.throttle = state.throttle || {};
+    state.throttle[hash] = Date.now();
     await saveState(state);
     const localConfirmUrl = `/api/vote/confirm?token=${token}`;
     console.log(`[vote local] Lien de confirmation pour ${email} : http://127.0.0.1:${port}${localConfirmUrl}`);

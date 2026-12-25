@@ -85,8 +85,13 @@ SOFTWARE.
   l'écosystème.
 - `public/assets/audio/bombinsound-retro-funky-groove-2.mp3` — **Retro Funky
   Groove (Version 2 — Lightweight Funk)**, Bombinsound (Pixabay, identifiant
-  622860, 1:04), utilisé pour la fin : « Construire ensemble », l'outro et
-  `/soutenir`.
+  622860, 1:04), utilisé pour « Construire ensemble ».
+- `public/assets/audio/miles-lueur-original.mp3` — **Lueur**, composition
+  originale Milescorp (synthèse NumPy/SciPy, 96 s, 90 BPM), utilisée pour
+  « L'écosystème ».
+- `public/assets/audio/miles-nuit-douce-original.mp3` — **Nuit douce**,
+  composition originale Milescorp (synthèse NumPy/SciPy, 88 s, 72 BPM),
+  utilisée pour l'outro et `/soutenir`.
 - Ces trois morceaux sont publiés sous **Pixabay Content License** (usage
   commercial et modification autorisés, attribution non obligatoire, revente du
   fichier seul interdite). Sources téléchargées depuis Pixabay Music, puis

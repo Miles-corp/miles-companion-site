@@ -221,3 +221,22 @@ Content License** :
   attribution non obligatoire, revente du fichier seul interdite).
 - Autres propositions libres (non intégrées) : voir `docs/AUDIO_CANDIDATS.md` §6.
 
+## Mise à jour du 25/12/2026 — 5 pistes et fondu croisé
+
+- Ajout de deux compositions originales Milescorp générées par
+  `scripts/generate-original-tracks.py` (NumPy/SciPy, aucun sample), puis
+  normalisées à -15,2 LUFS / 192 kbit/s 48 kHz :
+  - `public/assets/audio/miles-lueur-original.mp3` (« Lueur », 96 s, 90 BPM) :
+    « L'écosystème » ;
+  - `public/assets/audio/miles-nuit-douce-original.mp3` (« Nuit douce », 88 s,
+    72 BPM) : l'outro et `/soutenir`.
+- `src/lib/soundtrack.ts` : 5 pistes / 8 sections (Trap : intro, idées,
+  créateurs ; Disco : box, film ; Lueur : écosystème ; Bombinsound : ensemble ;
+  Nuit douce : outro). `TRACK_VERSION = 20261225a`.
+- `Soundtrack.tsx` : lecture en deux « decks » avec **fondu croisé** (crossfade
+  cosinus/sinus à puissance constante, 1,8 s) : l'ancienne piste continue
+  pendant le chargement de la nouvelle puis les volumes s'échangent, sans
+  silence ni coupure. En fin de piste, on enchaîne sur la piste suivante
+  (jamais la même en boucle immédiate), sauf en aperçu ciblé.
+- `/partenaires` : Disco ; `/soutenir` : Nuit douce.
+

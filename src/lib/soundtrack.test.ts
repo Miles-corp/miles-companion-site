@@ -14,12 +14,14 @@ import {
 } from "./soundtrack";
 
 describe("soundtrack", () => {
-  it("décrit les trois morceaux libres mixés pour la playlist", () => {
-    expect(SCORE_TRACKS.length).toBe(3);
+  it("décrit les cinq morceaux libres et originaux de la playlist", () => {
+    expect(SCORE_TRACKS.length).toBe(5);
     expect(SCORE_TRACKS.map((track) => track.id)).toEqual([
       "sub-clair-trap",
       "sub-clair-disco",
+      "miles-lueur",
       "bombinsound-retro-funky",
+      "miles-nuit-douce",
     ]);
     expect(SCORE_URL).toBe("/assets/audio/sub_clair-trap-instrumental.mp3");
     expect(SCORE_DURATION).toBe(SCORE_TRACKS[0].duration);
@@ -41,15 +43,16 @@ describe("soundtrack", () => {
     expect(trackIndexForSection("createurs")).toBe(0);
     expect(trackIndexForSection("box")).toBe(1);
     expect(trackIndexForSection("box-film")).toBe(1);
-    expect(trackIndexForSection("ecosysteme")).toBe(1);
-    expect(trackIndexForSection("ensemble")).toBe(2);
-    expect(trackIndexForSection("outro")).toBe(2);
+    expect(trackIndexForSection("ecosysteme")).toBe(2);
+    expect(trackIndexForSection("ensemble")).toBe(3);
+    expect(trackIndexForSection("outro")).toBe(4);
     expect(trackIndexForSection("inconnue")).toBe(0);
     expect(cueForSection("intro")).toBe(0);
     expect(cueForSection("idees")).toBe(40);
     expect(cueForSection("box")).toBe(0);
+    expect(cueForSection("ecosysteme")).toBe(0);
     expect(cueForSection("ensemble")).toBe(0);
-    expect(cueForSection("outro")).toBe(32);
+    expect(cueForSection("outro")).toBe(0);
     expect(cueForSection("inconnue")).toBe(0);
     for (const section of SCORE_SECTIONS) {
       expect(section.track).toBeGreaterThanOrEqual(0);
@@ -66,18 +69,21 @@ describe("soundtrack", () => {
     expect(sectionAtTime(0, 1).id).toBe("box");
     expect(sectionAtTime(27.9, 1).id).toBe("box");
     expect(sectionAtTime(28, 1).id).toBe("box-film");
-    expect(sectionAtTime(56, 1).id).toBe("ecosysteme");
-    expect(sectionAtTime(140, 1).id).toBe("ecosysteme");
-    expect(sectionAtTime(0, 2).id).toBe("ensemble");
-    expect(sectionAtTime(31.9, 2).id).toBe("ensemble");
-    expect(sectionAtTime(32, 2).id).toBe("outro");
-    expect(sectionAtTime(999, 2).id).toBe("outro");
+    expect(sectionAtTime(140, 1).id).toBe("box-film");
+    expect(sectionAtTime(0, 2).id).toBe("ecosysteme");
+    expect(sectionAtTime(95, 2).id).toBe("ecosysteme");
+    expect(sectionAtTime(0, 3).id).toBe("ensemble");
+    expect(sectionAtTime(63, 3).id).toBe("ensemble");
+    expect(sectionAtTime(0, 4).id).toBe("outro");
+    expect(sectionAtTime(999, 4).id).toBe("outro");
   });
 
   it("enchaîne les morceaux en playlist et reboucle le morceau courant autrement", () => {
     expect(nextTrackIndex("playlist", 0)).toBe(1);
     expect(nextTrackIndex("playlist", 1)).toBe(2);
-    expect(nextTrackIndex("playlist", 2)).toBe(0);
+    expect(nextTrackIndex("playlist", 2)).toBe(3);
+    expect(nextTrackIndex("playlist", 3)).toBe(4);
+    expect(nextTrackIndex("playlist", 4)).toBe(0);
     expect(nextTrackIndex("playlist", 7, 3)).toBe(2);
     expect(nextTrackIndex("sections", 1)).toBe(1);
     expect(nextTrackIndex("single", 2)).toBe(2);

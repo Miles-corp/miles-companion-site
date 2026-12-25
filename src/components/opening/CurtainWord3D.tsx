@@ -203,18 +203,42 @@ export function CurtainWord3D({
       // reflets homogènes sur toutes les lettres, sans taches blanches/noires.
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envCanvas = document.createElement("canvas");
-      envCanvas.width = 1024;
-      envCanvas.height = 512;
+      envCanvas.width = 2048;
+      envCanvas.height = 1024;
       const envCtx = envCanvas.getContext("2d");
       if (envCtx) {
-        const base = envCtx.createLinearGradient(0, 0, 0, 512);
-        base.addColorStop(0, "#dcecff");
-        base.addColorStop(0.28, "#6aa8ff");
-        base.addColorStop(0.55, "#263a9c");
-        base.addColorStop(0.8, "#141b46");
-        base.addColorStop(1, "#050912");
+        const base = envCtx.createLinearGradient(0, 0, 0, 1024);
+        base.addColorStop(0, "#eef6ff");
+        base.addColorStop(0.18, "#8ebeff");
+        base.addColorStop(0.42, "#2a48b8");
+        base.addColorStop(0.66, "#111a46");
+        base.addColorStop(0.86, "#070c1f");
+        base.addColorStop(1, "#02040a");
         envCtx.fillStyle = base;
-        envCtx.fillRect(0, 0, 1024, 512);
+        envCtx.fillRect(0, 0, 2048, 1024);
+
+        // Grandes boîtes à lumière verticales : reflets métalliques nets et
+        // brillants (bandes blanches/bleu glacier) sur les arêtes des lettres.
+        const softbox = (centerX: number, width: number, alpha: number, color: string) => {
+          const gradient = envCtx.createLinearGradient(centerX - width / 2, 0, centerX + width / 2, 0);
+          gradient.addColorStop(0, "rgba(255,255,255,0)");
+          gradient.addColorStop(0.35, color);
+          gradient.addColorStop(0.5, "#ffffff");
+          gradient.addColorStop(0.65, color);
+          gradient.addColorStop(1, "rgba(255,255,255,0)");
+          envCtx.save();
+          envCtx.globalAlpha = alpha;
+          envCtx.fillStyle = gradient;
+          envCtx.fillRect(centerX - width / 2, 0, width, 1024);
+          envCtx.restore();
+        };
+        softbox(505, 170, 0.98, "rgba(220,240,255,0.9)");
+        softbox(1024, 80, 0.84, "rgba(190,230,255,0.9)");
+        softbox(1495, 240, 0.82, "rgba(170,210,255,0.9)");
+        softbox(250, 190, 0.55, "rgba(80,200,255,0.85)");
+        softbox(1810, 150, 0.5, "rgba(167,139,250,0.85)");
+
+        // Zones colorées douces (cyan à gauche, violet à droite) et sol sombre.
         const glow = (x: number, y: number, r: number, color: string) => {
           const g = envCtx.createRadialGradient(x, y, 0, x, y, r);
           g.addColorStop(0, color);
@@ -222,10 +246,9 @@ export function CurtainWord3D({
           envCtx.fillStyle = g;
           envCtx.fillRect(x - r, y - r, r * 2, r * 2);
         };
-        glow(512, 86, 340, "rgba(255,255,255,0.95)");
-        glow(190, 215, 250, "rgba(58,190,255,0.75)");
-        glow(850, 230, 260, "rgba(150,120,255,0.7)");
-        glow(520, 330, 420, "rgba(40,80,210,0.45)");
+        glow(180, 430, 420, "rgba(42,200,255,0.55)");
+        glow(1880, 440, 460, "rgba(160,110,255,0.6)");
+        glow(1024, 860, 520, "rgba(10,22,60,0.7)");
       }
       const envSource = new THREE.CanvasTexture(envCanvas);
       envSource.mapping = THREE.EquirectangularReflectionMapping;
@@ -254,13 +277,13 @@ export function CurtainWord3D({
       chrome = new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         vertexColors: true,
-        metalness: 0.38,
-        roughness: 0.25,
+        metalness: 0.86,
+        roughness: 0.14,
         clearcoat: 1,
-        clearcoatRoughness: 0.13,
-        envMapIntensity: 0.95,
+        clearcoatRoughness: 0.055,
+        envMapIntensity: 1.55,
         emissive: baseEmissive.clone(),
-        emissiveIntensity: 0.12,
+        emissiveIntensity: 0.07,
       });
 
       const resize = () => {
@@ -424,12 +447,12 @@ export function CurtainWord3D({
 
             const apply = (t: number) => {
             if (!wordGroup || !renderer || !camera || !scene || !chrome) return;
-            renderer.toneMappingExposure = 1.06;
+            renderer.toneMappingExposure = 1.08;
             wordGroup.rotation.set(0, 0, 0);
             wordGroup.position.set(0, 0, 0);
             wordGroup.scale.setScalar(1);
             chrome.emissive.copy(baseEmissive);
-            chrome.emissiveIntensity = 0.12;
+            chrome.emissiveIntensity = 0.07;
             for (const letter of letters) {
               letter.mesh.visible = true;
               // Pose « bancale » : jamais alignée sur une ligne droite fixe.
@@ -558,8 +581,8 @@ export function CurtainWord3D({
                 if (t >= OPENING_TIMES.barStart) {
                   const glow = Math.pow(pBar, 1.5);
                   chrome!.emissive.copy(baseEmissive).lerp(barEmissive, glow);
-                  chrome!.emissiveIntensity = 0.12 + 1.05 * glow;
-                  renderer.toneMappingExposure = 1.06 + 0.34 * glow;
+                  chrome!.emissiveIntensity = 0.07 + 1.05 * glow;
+                  renderer.toneMappingExposure = 1.08 + 0.32 * glow;
                 }
               }
             }

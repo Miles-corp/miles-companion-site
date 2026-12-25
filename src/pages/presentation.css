@@ -3983,3 +3983,514 @@ body:has(.mp) {
   margin-top: 2px;
 }
 
+/* ---------- 15. Vote officiel : section mise en valeur + pop-up de vérification ---------- */
+
+.mp-footer > .mp-wrap:first-child {
+  position: relative;
+  z-index: 1;
+}
+
+.mp-footer-like {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, auto);
+  align-items: center;
+  gap: 26px 54px;
+  margin: 8px 0 34px;
+  padding: clamp(26px, 4vw, 44px);
+  border-radius: 28px;
+  border: 1px solid rgba(148, 180, 255, 0.24);
+  background:
+    radial-gradient(ellipse 55% 85% at 100% 0%, rgba(167, 139, 250, 0.18) 0%, transparent 62%),
+    radial-gradient(ellipse 50% 80% at 0% 100%, rgba(56, 130, 246, 0.16) 0%, transparent 64%),
+    linear-gradient(155deg, rgba(17, 27, 52, 0.88) 0%, rgba(7, 11, 22, 0.92) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 30px 80px -48px rgba(0, 0, 0, 0.98),
+    0 0 70px -40px rgba(56, 130, 246, 0.5);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mp-footer-like::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(90, 167, 255, 0.7) 0%,
+    rgba(167, 139, 250, 0.35) 38%,
+    transparent 55%,
+    rgba(0, 209, 255, 0.4) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.mp-footer-like > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mp-footer-like .mp-eyebrow {
+  margin-bottom: 12px;
+}
+
+.mp-footer-like-copy h2 {
+  margin: 0 0 12px;
+  font-family: var(--mp-serif);
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  color: var(--mp-ink);
+  max-width: none;
+}
+
+.mp-footer-like-copy p:not(.mp-eyebrow) {
+  margin: 0;
+  max-width: 46ch;
+  color: #b9c5da;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.mp-footer-like .mp-like {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mp-footer-like .mp-like-actions {
+  gap: 12px;
+}
+
+.mp-footer-like .mp-like-btn {
+  min-height: 58px;
+  padding: 0 24px;
+  gap: 12px;
+  font-size: 15px;
+  border-color: rgba(148, 180, 255, 0.3);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 16px 36px -26px rgba(0, 0, 0, 0.9);
+}
+
+.mp-footer-like .mp-like-btn--up.is-picked {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 16px 38px -14px rgba(56, 130, 246, 0.95),
+    0 0 52px -16px rgba(167, 139, 250, 0.8);
+}
+
+.mp-footer-like .mp-like-count {
+  font-size: 18px;
+}
+
+.mp-footer-like .mp-like-status {
+  font-size: 14.5px;
+  color: #dbe5f5;
+}
+
+.mp-footer-like .mp-like-help {
+  max-width: 46ch;
+  font-size: 13px;
+}
+
+/* Pop-up de vérification (portal dans body) */
+.mp-like-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  overflow-y: auto;
+  background: rgba(2, 4, 10, 0.8);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: mp-like-fade 0.22s ease both;
+}
+
+.mp-like-modal {
+  position: relative;
+  width: min(620px, 100%);
+  max-height: min(92vh, 900px);
+  overflow-y: auto;
+  padding: clamp(22px, 3vw, 32px);
+  border-radius: 26px;
+  border: 1px solid rgba(148, 180, 255, 0.3);
+  background:
+    radial-gradient(ellipse 60% 42% at 100% 0%, rgba(167, 139, 250, 0.2) 0%, transparent 62%),
+    linear-gradient(160deg, rgba(15, 23, 44, 0.99) 0%, rgba(6, 10, 21, 0.99) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 44px 110px -40px rgba(0, 0, 0, 0.98),
+    0 0 90px -44px rgba(56, 130, 246, 0.6);
+  color: var(--mp-ink);
+  animation: mp-like-pop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes mp-like-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mp-like-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.mp-like-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 10px;
+}
+
+.mp-like-modal-head .mp-eyebrow {
+  margin-bottom: 8px;
+}
+
+.mp-like-modal-head h2 {
+  margin: 0;
+  font-family: var(--mp-serif);
+  font-size: clamp(1.65rem, 3.3vw, 2.3rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  color: var(--mp-ink);
+  max-width: 15em;
+}
+
+.mp-like-modal-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 180, 255, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: #dbe5f5;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.mp-like-modal-close:hover:not(:disabled) {
+  background: rgba(90, 167, 255, 0.16);
+  border-color: rgba(90, 167, 255, 0.5);
+}
+
+.mp-like-modal-lead {
+  margin: 0 0 18px;
+  color: #b9c5da;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 56ch;
+}
+
+.mp-like-modal .mp-like-verify {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.mp-like-modal .mp-like-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+.mp-like-tab-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(111, 214, 150, 0.16);
+  color: #9fe3bd;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mp-like-modal .mp-like-form {
+  gap: 9px;
+}
+
+.mp-like-modal .mp-like-form input {
+  min-height: 46px;
+  font-size: 15px;
+}
+
+.mp-like-modal .mp-like-submit,
+.mp-like-modal .mp-like-confirm-btn,
+.mp-like-mailbox-btn {
+  min-height: 48px;
+  font-size: 14.5px;
+}
+
+.mp-like-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.mp-like-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c2ccdd;
+}
+
+.mp-like-steps li > span:first-child {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(90, 167, 255, 0.16);
+  border: 1px solid rgba(90, 167, 255, 0.45);
+  color: #cfe4ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mp-like-steps strong {
+  color: #eef6ff;
+}
+
+.mp-like-steps--compact {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 180, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mp-like-awaiting {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(90, 167, 255, 0.3);
+  background: rgba(56, 130, 246, 0.08);
+}
+
+.mp-like-awaiting-title {
+  margin: 0;
+  font-family: var(--mp-serif);
+  font-size: 1.3rem;
+  line-height: 1.15;
+  font-weight: 600;
+  color: #f4f2ec;
+}
+
+.mp-like-mailbox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  justify-self: start;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 180, 255, 0.5);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.mp-like-mailbox-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(90, 167, 255, 0.24);
+  border-color: rgba(90, 167, 255, 0.8);
+}
+
+.mp-like-awaiting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+}
+
+.mp-like-linkbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9cc8ff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mp-like-linkbtn:hover:not(:disabled) {
+  color: #eef6ff;
+}
+
+.mp-like-linkbtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 860px) {
+  .mp-footer-like {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+    padding: 24px 20px;
+    border-radius: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .mp-like-modal-backdrop {
+    padding: 12px;
+    align-items: start;
+  }
+
+  .mp-like-modal {
+    margin-top: 6vh;
+    padding: 22px 18px;
+    border-radius: 22px;
+  }
+
+  .mp-footer-like .mp-like-btn {
+    flex: 1 1 140px;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-like-modal-backdrop,
+  .mp-like-modal {
+    animation: none !important;
+  }
+}
+
+/* Le pop-up est porté dans <body> (hors .mp) : on lui redonne les variables,
+   la police et le box-sizing du site, et on borne sa largeur sur mobile. */
+.mp-like-modal-backdrop {
+  --mp-ink: #f4f2ec;
+  --mp-ink-2: #94a1b8;
+  --mp-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --mp-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mp-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  box-sizing: border-box;
+  font-family: var(--mp-font);
+  color: var(--mp-ink);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.mp-like-modal-backdrop *,
+.mp-like-modal-backdrop *::before,
+.mp-like-modal-backdrop *::after {
+  box-sizing: border-box;
+}
+
+.mp-like-modal {
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
+}
+
+.mp-like-modal .mp-like-head,
+.mp-like-modal .mp-like-form,
+.mp-like-modal .mp-like-steps,
+.mp-like-modal .mp-like-awaiting,
+.mp-like-modal .mp-like-verify,
+.mp-like-modal .mp-like-account {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mp-like-modal .mp-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 8px;
+  font-family: var(--mp-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #9cc8ff;
+}
+
+.mp-like-modal .mp-eyebrow::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, #5aa7ff, #a78bfa, #00d1ff);
+}
+
+.mp-like-modal .mp-like-form input,
+.mp-like-modal .mp-like-submit,
+.mp-like-modal .mp-like-confirm-btn,
+.mp-like-modal .mp-like-mailbox-btn {
+  max-width: 100%;
+}
+
+@media (max-width: 520px) {
+  .mp-like-modal {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    padding: 20px 16px;
+  }
+
+  .mp-like-modal-head h2 {
+    font-size: clamp(1.45rem, 7vw, 1.9rem);
+  }
+
+  .mp-like-modal .mp-like-tabs {
+    gap: 6px;
+  }
+
+  .mp-like-modal .mp-like-tab {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .mp-like-tab-tag {
+    display: none;
+  }
+}
+

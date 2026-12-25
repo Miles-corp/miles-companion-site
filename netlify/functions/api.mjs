@@ -52,9 +52,12 @@ const PENDING_KEY_PREFIX = "pending-vote/";
 const ACCOUNT_KEY_PREFIX = "account/";
 const VISIT_KEY_PREFIX = "visit/";
 const RATE_KEY_PREFIX = "rate/";
+const THROTTLE_KEY_PREFIX = "vote-throttle/";
+const EMAIL_COOLDOWN_MS = 30_000;
 
 const RATE_LIMITS = {
   write: { minute: 30, hour: 300 },
+  email: { minute: 5, hour: 25 },
   read: { minute: 120, hour: 1200 },
 };
 const MINUTE_MS = 60_000;
@@ -573,7 +576,7 @@ async function sendVoteConfirmationEmail(request, { to, choice, token, expiresAt
   <p style="margin:0 0 10px;color:#9cc8ff;font-size:12px;letter-spacing:.16em;text-transform:uppercase;">MILES — vote officiel</p>
   <h1 style="margin:0 0 14px;font-family:Georgia,serif;font-size:28px;line-height:1.15;color:#f4f2ec;">Confirmez votre vote « ${choiceLabel} »</h1>
   <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#c2ccdd;">
-    Vous avez demandé à enregistrer un vote officiel sur le site MILES. Cliquez sur le bouton ci-dessous pour le confirmer.
+    Vous avez demandé à enregistrer un vote officiel sur le site MILES. Un seul clic sur le bouton ci-dessous suffit pour confirmer votre vote.
   </p>
   <p style="margin:24px 0;">
     <a href="${link}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#2f66e8;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">Confirmer mon vote</a>
@@ -590,21 +593,28 @@ async function sendVoteConfirmationEmail(request, { to, choice, token, expiresAt
   const textContent = `MILES — vote officiel\n\nConfirmez votre vote « ${choiceLabel} » en ouvrant ce lien (valable 30 minutes, usage unique) :\n${link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`;
   let response;
   try {
-    response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        "api-key": apiKey,
-        "content-type": "application/json",
-        accept: "application/json",
-      },
-      body: JSON.stringify({
-        sender: { name: fromName, email: fromEmail },
-        to: [{ email: to }],
-        subject: "Confirmez votre vote officiel — MILES",
-        htmlContent,
-        textContent,
-      }),
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9_000);
+    try {
+      response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "api-key": apiKey,
+          "content-type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: fromName, email: fromEmail },
+          to: [{ email: to }],
+          subject: "Confirmez votre vote officiel — MILES",
+          htmlContent,
+          textContent,
+        }),
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
   } catch (error) {
     console.error("[api] Brevo injoignable", error);
     throw new HttpError(502, "L'e-mail de confirmation n'a pas pu être envoyé. Réessayez ou créez un compte.");
@@ -619,12 +629,23 @@ async function sendVoteConfirmationEmail(request, { to, choice, token, expiresAt
 async function handleVoteRequest(request, context) {
   assertSameSite(request);
   const blobs = store();
-  await consumeRateLimit(blobs, "write", clientIp(request, context), RATE_LIMITS.write);
+  await consumeRateLimit(blobs, "email", clientIp(request, context), RATE_LIMITS.email);
   const body = await readJson(request);
   const email = normalizeEmail(body.email);
   const choice = body.vote;
   if (choice !== "up" && choice !== "down") throw new HttpError(400, "Vote invalide.");
   const hash = emailHash(email);
+  const throttleKey = `${THROTTLE_KEY_PREFIX}${hash}`;
+  const lastRaw = await blobs.get(throttleKey).catch(() => null);
+  const last = Number(lastRaw) || 0;
+  if (last && Date.now() - last < EMAIL_COOLDOWN_MS) {
+    const retryAfter = Math.ceil((EMAIL_COOLDOWN_MS - (Date.now() - last)) / 1000);
+    throw new HttpError(
+      429,
+      `Un e-mail de confirmation vient déjà d'être envoyé. Patientez ${retryAfter} seconde${retryAfter > 1 ? "s" : ""} avant d'en redemander un.`,
+      { "retry-after": String(Math.max(1, retryAfter)) },
+    );
+  }
   const token = randomBytes(24).toString("hex");
   const expiresAt = Date.now() + PENDING_TTL_MS;
   const key = `${PENDING_KEY_PREFIX}${token}`;
@@ -634,6 +655,7 @@ async function handleVoteRequest(request, context) {
   );
   try {
     await sendVoteConfirmationEmail(request, { to: email, choice, token, expiresAt });
+    await blobs.set(throttleKey, String(Date.now())).catch(() => {});
   } catch (error) {
     await blobs.delete(key).catch(() => {});
     throw error;

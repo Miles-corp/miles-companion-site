@@ -124,11 +124,12 @@ export function PublicFooter() {
       <div className="mp-wrap">
         <section className="mp-footer-like" aria-labelledby="mp-footer-like-title">
           <div className="mp-footer-like-copy">
-            <p className="mp-eyebrow">Votre avis</p>
+            <p className="mp-eyebrow">Vote officiel · Votre avis</p>
             <h2 id="mp-footer-like-title">Ça vous a plu ?</h2>
             <p>
-              Dites-le en un clic : un seul vote par navigateur, que vous pouvez modifier ou
-              retirer à tout moment.
+              Dites-le en un clic. Pour que votre vote soit officiel et éviter les faux votes,
+              confirmez-le par e-mail (un simple bouton dans le message reçu) ou avec un compte
+              du site — modifiable ou retirable à tout moment.
             </p>
           </div>
           <LikeCard />

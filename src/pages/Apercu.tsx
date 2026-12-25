@@ -406,15 +406,15 @@ function MusicPreview() {
       <div className="mp-apercu-section-head">
         <div>
           <p className="mp-eyebrow">Aperçu D · bande-son</p>
-          <h2 id="apercu-musique-titre">Le mix des trois morceaux libres, en lecture continue.</h2>
+          <h2 id="apercu-musique-titre">Le mix des cinq morceaux libres et originaux, en lecture continue.</h2>
         </div>
         <p>
-          Trap Instrumental et Disco Instrumental de Sub_Clair, puis Retro Funky Groove de
-          Bombinsound (Pixabay Content License, usage libre) : les trois morceaux remasterisés
-          au même niveau sonore et enchaînés par une transition séquentielle (fondu de sortie,
-          court silence, fondu d'entrée) sans jamais superposer deux morceaux. Trap ouvre le
-          récit, Disco accompagne la Miles Box et l'écosystème, Bombinsound termine sur
-          « Construire ensemble » et l'outro.
+          Trap Instrumental et Disco Instrumental de Sub_Clair, Retro Funky Groove de
+          Bombinsound (Pixabay Content License, usage libre) et deux compositions originales
+          Milescorp, « Lueur » et « Nuit douce » : cinq morceaux remasterisés au même niveau
+          sonore et enchaînés par un fondu croisé fluide. Trap ouvre le récit, Disco accompagne
+          la Miles Box, Lueur couvre l'écosystème, Bombinsound « Construire ensemble » et Nuit
+          douce termine sur l'outro.
         </p>
       </div>
       <div className="mp-apercu-music-stage">
@@ -459,20 +459,22 @@ function MusicPreview() {
             relance la musique.
           </p>
           <p>
-            <strong>Mix.</strong> En page réelle, les trois morceaux s'enchaînent par fondu de
-            sortie puis fondu d'entrée (jamais superposés) sur des repères de phrase choisis,
-            puis bouclent. Ici, cliquez une section pour tester le changement de morceau / de
+            <strong>Mix.</strong> En page réelle, les morceaux s'enchaînent par un fondu croisé fluide
+            (transition imperceptible) sur des repères choisis, puis tournent sans boucle
+            immédiate. Ici, cliquez une section pour tester le changement de morceau / de
             repère.
           </p>
         </div>
         </div>
       </div>
       <p className="mp-note">
-        Aperçu détaché · trois morceaux libres remasterisés localement :
+        Aperçu détaché · cinq morceaux libres et originaux remasterisés localement :
         <code>sub_clair-trap-instrumental.mp3</code>,
-        <code>sub_clair-disco-instrumental.mp3</code> et
-        <code>bombinsound-retro-funky-groove-2.mp3</code> (Pixabay Content License, aucune
-        ressource distante). La musique ne démarre qu'après un geste si le navigateur l'exige.
+        <code>sub_clair-disco-instrumental.mp3</code>,
+        <code>miles-lueur-original.mp3</code>,
+        <code>bombinsound-retro-funky-groove-2.mp3</code> et
+        <code>miles-nuit-douce-original.mp3</code> (aucune ressource distante). La musique ne
+        démarre qu'après un geste si le navigateur l'exige.
       </p>
     </section>
   );

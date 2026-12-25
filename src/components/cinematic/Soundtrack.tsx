@@ -2,24 +2,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { Volume2, VolumeX } from "lucide-react";
-import { SCORE_TRACKS, cueForSection, nextTrackIndex, trackIndexForSection, trackStart } from "../../lib/soundtrack";
+import { SCORE_TRACKS, cueForSection, trackIndexForSection, trackStart } from "../../lib/soundtrack";
 import { setSfxEnabled } from "../../lib/sfx";
 
-const TRACK_VERSION = "20261224b";
+const TRACK_VERSION = "20261225a";
 const TARGET_VOLUME = 0.28;
 // L'intro (rideau + SFX) précède la musique : le volume monte très doucement
 // au lieu de surgir d'un coup.
 const INTRO_FADE_MS = 4200;
 const UNLOCK_FADE_MS = 2600;
-// Transition séquentielle : fondu de sortie → court silence → chargement de
-// la piste → fondu d'entrée. Une seule source joue à la fois : aucun accord
-// de deux morceaux ne se superpose.
-const FADE_OUT_MS = 900;
+// Fondu croisé (crossfade) : l'ancienne piste continue de jouer pendant le
+// chargement de la nouvelle, puis les deux volumes s'échangent en cosinus /
+// sinus (courbe à puissance constante). Aucun silence, aucune coupure.
 const FADE_IN_MS = 1500;
-const QUICK_FADE_OUT_MS = 300;
-const QUICK_FADE_IN_MS = 600;
+const QUICK_FADE_IN_MS = 650;
+const CROSSFADE_MS = 1800;
 const TOGGLE_FADE_MS = 320;
-const TRANSITION_GAP_MS = 240;
 const SECTION_DEBOUNCE_MS = 450;
 const LOAD_TIMEOUT_MS = 6000;
 
@@ -102,14 +100,14 @@ function loadAndSeek(
  * Bande-son de la page publique MILES.
  *
  * - Accueil : la musique suit les sections de la page (Trap Sub_Clair pour
- *   l'ouverture et le récit, Disco Sub_Clair pour la Miles Box et
- *   l'écosystème, Bombinsound pour la fin). Le changement de section est
- *   amorti (anti-rebond) et la bascule se fait en fondu de sortie → court
- *   silence → fondu d'entrée.
- * - Soutenir : Bombinsound en boucle.
- * - Partenaires : Disco Sub_Clair en boucle.
+ *   l'ouverture et le récit, Disco Sub_Clair pour la Miles Box, Lueur pour
+ *   l'écosystème, Bombinsound pour « Construire ensemble », Nuit douce pour
+ *   l'outro). Le changement de section est amorti et la bascule se fait en
+ *   fondu croisé fluide, sans silence.
+ * - Soutenir : Nuit douce, puis suite de la playlist sans boucle immédiate.
+ * - Partenaires : Disco Sub_Clair, puis suite de la playlist.
  * - Aperçu : `sectionOverride` force le morceau et le repère demandés.
- * - Autres pages : playlist des trois morceaux libres en continu.
+ * - Autres pages : playlist des cinq morceaux en continu.
  * - Son activé par défaut ; si l'autoplay est bloqué, bandeau visible et
  *   bouton Son ; pause/reprise à la visibilité.
  */
@@ -136,9 +134,11 @@ export function Soundtrack({
       : isHome
         ? "sections"
         : "playlist";
-  const singleIndex = isSupport ? 2 : isPartners ? 1 : 0;
+  const singleIndex = isSupport ? 4 : isPartners ? 1 : 0;
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const decksRef = useRef<Set<HTMLAudioElement>>(new Set());
+  const onEndedRef = useRef<(() => void) | null>(null);
   const mountedRef = useRef(false);
   const trackIndexRef = useRef(0);
   const currentCueRef = useRef(0);
@@ -168,6 +168,19 @@ export function Soundtrack({
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
+  }, []);
+
+  /** Crée un élément audio (« deck ») avec son gestionnaire de fin de piste. */
+  const makeDeck = useCallback(() => {
+    const deck = new Audio();
+    deck.preload = "auto";
+    deck.volume = 0;
+    deck.setAttribute("playsinline", "true");
+    deck.onended = () => {
+      if (audioRef.current === deck) onEndedRef.current?.();
+    };
+    decksRef.current.add(deck);
+    return deck;
   }, []);
 
   const animate = useCallback(
@@ -372,30 +385,74 @@ export function Soundtrack({
         return;
       }
 
-      // Lecture audible : fondu de sortie, court silence, chargement, fondu d'entrée.
-      fadeVolume(el, 0, quick ? QUICK_FADE_OUT_MS : FADE_OUT_MS, () => {
-        if (isCancelled()) return;
-        el.pause();
-        el.volume = 0;
-        gapTimerRef.current = window.setTimeout(() => {
-          gapTimerRef.current = null;
-          if (isCancelled()) return;
-          if (!enabledRef.current) {
-            transitioningRef.current = false;
+      // Lecture audible : fondu croisé avec un second élément audio. L'ancienne
+      // piste continue pendant le chargement ; les volumes s'échangent ensuite
+      // en cosinus/sinus (puissance constante) : transition imperceptible.
+      const nextEl = makeDeck();
+      void loadAndSeek(nextEl, nextIndex, resolvedStart, isCancelled).then(async (ok) => {
+        const discard = () => {
+          nextEl.onended = null;
+          nextEl.pause();
+          nextEl.src = "";
+          decksRef.current.delete(nextEl);
+        };
+        if (!ok || isCancelled()) {
+          discard();
+          if (!isCancelled()) rollback();
+          return;
+        }
+        if (!enabledRef.current) {
+          discard();
+          transitioningRef.current = false;
+          return;
+        }
+        nextEl.muted = false;
+        nextEl.volume = 0;
+        try {
+          await nextEl.play();
+        } catch {
+          discard();
+          if (!isCancelled()) {
+            rollback();
+            fadeVolume(el, TARGET_VOLUME, 250);
+          }
+          return;
+        }
+        if (isCancelled()) {
+          discard();
+          return;
+        }
+        const fadeMs = quick ? QUICK_FADE_IN_MS : CROSSFADE_MS;
+        const fromOld = el.volume;
+        stopAnimation();
+        const startedAt = performance.now();
+        const step = (now: number) => {
+          const progress = Math.min(1, Math.max(0, (now - startedAt) / Math.max(1, fadeMs)));
+          const oldGain = Math.cos(progress * Math.PI * 0.5);
+          const newGain = Math.sin(progress * Math.PI * 0.5);
+          el.volume = Math.max(0, Math.min(1, fromOld * oldGain));
+          nextEl.volume = Math.max(0, Math.min(1, TARGET_VOLUME * newGain));
+          if (progress < 1) {
+            rafRef.current = requestAnimationFrame(step);
             return;
           }
-          void load().then((ok) => {
-            if (isCancelled()) return;
-            if (!ok) {
-              rollback();
-              return;
-            }
-            void startLoadedTrack(el, op, quick);
-          });
-        }, TRANSITION_GAP_MS);
+          rafRef.current = null;
+          el.onended = null;
+          el.pause();
+          el.src = "";
+          decksRef.current.delete(el);
+          nextEl.volume = TARGET_VOLUME;
+          audioRef.current = nextEl;
+          playingRef.current = true;
+          blockedRef.current = false;
+          setPlaying(true);
+          setBlocked(false);
+          finishTransition(op);
+        };
+        rafRef.current = requestAnimationFrame(step);
       });
     },
-    [fadeVolume, finishTransition, startLoadedTrack, stopAnimation],
+    [fadeVolume, finishTransition, startLoadedTrack, stopAnimation, makeDeck],
   );
   runTransitionRef.current = runTransition;
 
@@ -557,10 +614,7 @@ export function Soundtrack({
 
   useEffect(() => {
     mountedRef.current = true;
-    const el = new Audio();
-    el.preload = "auto";
-    el.volume = 0;
-    el.setAttribute("playsinline", "true");
+    const el = makeDeck();
     audioRef.current = el;
 
     // Nouvelle page : on annule tout état asynchrone de la précédente.
@@ -616,13 +670,15 @@ export function Soundtrack({
     trackIndexRef.current = initialIndex;
     currentCueRef.current = initialStart;
 
-    const onEnded = () => {
-      if (audioRef.current !== el) return;
-      const next = nextTrackIndex(modeRef.current, trackIndexRef.current, SCORE_TRACKS.length);
-      // Fin de piste : force le rechargement depuis le départ (même en mode sections/single).
+    // Fin de piste : on enchaîne sur la piste suivante (jamais la même en
+    // boucle immédiate), sauf en mode aperçu ciblé.
+    onEndedRef.current = () => {
+      const next =
+        modeRef.current === "override"
+          ? trackIndexRef.current
+          : (trackIndexRef.current + 1) % SCORE_TRACKS.length;
       runTransitionRef.current(next, trackStart(next), true, true);
     };
-    el.addEventListener("ended", onEnded);
 
     const syncSection = () => {
       if (modeRef.current !== "sections") return;
@@ -657,7 +713,8 @@ export function Soundtrack({
     for (const name of gestures) window.addEventListener(name, unlock, { passive: true });
 
     const onVisibility = () => {
-      if (audioRef.current !== el) return;
+      const active = audioRef.current;
+      if (!active) return;
       if (document.hidden) {
         if (!playingRef.current) return;
         hiddenPausedRef.current = true;
@@ -671,7 +728,7 @@ export function Soundtrack({
           gapTimerRef.current = null;
         }
         stopAnimation();
-        if (!el.paused) el.pause();
+        if (!active.paused) active.pause();
         return;
       }
       if (!hiddenPausedRef.current || !enabledRef.current) return;
@@ -680,19 +737,19 @@ export function Soundtrack({
       transitioningRef.current = true;
       const isCancelled = () => opRef.current !== curOp || !mountedRef.current;
       const srcOk =
-        el.getAttribute("src") === trackSrc(trackIndexRef.current) && el.readyState >= 1;
+        active.getAttribute("src") === trackSrc(trackIndexRef.current) && active.readyState >= 1;
       const ready = srcOk
         ? Promise.resolve(true)
-        : loadAndSeek(el, trackIndexRef.current, currentCueRef.current, isCancelled);
+        : loadAndSeek(active, trackIndexRef.current, currentCueRef.current, isCancelled);
       void ready.then((ok) => {
         if (isCancelled() || !ok || !enabledRef.current) {
           if (opRef.current === curOp) transitioningRef.current = false;
           return;
         }
-        if (blockedRef.current || el.muted) {
-          el.muted = true;
-          el.volume = 0;
-          void el
+        if (blockedRef.current || active.muted) {
+          active.muted = true;
+          active.volume = 0;
+          void active
             .play()
             .catch(() => undefined)
             .finally(() => {
@@ -700,8 +757,8 @@ export function Soundtrack({
             });
           return;
         }
-        el.volume = TARGET_VOLUME;
-        void el
+        active.volume = TARGET_VOLUME;
+        void active
           .play()
           .catch(() => {
             blockedRef.current = true;
@@ -732,17 +789,21 @@ export function Soundtrack({
       window.removeEventListener("scroll", syncSection);
       window.removeEventListener("resize", syncSection);
       for (const name of gestures) window.removeEventListener(name, unlock);
-      el.removeEventListener("ended", onEnded);
-      el.pause();
-      el.src = "";
-      if (audioRef.current === el) audioRef.current = null;
+      onEndedRef.current = null;
+      for (const deck of decksRef.current) {
+        deck.onended = null;
+        deck.pause();
+        deck.src = "";
+      }
+      decksRef.current.clear();
+      audioRef.current = null;
       playingRef.current = false;
       blockedRef.current = false;
       transitioningRef.current = false;
       queuedRef.current = null;
       pendingUnlockRef.current = false;
     };
-  }, [pathname, stopAnimation, unlock]);
+  }, [pathname, stopAnimation, unlock, makeDeck]);
 
   useEffect(() => {
     if (!sectionOverride) return;
