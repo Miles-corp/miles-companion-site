@@ -151,6 +151,34 @@ export function CurtainReveal({
     return () => window.clearTimeout(timer);
   }, [start]);
 
+  // Détection fiable de la disponibilité du film : certains navigateurs
+  // peuvent avoir déjà chargé la vidéo (cache) avant que les gestionnaires
+  // React soient posés, ou ne pas relayer loadeddata/canplay. On écoute donc
+  // les événements natifs + on sonde readyState tant que le film charge.
+  useEffect(() => {
+    if (filmMode !== "loading") return undefined;
+    const video = videoRef.current;
+    if (!video) return undefined;
+    const onReady = () => handleFilmReady();
+    const onVideoError = () => setFilmMode("failed");
+    const events = ["loadedmetadata", "loadeddata", "canplay", "canplaythrough"];
+    for (const name of events) video.addEventListener(name, onReady);
+    video.addEventListener("error", onVideoError);
+    if (video.readyState >= 2) onReady();
+    const poll = window.setInterval(() => {
+      if (video.readyState >= 2) {
+        onReady();
+      } else if (video.error) {
+        setFilmMode("failed");
+      }
+    }, 120);
+    return () => {
+      for (const name of events) video.removeEventListener(name, onReady);
+      video.removeEventListener("error", onVideoError);
+      window.clearInterval(poll);
+    };
+  }, [filmMode, handleFilmReady]);
+
   // On laisse au film (ou au GLB de secours) le temps de se charger ; un
   // délai de secours évite de bloquer l'ouverture si la vidéo ou WebGL tarde.
   // Si le film n'est pas prêt à l'échéance (FILM_WAIT), on bascule sur WebGL.
