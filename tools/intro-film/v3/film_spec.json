@@ -1,0 +1,43 @@
+{
+  "title": "MILES - L'idee prend corps",
+  "version": "v3",
+  "fps": 120,
+  "duration_s": 32.0,
+  "total_frames": 3840,
+  "resolution": [3840, 2160],
+  "aspect": "16:9",
+  "samples": {"lookdev": 40, "animatic": 12, "proof": 64, "final": 32},
+  "denoise": {
+    "denoiser": "OPENIMAGEDENOISE",
+    "passes": "RGB_ALBEDO_NORMAL",
+    "prefilter": "ACCURATE",
+    "quality": "HIGH",
+    "animated_seed": true
+  },
+  "render": {
+    "max_bounces": 7,
+    "diffuse_bounces": 3,
+    "glossy_bounces": 2,
+    "transmission_bounces": 5,
+    "transparent_bounces": 6,
+    "volume_bounces": 0,
+    "caustics": false,
+    "sample_clamp_indirect": 6.0,
+    "blur_glossy": 0.5,
+    "use_light_tree": false,
+    "use_adaptive_sampling": false
+  },
+  "out_root": "D:/MILES-film-v3",
+  "shots": [
+    {"id": 1, "slug": "studio_letters_forming", "title": "Studio - le mot MILES se forme", "start_s": 0.0, "end_s": 3.0, "frames": 360, "env": "studio"},
+    {"id": 2, "slug": "letter_m_to_monogram", "title": "Le M rejoint le monogramme", "start_s": 3.0, "end_s": 5.5, "frames": 300, "env": "studio"},
+    {"id": 3, "slug": "box_hero", "title": "Hero boite fermee", "start_s": 5.5, "end_s": 8.0, "frames": 300, "env": "studio"},
+    {"id": 4, "slug": "exploded_components", "title": "Vue eclatee - les composants", "start_s": 8.0, "end_s": 13.0, "frames": 600, "env": "studio"},
+    {"id": 5, "slug": "box_ignite", "title": "La boite s'allume", "start_s": 13.0, "end_s": 15.5, "frames": 300, "env": "studio"},
+    {"id": 6, "slug": "nature_plants", "title": "Nature - parmi les plantes", "start_s": 15.5, "end_s": 18.5, "frames": 360, "env": "nature"},
+    {"id": 7, "slug": "office_desk", "title": "Bureau - l'assistant au travail", "start_s": 18.5, "end_s": 21.5, "frames": 360, "env": "office"},
+    {"id": 8, "slug": "living_room", "title": "Salon - le soir", "start_s": 21.5, "end_s": 24.5, "frames": 360, "env": "living"},
+    {"id": 9, "slug": "studio_letters_orbit", "title": "Retour studio - les lettres", "start_s": 24.5, "end_s": 27.5, "frames": 360, "env": "studio"},
+    {"id": 10, "slug": "endcard", "title": "End card - signature", "start_s": 27.5, "end_s": 32.0, "frames": 540, "env": "2d"}
+  ]
+}
