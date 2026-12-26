@@ -96,11 +96,14 @@ node tools/intro-film/qa-site.mjs         # rapport : build/site-qa/report.json
 
 Vérifié le 2026-12-26 (**QA SITE OK**, 0 erreur console) :
 - desktop 1440×900 : WebM 1440p (2560×1440) chargé en mode film, lecture
-  réelle (currentTime avance, pause non), ouverture terminée en 12,85 s
+  réelle (currentTime avance, pause non), ouverture terminée en 12,47 s
   (préchargement + film + miniature + révélation), portail retiré, héros
   affiché, styles d'ouverture nettoyés ;
 - bouton « Passer l'ouverture » opérationnel ;
 - mobile 390×844 : source 720p MP4, `object-fit: contain` (mot non rogné),
   captures pose/bascule/barre OK ;
 - repli WebGL : en bloquant `/assets/video/miles-intro-*`, la scène
-  `CurtainWord3D` prend le relais (canvas présent, mode film désactivé).
+  `CurtainWord3D` prend le relais (canvas présent, mode film désactivé) ;
+- aperçu inline `/apercu` : le film se charge et se lit aussi (détection
+  native `loadeddata`/`canplay` + sondage `readyState`), sans repli
+  intempestif vers WebGL.
