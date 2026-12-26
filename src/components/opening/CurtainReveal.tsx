@@ -300,9 +300,10 @@ export function CurtainReveal({
         const video = videoRef.current;
         if (video && video.readyState >= 2 && tl.time() < OPENING_TIMES.gateFadeAt) {
           const target = Math.min(tl.time(), Math.max(0, (video.duration || 6.2) - 0.02));
-          // En lecture, on ne recale que les dérives > 120 ms ; à l'arrêt
-          // (seek debugOpening ou autoplay refusé), on suit la timeline.
-          const tolerance = video.paused ? 0.04 : 0.12;
+          // En lecture, on ne recale que les grosses dérives (> 300 ms) pour
+          // ne jamais provoquer de micro-saccade ; à l'arrêt (seek debugOpening
+          // ou autoplay refusé), on suit la timeline.
+          const tolerance = video.paused ? 0.04 : 0.30;
           if (Math.abs(video.currentTime - target) > tolerance) {
             try {
               video.currentTime = target;
@@ -521,8 +522,8 @@ export function CurtainReveal({
             onCanPlay={handleFilmReady}
             onError={handleFilmError}
           >
-            {filmSources.webm ? <source src={filmSources.webm} type="video/webm" /> : null}
             <source src={filmSources.mp4} type="video/mp4" />
+            {filmSources.webm ? <source src={filmSources.webm} type="video/webm" /> : null}
           </video>
         ) : word3dFailed ? (
           <div className="mc-word-fallback">

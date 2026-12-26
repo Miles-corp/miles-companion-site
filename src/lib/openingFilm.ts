@@ -1,7 +1,8 @@
 /**
  * Sources du film d'ouverture pré-rendu (Blender Cycles, 6,2 s à 60 fps).
  *
- * Desktop / paysage : 1440p, WebM VP9 en priorité puis MP4 H.264.
+ * Desktop / paysage : 1440p, MP4 H.264 en priorité (décodage matériel, plus net
+ * et plus fluide dans le navigateur) puis WebM VP9 en repli.
  * Mobile / portrait : 720p MP4 seul (plus léger, et la vidéo est contenue
  * dans le cadre pour ne jamais rogner le mot).
  *

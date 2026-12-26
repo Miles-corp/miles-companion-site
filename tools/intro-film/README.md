@@ -25,12 +25,17 @@ HDRI dédié à l'acier brossé bleu nuit MILES.
 ## Chiffres clés
 
 - 372 images (0–371) à 60 fps = 6,2 s ; résolution finale **2560×1440**.
-- Repères : convergence 0–2,35 s ; tour complet 2,75–4,45 s (boîte frontale
-  animée en soutien) ; sortie M/I/E/S 4,45–5,05 s ; le L se couche
-  4,45–4,98 s avec pré-incandescence 4,84–4,98 s ; à **4,98 s** la barre
-  émettrice (même section que la tige, dégradé bleu → blanc-cyan avec cœur
-  chaud) s'allume et remplace le glyphe ; largeur pleine à 5,42 s ; hauteur
-  pleine à 5,90 s ; sol/cyc masqués à 5,46 s ; blanc final 5,98–6,15 s.
+- Repères (v2.1 fluide) : convergence 0–2,35 s (durées d'entrée raccourcies,
+  easing sinus) ; tour complet **2,35–4,30 s** (easing sinus + 15 % linéaire,
+  vitesse angulaire max ~4,6°/image sans long ralenti) ; sortie M/I/E/S
+  **4,30–5,05 s** (p^1,65 au lieu de p^2,4) ; le L se couche 4,30–4,98 s avec
+  pré-incandescence 4,86–4,98 s ; à **4,98 s** la barre émettrice (même
+  section que la tige, dégradé bleu → blanc-cyan avec cœur chaud) s'allume ;
+  largeur pleine 5,42 s (ease-out cubic) ; hauteur pleine 5,90 s (sinus
+  fluide) ; sol/cyc masqués 5,46 s ; blanc final 5,98–6,15 s.
+- **Caméra** : spline de Hermite/Catmull-Rom non uniforme (vitesse continue
+  aux clés, 0,45–1,38 u/s sans arrêt sec) au lieu d'un smootherstep par
+  segment qui marquait un temps d'arrêt à chaque repère.
 - Rendu mesuré (RTX 3050 Ti 4 Go, OptiX, i7-12650H, 16 Go) :
   - 1280×720, 32–48 spp EXR : ~1,5–2,5 s/image
   - 2560×1440, OIDN : 64 spp ~14 s/image (heros) ; 32 spp ~7 s/image (final : 37 min pour 372 images)
@@ -69,7 +74,7 @@ python auto.py status
 Sorties finales (dépôt site) :
 
 - `public/assets/video/miles-intro-v2-1440p.mp4` (H.264 High@L5.1, yuv420p, CRF 17, faststart)
-- `public/assets/video/miles-intro-v2-1440p.webm` (VP9, CRF 30)
+- `public/assets/video/miles-intro-v2-1440p.webm` (VP9, CRF 24)
 - `public/assets/video/miles-intro-v2-720p.mp4` (mobile / portrait)
 - `public/assets/img/miles-intro-v2-poster.webp`
 
@@ -106,17 +111,20 @@ Sorties finales (dépôt site) :
 
 `auto.py final` écrit `build/v2/final/qa.json` : **FINAL v2 TERMINÉ : OK**.
 
-- Rendu : 372/372 EXR 2560×1440, 32 spp, OIDN, 37 min 09 s (13:04→13:41).
-- Post : 372/372 PNG, 4 workers, 710 s (11 min 50 s).
+- Rendu (v2.1 fluide) : 372/372 EXR 2560×1440, 32 spp, OIDN, 35 min 32 s (14:15→14:51).
+- Post : 372/372 PNG, 4 workers, 788 s (13 min 08 s).
 - Encodage (auto.py, ffmpeg 9) :
-  - `public/assets/video/miles-intro-v2-1440p.mp4` — **8,56 Mo**, H.264 High@L5.1, 2560×1440, 60/1, 372 images, 6,2 s (CRF 17)
-  - `public/assets/video/miles-intro-v2-1440p.webm` — **3,47 Mo**, VP9, 2560×1440, 60/1, 6,2 s (CRF 30)
-  - `public/assets/video/miles-intro-v2-720p.mp4` — **1,40 Mo**, H.264, 1280×720, 60/1, 372 images (CRF 20)
+  - `public/assets/video/miles-intro-v2-1440p.mp4` — **8,95 Mo**, H.264 High@L5.1, 2560×1440, 60/1, 372 images, 6,2 s (CRF 17) — **source prioritaire du navigateur** (décodage matériel, netteté Laplacien 1,81 vs 1,79 pour l'image étalonnée)
+  - `public/assets/video/miles-intro-v2-1440p.webm` — **5,31 Mo**, VP9, 2560×1440, 60/1, 6,2 s (CRF 24) — repli (netteté Laplacien 1,21, plus mou que le MP4)
+  - `public/assets/video/miles-intro-v2-720p.mp4` — **1,50 Mo**, H.264, 1280×720, 60/1, 372 images (CRF 20)
   - `public/assets/img/miles-intro-v2-poster.webp` — 6 Ko, 1600×900
   - 0 échantillon sombre sur les images.
 - `node tools/intro-film/qa-site.mjs` : **QA SITE OK** (0 erreur console) —
-  desktop 1440×900 WebM 1440p 2560×1440, lecture réelle (currentTime 4,037 s),
-  ouverture terminée en **12,44 s**, portail retiré, héros affiché ; skip OK ;
+  desktop 1440×900 **MP4 1440p** (currentSrc `.mp4`) 2560×1440, lecture réelle
+  (currentTime 3,95 s), ouverture terminée en **12,94 s**, portail retiré,
+  héros affiché ; skip OK ;
   mobile 390×844 source 720p `contain` ; repli WebGL OK (vidéos bloquées) ;
   aperçu inline `/apercu` vérifié (film v2 en lecture, 0 erreur).
-- Build public `ff2721fb347751c1` (139 fichiers) ; `tsc` OK ; `npm test` 72/72.
+- Build public `fc75220c696979cc` (139 fichiers) ; `tsc` OK ; `npm test` 72/72.
+- Fluidité : caméra spline Hermite continue (0,45–1,38 u/s), spin 2,35–4,30 s
+  (easing sinus + 15 % linéaire), sortie p^1,65 ; recalage lecture > 300 ms.

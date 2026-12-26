@@ -2,8 +2,8 @@
 """MILES — film d'ouverture v2 : studio HDRI + acier brossé + post linéaire.
 
 Rendu EXR linéaire 16 bits (beauty) → post_lin.py (glare PSF, LUT AgX, grain).
-Récit : convergence 0–2.35 s, tour complet 2.75–4.45 s, sortie M/I/E/S
-4.45–5.05 s, le L se couche (4.45–4.98 s), sa tige s'embrase (4.98 s), une
+Récit : convergence 0–2.35 s, tour complet 2.35–4.30 s (easing fluide), sortie
+M/I/E/S 4.30–5.05 s, le L se couche (4.30–4.98 s), sa tige s'embrase (4.98 s), une
 barre de lumière en jaillit, s'étend sur toute la largeur (5.42 s) puis
 remplit l'écran en blanc bleuté (5.90 s → 6.2 s).
 """
@@ -32,9 +32,9 @@ DURATION = 6.2
 N_FRAMES = 372
 
 T_CONVERGE_END = 2.35
-T_SPIN_START = 2.75
-T_SPIN_END = 4.45
-T_EXIT_START = 4.45
+T_SPIN_START = 2.35
+T_SPIN_END = 4.30
+T_EXIT_START = 4.30
 T_EXIT_END = 5.05
 T_L_LIE = 4.98       # le L est couché, la barre s'embrase
 T_LEN_FULL = 5.42    # barre pleine largeur
@@ -52,11 +52,11 @@ STYLE = {
     "S": dict(dx=0.015, dy=-0.026, dz=0.000, rx=0.05, ry=0.08, rz=-0.08, phase=4.2, drift=0.020),
 }
 ENTER = {
-    "M": dict(dir="left", delay=0.00, duration=1.30, ease="outQuart", rx=0.16, ry=1.12, rz=-0.46, yDrift=0.06, arc=-0.04),
-    "I": dict(dir="left", delay=0.22, duration=1.70, ease="inOutCubic", rx=-0.18, ry=0.88, rz=0.36, yDrift=-0.10, arc=-0.28),
-    "L": dict(dir="top", delay=0.05, duration=2.05, ease="inOutCubic", rx=-1.05, ry=0.18, rz=0.25, yDrift=0.0, arc=0.0),
-    "E": dict(dir="right", delay=0.15, duration=1.45, ease="outCubic", rx=0.14, ry=-1.02, rz=-0.36, yDrift=0.05, arc=0.08),
-    "S": dict(dir="right", delay=0.10, duration=1.75, ease="inOutCubic", rx=-0.14, ry=-1.15, rz=0.42, yDrift=-0.06, arc=0.24),
+    "M": dict(dir="left", delay=0.00, duration=1.12, ease="outQuart", rx=0.16, ry=1.12, rz=-0.46, yDrift=0.06, arc=-0.04),
+    "I": dict(dir="left", delay=0.16, duration=1.42, ease="inOutSine", rx=-0.18, ry=0.88, rz=0.36, yDrift=-0.10, arc=-0.28),
+    "L": dict(dir="top", delay=0.04, duration=1.72, ease="inOutSine", rx=-1.05, ry=0.18, rz=0.25, yDrift=0.0, arc=0.0),
+    "E": dict(dir="right", delay=0.10, duration=1.22, ease="outCubic", rx=0.14, ry=-1.02, rz=-0.36, yDrift=0.05, arc=0.08),
+    "S": dict(dir="right", delay=0.08, duration=1.48, ease="inOutSine", rx=-0.14, ry=-1.15, rz=0.42, yDrift=-0.06, arc=0.24),
 }
 EXIT = {
     "M": dict(dir="left", dy=0.42, dz=0.70, rx=-0.50, ry=-1.35, rz=0.90),
@@ -66,10 +66,9 @@ EXIT = {
 }
 # (t, position, cible, focale, f/stop)
 CAM_KEYS = [
-    (0.00, (-0.95, -10.30, 0.35), (0.08, 0.0, 0.04), 45.0, 2.1),
-    (2.35, (0.12, -8.85, 0.20), (0.00, 0.0, 0.00), 48.0, 2.8),
-    (2.75, (0.08, -8.70, 0.18), (0.00, 0.0, 0.00), 48.0, 2.8),
-    (4.45, (-0.22, -8.35, 0.14), (0.00, 0.0, 0.01), 49.0, 2.8),
+    (0.00, (-0.95, -10.30, 0.35), (0.08, 0.0, 0.04), 45.0, 2.2),
+    (2.35, (0.10, -9.30, 0.20), (0.00, 0.0, 0.00), 48.5, 2.8),
+    (4.30, (-0.22, -8.32, 0.14), (0.00, 0.0, 0.01), 49.0, 2.8),
     (4.98, (0.02, -7.55, 0.08), (0.02, 0.0, 0.00), 50.0, 2.7),
     (5.42, (0.02, -7.00, 0.03), (0.02, 0.0, 0.00), 50.0, 2.6),
     (6.20, (0.02, -6.10, 0.00), (0.02, 0.0, 0.00), 50.0, 2.4),
@@ -113,11 +112,24 @@ def smootherstep(x):
     return x * x * x * (x * (x * 6 - 15) + 10)
 
 
+def ease_in_out_sine(x):
+    x = clamp01(x)
+    return 0.5 - 0.5 * math.cos(math.pi * x)
+
+
+def ease_in_out_sine_fluid(x):
+    """90 % sinus + 10 % linéaire : démarrage/arrêt doux mais sans long palier."""
+    x = clamp01(x)
+    return 0.10 * x + 0.90 * ease_in_out_sine(x)
+
+
 def enter_ease(kind, x):
     if kind == "outQuart":
         return ease_out_quart(x)
     if kind == "outCubic":
         return ease_out_cubic(x)
+    if kind == "inOutSine":
+        return ease_in_out_sine_fluid(x)
     return ease_in_out_cubic(x)
 
 
@@ -448,29 +460,65 @@ def build_scene(args):
 
 
 # --------------------------------------------------------------------------
-def cam_state(t):
-    keys = CAM_KEYS
+def _hermite_keys(keys, t):
+    """Spline de Hermite (Catmull-Rom non uniforme) : vitesse continue aux clés."""
+    n = len(keys)
     if t <= keys[0][0]:
-        k = keys[0]
-        pos, tgt, lens, fst = k[1], k[2], k[3], k[4]
-    elif t >= keys[-1][0]:
-        k = keys[-1]
-        pos, tgt, lens, fst = k[1], k[2], k[3], k[4]
-    else:
-        pos = tgt = None
-        lens = fst = 0.0
-        for i in range(len(keys) - 1):
-            a, b = keys[i], keys[i + 1]
-            if a[0] <= t <= b[0]:
-                u = smootherstep((t - a[0]) / (b[0] - a[0]))
-                pos = tuple(lerp(a[1][j], b[1][j], u) for j in range(3))
-                tgt = tuple(lerp(a[2][j], b[2][j], u) for j in range(3))
-                lens = lerp(a[3], b[3], u)
-                fst = lerp(a[4], b[4], u)
-                break
-    pos = (pos[0] + 0.008 * math.sin(2 * math.pi * 0.11 * t),
-           pos[1] + 0.006 * math.sin(2 * math.pi * 0.09 * t + 0.8),
-           pos[2] + 0.006 * math.sin(2 * math.pi * 0.13 * t + 0.4))
+        return keys[0][1:]
+    if t >= keys[-1][0]:
+        return keys[-1][1:]
+    for i in range(n - 1):
+        a, b = keys[i], keys[i + 1]
+        if a[0] <= t <= b[0]:
+            break
+    h = b[0] - a[0]
+    u = (t - a[0]) / h
+    out = []
+    for c in range(1, len(a)):
+        va, vb = a[c], b[c]
+        if c == 1 or c == 2:  # tuples (pos, cible)
+            v = []
+            for j in range(3):
+                p0, p1 = va[j], vb[j]
+                if i == 0:
+                    m0 = (p1 - p0) / h
+                else:
+                    pp = keys[i - 1][c][j]
+                    m0 = (p1 - pp) / (keys[i + 1][0] - keys[i - 1][0])
+                if i == n - 2:
+                    m1 = (p1 - p0) / h
+                else:
+                    pn = keys[i + 2][c][j]
+                    m1 = (pn - p0) / (keys[i + 2][0] - a[0])
+                h00 = 2 * u ** 3 - 3 * u ** 2 + 1
+                h10 = u ** 3 - 2 * u ** 2 + u
+                h01 = -2 * u ** 3 + 3 * u ** 2
+                h11 = u ** 3 - u ** 2
+                v.append(h00 * p0 + h10 * h * m0 + h01 * p1 + h11 * h * m1)
+            out.append(tuple(v))
+        else:  # scalaire (lens, fstop)
+            p0, p1 = va, vb
+            if i == 0:
+                m0 = (p1 - p0) / h
+            else:
+                m0 = (p1 - keys[i - 1][c]) / (keys[i + 1][0] - keys[i - 1][0])
+            if i == n - 2:
+                m1 = (p1 - p0) / h
+            else:
+                m1 = (keys[i + 2][c] - p0) / (keys[i + 2][0] - a[0])
+            h00 = 2 * u ** 3 - 3 * u ** 2 + 1
+            h10 = u ** 3 - 2 * u ** 2 + u
+            h01 = -2 * u ** 3 + 3 * u ** 2
+            h11 = u ** 3 - u ** 2
+            out.append(h00 * p0 + h10 * h * m0 + h01 * p1 + h11 * h * m1)
+    return tuple(out)
+
+
+def cam_state(t):
+    pos, tgt, lens, fst = _hermite_keys(CAM_KEYS, t)
+    pos = (pos[0] + 0.006 * math.sin(2 * math.pi * 0.11 * t),
+           pos[1] + 0.004 * math.sin(2 * math.pi * 0.09 * t + 0.8),
+           pos[2] + 0.004 * math.sin(2 * math.pi * 0.13 * t + 0.4))
     return pos, tgt, lens, fst
 
 
@@ -528,7 +576,7 @@ def letter_state(name, t):
     if name != "L" and t >= T_EXIT_START:
         ex = EXIT[name]
         p_exit = clamp01((t - T_EXIT_START) / (T_EXIT_END - T_EXIT_START))
-        e_out = p_exit ** 2.4
+        e_out = p_exit ** 1.65
         hw, _ = view_dims(T_EXIT_END)
         tx = -(hw + info["half_x"] + 1.0) if ex["dir"] == "left" else (hw + info["half_x"] + 1.0)
         return {
@@ -543,7 +591,7 @@ def letter_state(name, t):
 
     if name == "L" and t >= T_EXIT_START:
         p_l = clamp01((t - T_EXIT_START) / (T_L_LIE - T_EXIT_START))
-        e = ease_in_out_cubic(p_l)
+        e = ease_in_out_sine_fluid(p_l)
         roll = lerp(rest["roll"], math.pi / 2.0, e)
         s = lerp(1.0, 1.9, ease_out_cubic(p_l))
         if t > T_L_LIE:
@@ -572,7 +620,7 @@ def bar_state(t):
     glow = 3.2
     if t >= T_LEN_FULL:
         s_len = LEN_COVER * 1.16
-        s_thk = lerp(1.9, THK_COVER * 1.14, ease_in_out_cubic(p_thk) ** 1.1)
+        s_thk = lerp(1.9, THK_COVER * 1.14, ease_in_out_sine_fluid(p_thk))
         glow = lerp(3.2, 4.2, ease_in_out_cubic(p_thk)) + 9.5 * (p_thk ** 3.2)
     return s_len, s_thk, False, p_len, glow
 
@@ -628,7 +676,7 @@ def bake_animation(ctx):
         root_pos = (0.0, 0.0, 0.0)
         if T_SPIN_START <= t < T_SPIN_END:
             p = clamp01((t - T_SPIN_START) / (T_SPIN_END - T_SPIN_START))
-            e = ease_in_out_cubic(p)
+            e = 0.15 * p + 0.85 * ease_in_out_sine(p)
             arc = math.sin(e * math.pi)
             rx = -math.pi * 2.0 * e
             rz = -0.15 * arc
@@ -675,9 +723,9 @@ def bake_animation(ctx):
 
         ff = ctx.get("front_fill")
         if ff is not None:
-            if 2.55 <= t <= 4.60:
-                w = math.sin(math.pi * clamp01((t - 2.55) / (4.60 - 2.55)))
-                ff.data.energy = 120.0 * (w ** 1.2)
+            if 2.12 <= t <= 4.48:
+                w = math.sin(math.pi * clamp01((t - 2.12) / (4.48 - 2.12)))
+                ff.data.energy = 120.0 * (w ** 1.15)
             else:
                 ff.data.energy = 0.0
             ff.data.keyframe_insert("energy", frame=f)

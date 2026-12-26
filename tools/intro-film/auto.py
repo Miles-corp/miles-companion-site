@@ -215,7 +215,7 @@ def encode_all(graded_dir: Path, out_dir: Path, prefix: str = PREFIX, res: tuple
         args = [
             "-framerate", str(FPS), "-start_number", "0", "-i", pattern,
             "-vf", f"scale={w}:{h}:flags=lanczos,format=yuv420p",
-            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "30",
+            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "24",
             "-row-mt", "1", "-tile-columns", "2", "-threads", "8",
             "-deadline", "good", "-cpu-used", "1", "-an",
             str(webm_path),
