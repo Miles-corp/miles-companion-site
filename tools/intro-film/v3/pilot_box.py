@@ -109,41 +109,54 @@ def make_pla_hero(name="PLA_MilesBlueHero"):
     tex_bump = box_tex("pla_bump.png")
     tex_col = box_tex("pla_color.png")
 
-    # --- rugosite : 0.17..0.36 + coat rugosite 0.05..0.18
-    rough = map_range(nt, tex_rough.outputs["Color"], 0.0, 1.0, 0.16, 0.33)
+    # --- rugosite (calibree photos reelles : satin 0.26..0.42, coat 0.26)
+    rough = map_range(nt, tex_rough.outputs["Color"], 0.0, 1.0, 0.26, 0.42)
     nt.links.new(rough, bsdf.inputs["Roughness"])
-    coat_r = map_range(nt, tex_rough.outputs["Color"], 0.0, 1.0, 0.14, 0.040)
-    s = bsdf.inputs.get("Coat Roughness") or bsdf.inputs.get("Clearcoat Roughness")
-    if s is not None:
-        nt.links.new(coat_r, s)
+    coat_r = map_range(nt, tex_rough.outputs["Color"], 0.0, 1.0, 0.22, 0.10)
+    s_in = bsdf.inputs.get("Coat Roughness") or bsdf.inputs.get("Clearcoat Roughness")
+    if s_in is not None:
+        nt.links.new(coat_r, s_in)
+    L.set_in(bsdf, ["Coat Weight", "Clearcoat"], 0.28)
 
-    # --- couleur : cobalt profond <-> cobalt plus clair selon pla_color (voiles, usure douce)
+    # --- couleur : cobalt royal mesure sur photos (median lineaire ~0.006, 0.031, 0.32)
     col = nt.nodes.new("ShaderNodeMixRGB")
     col.blend_type = "MIX"
-    col.inputs[1].default_value = (0.0030, 0.0100, 0.235, 1.0)
-    col.inputs[2].default_value = (0.0090, 0.0260, 0.400, 1.0)
+    col.inputs[1].default_value = (0.0042, 0.0210, 0.265, 1.0)
+    col.inputs[2].default_value = (0.0105, 0.0440, 0.395, 1.0)
     nt.links.new(map_range(nt, tex_col.outputs["Color"], 0.0, 1.0, 0.0, 1.0), col.inputs[0])
     nt.links.new(col.outputs["Color"], bsdf.inputs["Base Color"])
 
-    # --- bump 1 : micro-texture bakee (orange peel + rayures + poussieres)
+    # --- bumps : micro texture bakee + structure d'impression reelle
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    pos = geo.outputs["Position"]
+    nrm = geo.outputs["Normal"]
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(pos, sep.inputs[0])
+    sn = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(nrm, sn.inputs[0])
+
     b1 = nt.nodes.new("ShaderNodeBump")
-    b1.inputs["Strength"].default_value = 0.42
-    b1.inputs["Distance"].default_value = 0.00014
+    b1.inputs["Strength"].default_value = 0.46
+    b1.inputs["Distance"].default_value = 0.00020
     nt.links.new(tex_bump.outputs["Color"], b1.inputs["Height"])
 
-    # --- bump 2 : couches d'impression 0,25 mm (monde) + zits, subtil a distance, visible en macro
-    geo = nt.nodes.new("ShaderNodeNewGeometry")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(geo.outputs["Position"], sep.inputs[0])
-    nw = noise_node(nt, geo.outputs["Position"], 26.0, 2.0, 0.55)
+    # cotes verticales : couches d'impression 0,25 mm (Z) + wobble
+    nw = noise_node(nt, pos, 26.0, 2.0, 0.55)
     wob = map_range(nt, nw.outputs["Fac"], 0.0, 1.0, -0.42, 0.42)
-    z_layers = math_node(nt, "MULTIPLY", sep.outputs["Z"], 4000.0)
-    ang = math_node(nt, "MULTIPLY", math_node(nt, "ADD", z_layers, wob), 2.0 * math.pi)
-    layers = math_node(nt, "POWER", math_node(nt, "MULTIPLY_ADD", math_node(nt, "COSINE", ang), 0.5, 0.5), 1.35)
+    ang = math_node(nt, "MULTIPLY", math_node(nt, "ADD", math_node(nt, "MULTIPLY", sep.outputs["Z"], 4000.0), wob), 2.0 * math.pi)
+    layers = math_node(nt, "POWER", math_node(nt, "MULTIPLY_ADD", math_node(nt, "COSINE", ang), 0.5, 0.5), 1.3)
+
+    # dessus : stries d'infill diagonales 45 deg, pas 0,45 mm (x+y)*9876
+    top_phase = math_node(nt, "ADD", sep.outputs["X"], sep.outputs["Y"])
+    ang_t = math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", top_phase, 9876.0), 2.0 * math.pi)
+    diag = math_node(nt, "MULTIPLY_ADD", math_node(nt, "COSINE", ang_t), 0.5, 0.5)
+    # masque faces horizontales (normale Z > 0.5)
+    topmask = map_range(nt, sn.outputs["Z"], 0.35, 0.75, 0.0, 1.0, smooth=True)
+    h_struct = layers  # stries diagonales desactivees (bruit OIDN) ; couches Z + micro-texture bakee
     b2 = nt.nodes.new("ShaderNodeBump")
-    b2.inputs["Strength"].default_value = 0.80
-    b2.inputs["Distance"].default_value = 0.00100
-    nt.links.new(layers, b2.inputs["Height"])
+    b2.inputs["Strength"].default_value = 0.62
+    b2.inputs["Distance"].default_value = 0.00055
+    nt.links.new(h_struct, b2.inputs["Height"])
     nt.links.new(b1.outputs["Normal"], b2.inputs["Normal"])
     nt.links.new(b2.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
@@ -251,7 +264,7 @@ def make_hero_body(pla_mat, inner_mat, loc=(0.0, 0.0, 0.0)):
         bpy.data.objects.remove(c, do_unlink=True)
 
     # fenetre avant : ouvre la face avant (6 mm) sur la cavite, z 0.0205..0.0505
-    cut_box((0.160, 0.050, 0.030), (0.0, -0.108, 0.0355))
+    cut_box((0.176, 0.050, 0.030), (0.0, -0.108, 0.0355))
     # cavite superieure (sous le couvercle) : x +-0.086, y -0.097..+0.083, z 0.026..0.075
     cut_box((0.172, 0.180, 0.060), (0.0, -0.007, 0.050))
     # chanfrein leger du bord de fenetre non necessaire (le bevel s'en charge)
