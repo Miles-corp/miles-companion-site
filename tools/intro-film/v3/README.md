@@ -84,6 +84,7 @@ python v3\auto.py encode --shot all      # encodage ffmpeg des plans gradués (o
 - Mesures end-card : `build/v3/lookdev/endcard_metrics.json` (contraste médian 12,6:1 ; 91,8 % des pixels du mot > 4,5:1)
 - EXR : `build/v3/lookdev/exr/` ; wordmark : `build/v3/lookdev/word/miles_word.png`
 - Assets CC0 : `build/v3/assets/` (HDRI, modèles, `manifest.json`, `fonts/Fraunces.ttf`)
+- **Pilote v5 (calibré sur photos réelles)** : `build/v3/pilot/pilot_box_v5.png`, `pilot_box_v5_crop.png`, `pilot_box_v5_macro.png` ; photos de la boîte réelle converties dans `build/v3/box_photos/`.
 - Pilote v3.1 (plan 3) : itérations v1–v3 (`pilot_box_v1..v3.png`) puis **v4** : `pilot_box_v4.png` (1920×1080, 64 spp, ~11 s + post), `pilot_box_v4_crop.png` (100 %), `pilot_box_v4_macro.png` (1600×900, 100 mm), planche comparative `pilot_compare.png` (copie dans `Nexus/.../miles-film-v3/apercus/`).
 
 ## 6. Objectif v3.1 — rendre photoréaliste (résumé)
