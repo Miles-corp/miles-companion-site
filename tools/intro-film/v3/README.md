@@ -69,7 +69,9 @@ python v3\auto.py encode --shot all      # encodage ffmpeg des plans gradués (o
 | `post_stills.py` | étalonnage AgX MHC des EXR de look-dev | OK |
 | `render_word.py` | wordmark MILES chrome glace (RGBA) pour l'end-card | OK |
 | `compose_stills.py` | end-card, légendes 01–06, projection mur, planche storyboard | OK |
-| `pilot_box.py` | **pilote v3.1 plan 3** : PLA procedural (couches 0,2 mm, zits, smudges, coat), studio softboxes à dégrade + drapeaux noirs, cyc + socle ardoise, caméra 85 mm | itérations v1–v3 faites (encore WIP, non photorealiste) |
+| `pilot_box.py` | **pilote v3.1 plan 3** : coque refaite (booléens fenêtre + cavité, biseaux 1,4 mm/4 seg), couvercle GLB biseauté, PLA cobalt à **textures bakeées 2048** (rugosité/rayures/poussières/couleur, projection BOX) + micro-couches monde, studio (softboxes à dégradé sur les directions de réflexion, drapeaux noirs, rims chaud/froid), modes `hero` (85 mm) et `macro` (100 mm) | v4 : net progrès (voir `build/v3/pilot/pilot_compare.png`), WIP |
+| `tex_pla.py` | génère `build/v3/tex/pla_{rough,bump,color}.png` (tuile 0,25 m, 2048 px) | OK |
+| `grade_pilot.py` | étalonnage AgX des EXR du pilote + crop 100 % | OK |
 | `render_film.py` | scènes animées + caméra, rendu par lots | à écrire (v3.1) |
 | `tex_*.py`, `geo_box.py`, `lighting_studio.py`, `env_*.py` | textures procédurales 4K, boîte héro, studio (flags/softboxes/light linking), décors PBR | à écrire (v3.1) |
 | `post_linear.py` | post linéaire complet (débruitage temporel, poussière 3D, PSF, bloom, AgX, grade) | à écrire (v3.1) |
@@ -82,7 +84,7 @@ python v3\auto.py encode --shot all      # encodage ffmpeg des plans gradués (o
 - Mesures end-card : `build/v3/lookdev/endcard_metrics.json` (contraste médian 12,6:1 ; 91,8 % des pixels du mot > 4,5:1)
 - EXR : `build/v3/lookdev/exr/` ; wordmark : `build/v3/lookdev/word/miles_word.png`
 - Assets CC0 : `build/v3/assets/` (HDRI, modèles, `manifest.json`, `fonts/Fraunces.ttf`)
-- Pilote v3.1 (plan 3, 1920×1080 64 spp) : `build/v3/pilot/pilot_box_v1.png` → `pilot_box_v3.png` + crop 100 % `pilot_box_v3_crop.png` (encore WIP)
+- Pilote v3.1 (plan 3) : itérations v1–v3 (`pilot_box_v1..v3.png`) puis **v4** : `pilot_box_v4.png` (1920×1080, 64 spp, ~11 s + post), `pilot_box_v4_crop.png` (100 %), `pilot_box_v4_macro.png` (1600×900, 100 mm), planche comparative `pilot_compare.png` (copie dans `Nexus/.../miles-film-v3/apercus/`).
 
 ## 6. Objectif v3.1 — rendre photoréaliste (résumé)
 
