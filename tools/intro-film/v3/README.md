@@ -39,7 +39,7 @@ Concept et shot list : `C:\Users\StanC\Desktop\Nexus\workspaces\recherches\miles
 | 9 | Retour studio — les lettres | 24,5 | 27,5 | 360 | studio |
 | 10 | End card — signature | 27,5 | 32,0 | 540 | 2D |
 
-Total : 3 840 images = 32,0 s × 120 i/s. Sorties lourdes : `D:/MILES-film-v3` (C: n'a que ~15 Go libres).
+Total : 3 840 images = 32,0 s × 120 i/s. Sorties lourdes : `E:/MILES-film-v3` (C: n'a que ~15 Go libres).
 
 ## 3. Automatiseur `auto.py`
 
@@ -69,6 +69,7 @@ python v3\auto.py encode --shot all      # encodage ffmpeg des plans gradués (o
 | `post_stills.py` | étalonnage AgX MHC des EXR de look-dev | OK |
 | `render_word.py` | wordmark MILES chrome glace (RGBA) pour l'end-card | OK |
 | `compose_stills.py` | end-card, légendes 01–06, projection mur, planche storyboard | OK |
+| `pilot_box.py` | **pilote v3.1 plan 3** : PLA procedural (couches 0,2 mm, zits, smudges, coat), studio softboxes à dégrade + drapeaux noirs, cyc + socle ardoise, caméra 85 mm | itérations v1–v3 faites (encore WIP, non photorealiste) |
 | `render_film.py` | scènes animées + caméra, rendu par lots | à écrire (v3.1) |
 | `tex_*.py`, `geo_box.py`, `lighting_studio.py`, `env_*.py` | textures procédurales 4K, boîte héro, studio (flags/softboxes/light linking), décors PBR | à écrire (v3.1) |
 | `post_linear.py` | post linéaire complet (débruitage temporel, poussière 3D, PSF, bloom, AgX, grade) | à écrire (v3.1) |
@@ -81,6 +82,7 @@ python v3\auto.py encode --shot all      # encodage ffmpeg des plans gradués (o
 - Mesures end-card : `build/v3/lookdev/endcard_metrics.json` (contraste médian 12,6:1 ; 91,8 % des pixels du mot > 4,5:1)
 - EXR : `build/v3/lookdev/exr/` ; wordmark : `build/v3/lookdev/word/miles_word.png`
 - Assets CC0 : `build/v3/assets/` (HDRI, modèles, `manifest.json`, `fonts/Fraunces.ttf`)
+- Pilote v3.1 (plan 3, 1920×1080 64 spp) : `build/v3/pilot/pilot_box_v1.png` → `pilot_box_v3.png` + crop 100 % `pilot_box_v3_crop.png` (encore WIP)
 
 ## 6. Objectif v3.1 — rendre photoréaliste (résumé)
 
