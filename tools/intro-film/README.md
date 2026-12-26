@@ -1,4 +1,4 @@
-# Film d'ouverture MILES — pipeline photoréaliste (Blender Cycles)
+# Film d'ouverture MILES v2 — pipeline photoréaliste (Blender Cycles + post linéaire)
 
 Ouverture **hybride** du site : un film pré-rendu de **6,2 s à 60 fps**
 (1440p, 372 images) remplace la scène WebGL du mot MILES, puis le site reprend
@@ -6,104 +6,117 @@ la main sur le flash blanc, le cadre fin et la miniature qui grandit
 (`CurtainReveal.tsx`). En cas d'échec de chargement de la vidéo, la scène
 WebGL `CurtainWord3D` sert de repli automatique.
 
+La v2 reprend la méthode de la référence *Squirrel View* (rendu EXR linéaire,
+post en linéaire, LUT AgX OpenColorIO, glare PSF, grain filmique) et un studio
+HDRI dédié à l'acier brossé bleu nuit MILES.
+
 ## Contenu
 
 | Fichier | Rôle |
 |---|---|
-| `miles_intro_film.py` | Scène Blender 5.3 headless : lettres `miles-text.glb`, acier brossé PBR, sol miroir, studio de lumières bleu/cyan/violet, anneau, néons bokeh, caméra cinématographique (focale/f-stop variables, DOF, motion blur), animation image par image, rendu Cycles OptiX. |
-| `post.py` | Post-traitement cinéma (OpenCV/NumPy) : bloom multi-échelle, streak anamorphique, halo bleu nuit, poussière, **éclat de bascule L → barre à 4,95 s**, aberration chromatique, vignette, étalonnage bleu nuit `#020308`, grain animé, **fondu au blanc 6,00 → 6,17 s**. |
-| `auto.py` | **L'automatiseur** : rendu par lots avec reprise, post-traitement parallèle, encodage MP4 H.264 + WebM VP9 + 720p + poster WebP, contrôle QA (ffprobe, dimensions, cadence, durée, luminosité). Journal : `build/pipeline.log`. |
-| `build/` | Intermédiaires (ignoré par Git) : images brutes, images étalonnées, aperçus, logs. |
+| `miles_intro_film.py` | Scène Blender 5.3 headless : lettres `miles-text.glb`, acier brossé PBR (cartes 4096², anisotropie, rugosité 0,016–0,135), studio HDRI `miles_studio_2k.hdr`, sol miroir sombre + cyclorama mat, boîte frontale animée pendant le tour, barre de lumière à émission graduée, caméra 45→50 mm / f/2,1→f/2,8 (DOF, motion blur), animation image par image, rendu **EXR linéaire 16 bits** (Cycles OptiX). |
+| `post.py` | Post-traitement linéaire (OpenCV/NumPy + OpenEXR) : halo bleu nuit, poussière lumineuse, glare PSF 1/r² + bloom multi-échelle, streak anamorphique, vignette, franges chromatiques, tone map **AgX Medium High Contrast par LUT 3D 65³** (`assets/agx.npz`), étalonnage hauts froids/ombres bleu nuit, grain filmique par tuiles, pulse de bloom à l'embrasement (4,985 s), fondu au blanc (5,98→6,15 s). Sortie PNG 8 bits. Mode dossier parallèle. |
+| `auto.py` | **Automatiseur** : rendu par lots avec reprise, post 4 workers, encodage MP4 H.264 + WebM VP9 + 720p + poster WebP, QA ffprobe/luminosité. Journal : `build/pipeline.log`. |
+| `qa-site.mjs` | QA Playwright de l'ouverture hybride sur le site (WebM/MP4 1440p, lecture réelle, skip, mobile 720p contenu, repli WebGL). |
+| `make_tex.py`, `make_miles_hdri.py`, `export_lut.py` | Régénération des assets : cartes de brossage, HDRI studio MILES (à partir du HDRI CC0 Poly Haven `studio_small_09`, dans `assets/source/`), LUT AgX depuis OpenColorIO de Blender. |
+| `assets/` | `miles_studio_2k.hdr`, `brush_rough.png` / `brush_height.png` (4096², 8 bits normalisés), `agx.npz`, `source/studio_small_09_2k.hdr`. |
+| `build/` | Intermédiaires (ignoré par Git) : `build/v2/{preview,animatic,frames_exr,graded,final}`, logs. |
 
 ## Chiffres clés
 
 - 372 images (0–371) à 60 fps = 6,2 s ; résolution finale **2560×1440**.
-- Repères synchronisés avec `OPENING_TIMES` du site : convergence 0–2,35 s,
-  tour complet 2,75–4,45 s, sortie M/I/E/S 4,45–4,95 s, bascule L → barre
-  propre à **4,95 s** (masquée par le flare de post), barre pleine largeur à
-  5,2 s, barre qui remplit l'écran et vire au blanc bleuté jusqu'à 6,15 s.
-- Rendu mesuré sur ce PC (RTX 3050 Ti 4 Go, OptiX, i7-12650H, 16 Go) :
-  - 960×540, 12 spp : ~0,8–1 s/image
-  - 1280×720, 24 spp : ~1,4 s/image
-  - 2560×1440, 32 spp : ~4,3 s/image
-  - 2560×1440, 48 spp : ~6,1 s/image
-- Post-traitement 1440p : ~1–2 s/image/processus (4 workers).
-- Rendu final 48 spp (adaptive 0,012) : **~35 min** mesuré (22:07→22:42, ≈5,5 s/image) ;
-  post-traitement 4 workers : 299 s ; encodage MP4 24 s / WebM VP9 71 s / 720p 7 s.
-  Relançable (reprise par lots).
+- Repères : convergence 0–2,35 s ; tour complet 2,75–4,45 s (boîte frontale
+  animée en soutien) ; sortie M/I/E/S 4,45–5,05 s ; le L se couche
+  4,45–4,98 s avec pré-incandescence 4,84–4,98 s ; à **4,98 s** la barre
+  émettrice (même section que la tige, dégradé bleu → blanc-cyan avec cœur
+  chaud) s'allume et remplace le glyphe ; largeur pleine à 5,42 s ; hauteur
+  pleine à 5,90 s ; sol/cyc masqués à 5,46 s ; blanc final 5,98–6,15 s.
+- Rendu mesuré (RTX 3050 Ti 4 Go, OptiX, i7-12650H, 16 Go) :
+  - 1280×720, 32–48 spp EXR : ~1,5–2,5 s/image
+  - 2560×1440, OIDN : 64 spp ~14 s/image (heros) ; 32 spp ~7 s/image (final : 37 min pour 372 images)
+  - Post : 1440p ~5 s/image/processus (4 workers, 710 s pour 372 images) ; 640×360 ~0,6 s/image
+  - `auto.py preview` complet (24 clés 720p + 2 heros 1440p + animatique 640p
+    de 372 images) : ~4 min 10 s mesuré
+- Aucun asset 3D téléchargé : géométrie du GLB du projet, matériaux/lumières
+  procéduraux + HDRI dérivé CC0 Poly Haven (voir `THIRD_PARTY_NOTICES.md`).
+
+## Prérequis
+
+- Blender 5.3 (GPU OptiX/CUDA conseillé, CPU possible via `--cpu`).
+- Python 3.12 (hors Blender) : `numpy`, `opencv-python`, `Pillow`, `OpenEXR`
+  (`pip install OpenEXR opencv-python numpy pillow`).
+- ffmpeg / ffprobe 9.x dans le PATH (ou WinGet).
+- Node + `@playwright/test` pour `qa-site.mjs`.
 
 ## Utilisation
 
 ```powershell
-# 1) Aperçus de contrôle : 18 images clés 720p + animatique 360p 60 fps
+# Aperçus : 24 images clés 720p + heros 1440p (pose + barre) + animatique 640p
 python auto.py preview
 
-# 2) Rendu final 1440p60 + post + encodage + QA
+# Rendu final 1440p60 (EXR 32 spp + OIDN) + post + encodage + QA
 python auto.py final
 
-# Reprendre uniquement post + encode si les images sont déjà rendues
+# Reprendre post + encode sans re-rendre
 python auto.py final --skip-render
 
-# État d'avancement
+# Ré-encoder seuls des images déjà post-traitées
+python auto.py encode
+
 python auto.py status
 ```
 
-Sorties finales (dans le dépôt site) :
+Sorties finales (dépôt site) :
 
-- `public/assets/video/miles-intro-1440p.mp4` (H.264 High@L5.1, yuv420p, faststart)
-- `public/assets/video/miles-intro-1440p.webm` (VP9)
-- `public/assets/video/miles-intro-720p.mp4` (mobile / portrait)
-- `public/assets/img/miles-intro-poster.webp` (image 0, avant lecture)
+- `public/assets/video/miles-intro-v2-1440p.mp4` (H.264 High@L5.1, yuv420p, CRF 17, faststart)
+- `public/assets/video/miles-intro-v2-1440p.webm` (VP9, CRF 30)
+- `public/assets/video/miles-intro-v2-720p.mp4` (mobile / portrait)
+- `public/assets/img/miles-intro-v2-poster.webp`
 
-## Notes techniques
+## Notes techniques (leçons de la v1 → v2)
 
-- **Acier brossé** : Principled BSDF métallique 1.0, anisotropie 0,68, UV
-  planaires XZ par lettre (tangente horizontale), bruit de brossage étiré
-  (mapping 0,32×1,2×130), rugosité 0,12–0,225, bump 0,025 / 0,002, clearcoat
-  0,26 teinté bleu.
-- **Sol** : diélectrique bleu nuit très sombre, rugosité 0,15–0,25, coat 0,60 :
-  reflets nets mais doux ; masqué à partir de 4,95 s pour laisser la barre
-  grandir sans traverser le plan.
-- **Lumières** : lames/panneaux Area en réflexion (key blanc froid, cyan,
-  bleu, violet), rim cyan arrière, sheen balayé pendant la pose, éclat de
-  bascule calculé en post (le point light 3D a été retiré car il créait une
-  bille blanche sur le sol).
-- **Barre** : le glyphe L se couche et grossit jusqu'à 1,8× ; à 4,95 s une
-  barre acier biseautée propre (même matériau, mêmes dimensions que la tige)
-  prend le relais sans discontinuité visuelle, aidée par le flare de post.
-- **Encodage** : ffmpeg 9.0.2 ; H.264 CRF 20 (1440p et 720p), VP9 CRF 34.
-  Tailles finales : MP4 22,02 Mo (2560×1440, 60/1, 372 images, 6,2 s),
-  WebM 13,30 Mo, 720p 2,54 Mo, poster 35 Ko. H.264 CRF 16 donnait 142 Mo
-  (le grain est coûteux) : CRF 20 est le bon compromis qualité/poids.
-- Aucun asset externe : géométrie du GLB du projet, matériaux et lumières
-  100 % procéduraux, post 100 % code.
+- **Bump = piège** : un bump fin trop fort (0,22) sur la carte de brossage
+  transformait tous les reflets en scintillement mat, quelle que soit la
+  rugosité. Bump quasi nul (0,02 / distance 0,0001) + rugosité basse
+  (0,016–0,135, moyenne ~0,05) + anisotropie 0,65 → reflets nets et grain
+  brossé visible.
+- **HDRI art-dirigé** : les faces planes réfléchissent une petite zone
+  précise de l'environnement. Coordonnées de réflexion (pose) : M u≈0,821
+  v≈0,514–0,544, I u≈0,739 v≈0,472–0,502, L u≈0,738 v≈0,510–0,542,
+  E u≈0,768 v≈0,464–0,495, S u≈0,691 v≈0,516–0,547 (u = (−atan2(y,x)/2π+0,5)
+  mod 1, v = 0,5 − asin(z)/π). Chaque lettre a ses panneaux/dégradés
+  (M argent froid, E bleu électrique, S violet-argent, I/L acier bleu avec
+  éclats horizontaux fins), complétés par des rims dos/cyan/violet et une
+  couverture zénith/nadir pour le tour complet.
+- **Sol/cyc** : sol diélectrique très sombre (rugosité 0,135) + toile de fond
+  mate bleu nuit derrière les lettres : supprime la ligne d'horizon et le
+  reflet blanc du HDRI.
+- **Barre** : émetteur pur (pas de reflets parasites), ColorRamp le long de X
+  (bleu → blanc → bleu) × profil en Y (cœur chaud ×1,55) × gain `GlowGain`
+  animé (3,2 à l'allumage → ~13 en fin).
+- **Débruitage** : OpenImageDenoise (passe RGB + albedo + normal, prefilter ACCURATE, GPU) ; OptiX laissait un grain résiduel sur l'acier anisotrope à 32 spp. Grain filmique du post réduit à 0,32× (amplitude de base 0,0011–0,0056) : la référence à 1,0× ajoutait un grain très visible sur les lettres et le fond.
+- **Post** : calqué sur la référence (`post.py`/`lut.py` de
+  `squirrel-view-opus-5-6`, MIT) : PSF 1/r² avec rayons irréguliers + bloom
+  multi-échelle, AgX MHC 65³, franges ±0,055 %, grain en tuiles prégaussées
+  d'amplitude dépendant de la luminance.
+- **Reading** : MILES reste lisible à la pose (offsets adoucis) ; le I et le S
+  ne sont plus coupés par le sol (sol à z = −0,70, bas du S vers −0,52).
 
-## QA
+## QA (v2 — 26/12/2026)
 
-`auto.py final` écrit `build/final/qa.json` et vérifie :
+`auto.py final` écrit `build/v2/final/qa.json` : **FINAL v2 TERMINÉ : OK**.
 
-- MP4 1440p : largeur 2560, hauteur 1440, cadence 60/1, durée 5,9–6,5 s ;
-- présence et taille des 4 livrables (MP4, WebM, 720p, poster) ;
-- 372 images brutes et 372 images étalonnées ;
-- échantillon de luminosité moyenne des images (détection de frames noires).
-
-### QA navigateur (ouverture hybride)
-
-```powershell
-node e2e/static-server.mjs dist 4181      # sert le build public
-node tools/intro-film/qa-site.mjs         # rapport : build/site-qa/report.json
-```
-
-Vérifié le 2026-12-26 (**QA SITE OK**, 0 erreur console) :
-- desktop 1440×900 : WebM 1440p (2560×1440) chargé en mode film, lecture
-  réelle (currentTime avance, pause non), ouverture terminée en 12,47 s
-  (préchargement + film + miniature + révélation), portail retiré, héros
-  affiché, styles d'ouverture nettoyés ;
-- bouton « Passer l'ouverture » opérationnel ;
-- mobile 390×844 : source 720p MP4, `object-fit: contain` (mot non rogné),
-  captures pose/bascule/barre OK ;
-- repli WebGL : en bloquant `/assets/video/miles-intro-*`, la scène
-  `CurtainWord3D` prend le relais (canvas présent, mode film désactivé) ;
-- aperçu inline `/apercu` : le film se charge et se lit aussi (détection
-  native `loadeddata`/`canplay` + sondage `readyState`), sans repli
-  intempestif vers WebGL.
+- Rendu : 372/372 EXR 2560×1440, 32 spp, OIDN, 37 min 09 s (13:04→13:41).
+- Post : 372/372 PNG, 4 workers, 710 s (11 min 50 s).
+- Encodage (auto.py, ffmpeg 9) :
+  - `public/assets/video/miles-intro-v2-1440p.mp4` — **8,56 Mo**, H.264 High@L5.1, 2560×1440, 60/1, 372 images, 6,2 s (CRF 17)
+  - `public/assets/video/miles-intro-v2-1440p.webm` — **3,47 Mo**, VP9, 2560×1440, 60/1, 6,2 s (CRF 30)
+  - `public/assets/video/miles-intro-v2-720p.mp4` — **1,40 Mo**, H.264, 1280×720, 60/1, 372 images (CRF 20)
+  - `public/assets/img/miles-intro-v2-poster.webp` — 6 Ko, 1600×900
+  - 0 échantillon sombre sur les images.
+- `node tools/intro-film/qa-site.mjs` : **QA SITE OK** (0 erreur console) —
+  desktop 1440×900 WebM 1440p 2560×1440, lecture réelle (currentTime 4,037 s),
+  ouverture terminée en **12,44 s**, portail retiré, héros affiché ; skip OK ;
+  mobile 390×844 source 720p `contain` ; repli WebGL OK (vidéos bloquées) ;
+  aperçu inline `/apercu` vérifié (film v2 en lecture, 0 erreur).
+- Build public `ff2721fb347751c1` (139 fichiers) ; `tsc` OK ; `npm test` 72/72.

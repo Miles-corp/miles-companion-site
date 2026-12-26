@@ -514,7 +514,7 @@ export function CurtainReveal({
             muted
             playsInline
             preload="auto"
-            poster="/assets/img/miles-intro-poster.webp"
+            poster="/assets/img/miles-intro-v2-poster.webp"
             disablePictureInPicture
             tabIndex={-1}
             onLoadedData={handleFilmReady}

@@ -30,8 +30,8 @@ describe("pickOpeningFilmSources", () => {
   });
 
   it("expose des chemins publics stables", () => {
-    expect(OPENING_FILM_1440_WEBM).toBe("/assets/video/miles-intro-1440p.webm");
-    expect(OPENING_FILM_1440_MP4).toBe("/assets/video/miles-intro-1440p.mp4");
-    expect(OPENING_FILM_720_MP4).toBe("/assets/video/miles-intro-720p.mp4");
+    expect(OPENING_FILM_1440_WEBM).toBe("/assets/video/miles-intro-v2-1440p.webm");
+    expect(OPENING_FILM_1440_MP4).toBe("/assets/video/miles-intro-v2-1440p.mp4");
+    expect(OPENING_FILM_720_MP4).toBe("/assets/video/miles-intro-v2-720p.mp4");
   });
 });

@@ -103,7 +103,7 @@ async function main() {
     ok("desktop.video.present", info.present, info);
     ok(
       "desktop.video.hd",
-      info.present && info.width === 2560 && info.height === 1440 && /miles-intro-1440p/.test(info.currentSrc),
+      info.present && info.width === 2560 && info.height === 1440 && /miles-intro-v2-1440p/.test(info.currentSrc),
       { width: info.width, height: info.height, src: info.currentSrc },
     );
     report.desktopSeek = {};
@@ -186,7 +186,7 @@ async function main() {
     await waitTimeline(page);
     await page.waitForTimeout(400);
     const info = await videoInfo(page);
-    ok("mobile.video.720p", info.present && /miles-intro-720p\.mp4/.test(info.currentSrc), info);
+    ok("mobile.video.720p", info.present && /miles-intro-v2-720p\.mp4/.test(info.currentSrc), info);
     ok("mobile.video.contain", info.present && info.objectFit === "contain", { objectFit: info.objectFit });
     for (const [t, label] of [
       [2.5, "mobile_t2.5_pose.png"],

@@ -99,3 +99,21 @@ SOFTWARE.
 - Les trois titres commerciaux précédemment testés (Onizuka, Scherp, Sleeping
   City) ne sont plus servis par le site et ne figurent plus dans
   `public/assets/audio/`.
+
+## Poly Haven — HDRI « Studio Small 09 » (CC0)
+
+L'ouverture 3D du site (`tools/intro-film/`, film `miles-intro-v2-*.mp4/.webm`)
+utilise un environnement studio dérivé du HDRI **Studio Small 09** de
+**Sergej Majboroda**, publié par Poly Haven sous licence **CC0 1.0
+(domaine public)** : https://polyhaven.com/a/studio_small_09
+
+- Fichier source conservé pour reproductibilité :
+  `tools/intro-film/assets/source/studio_small_09_2k.hdr` (Radiance HDR 2048×1024).
+- Le HDRI de rendu `tools/intro-film/assets/miles_studio_2k.hdr` est une
+  transformation procédurale de ce fichier (assombrissement des murs, recoloration
+  des sources, ajout de panneaux lumineux et de dégradés MILES) réalisée par
+  `tools/intro-film/make_miles_hdri.py`.
+- Licence CC0 : https://creativecommons.org/publicdomain/zero/1.0/
+- Les cartes d'acier brossé (`assets/brush_*.png`), la LUT AgX (`assets/agx.npz`,
+  générée depuis la configuration OpenColorIO de Blender) et le post-traitement
+  sont produits par les scripts du dossier.

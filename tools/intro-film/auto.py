@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""auto.py — l'automatiseur du film d'ouverture MILES.
+"""auto.py — l'automatiseur du film d'ouverture MILES v2.
 
-Enchaîne toute la chaîne sans intervention :
-  rendu Blender Cycles (GPU OptiX, par lots, reprise) → post-traitement
-  cinéma (post.py) → encodage web (MP4 H.264, WebM VP9, 720p, poster) → QA.
+Chaîne : rendu Blender Cycles GPU en EXR linéaire (par lots, reprise) →
+post-traitement linéaire (post.py : halo, poussière, glare PSF, LUT AgX,
+étalonnage, grain, blanc final) → encodage web (MP4 H.264, WebM VP9, 720p,
+poster WebP) → QA ffprobe + luminosité.
 
 Commandes :
-  python auto.py preview                 # images clés + héros 1440p + animatique
-  python auto.py preview --skip-animatic # images clés + héros seulement
+  python auto.py preview                 # 24 images clés 720p + heros 1440p + animatique 640p
+  python auto.py preview --skip-animatic
   python auto.py final                   # rendu final 1440p60 + post + encode + QA
-  python auto.py final --skip-render     # post + encode + QA sur les images déjà rendues
-  python auto.py render --start 0 --end 371
-  python auto.py post
+  python auto.py final --skip-render     # post + encode + QA sur EXR déjà rendus
   python auto.py encode
   python auto.py status
 
-Journal : build/pipeline.log
+Sorties finales (dépôt site) :
+  public/assets/video/miles-intro-v2-1440p.mp4
+  public/assets/video/miles-intro-v2-1440p.webm
+  public/assets/video/miles-intro-v2-720p.mp4
+  public/assets/img/miles-intro-v2-poster.webp
+
+Journal : build/pipeline.log (les sorties détaillées sont dans build/logs/).
+Prérequis Python (hors Blender) : numpy, opencv-python, Pillow, OpenEXR.
 """
 from __future__ import annotations
 
@@ -32,6 +38,7 @@ ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1] if ROOT.parent.name == "tools" else ROOT
 GLB = REPO / "public" / "assets" / "models" / "miles-text.glb"
 BUILD = ROOT / "build"
+V2 = BUILD / "v2"
 LOG_FILE = BUILD / "pipeline.log"
 LOGS_DIR = BUILD / "logs"
 
@@ -39,11 +46,11 @@ FRAMES = 372
 FPS = 60
 DURATION = 6.2
 W_FINAL, H_FINAL = 2560, 1440
-W_ANIM = 640
-H_ANIM = 360
+W_ANIM, H_ANIM = 640, 360
+PREFIX = "miles-intro-v2"
 
-PREVIEW_FRAMES = [12, 40, 70, 100, 140, 150, 170, 200, 225, 250, 275, 292, 300, 312, 330, 345, 358, 371]
-
+PREVIEW_FRAMES = [12, 40, 70, 100, 140, 150, 170, 186, 200, 215, 230, 245,
+                  260, 280, 292, 297, 299, 304, 312, 322, 332, 342, 352, 365]
 PY = sys.executable
 
 
@@ -86,14 +93,13 @@ def log(msg: str) -> None:
         fh.write(line + "\n")
 
 
-def count_frames(folder: Path) -> int:
+def count_frames(folder: Path, ext: str = ".exr") -> int:
     if not folder.exists():
         return 0
-    return sum(1 for p in folder.glob("frame_*.png") if p.stat().st_size > 1000)
+    return sum(1 for p in folder.glob(f"frame_*{ext}") if p.stat().st_size > 1000)
 
 
-def run_stream(cmd: list[str], log_name: str, progress=None, poll: float = 10.0) -> int:
-    """Lance une commande, journalise sa sortie, affiche la progression."""
+def run_stream(cmd: list[str], log_name: str, progress=None, poll: float = 15.0) -> int:
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
     out_log = LOGS_DIR / log_name
     log(f"$ {' '.join(str(c) for c in cmd)}")
@@ -129,27 +135,23 @@ def render_frames(raw_dir: Path, res: str, samples: int, adaptive: float, start:
     raw_dir.mkdir(parents=True, exist_ok=True)
     common = [
         BLENDER, "-b", "-P", str(ROOT / "miles_intro_film.py"), "--",
-        "--glb", str(GLB), "--outdir", str(raw_dir),
-        "--res", res, "--samples", str(samples), "--adaptive", str(adaptive), "--resume",
+        "--outdir", str(raw_dir), "--res", res, "--samples", str(samples),
+        "--adaptive", str(adaptive), "--resume",
     ]
     if frames is not None:
-        frame_list = frames
-        res_code = run_stream(common + ["--frames", ",".join(str(f) for f in frame_list)],
-                              f"{log_prefix}_keys.log",
-                              progress=lambda: f"{count_frames(raw_dir)}/{len(frame_list)} images")
-        return res_code
+        rc = run_stream(common + ["--frames", ",".join(str(f) for f in frames)], f"{log_prefix}_keys.log",
+                        progress=lambda: f"{count_frames(raw_dir, '.exr')}/{len(frames)} images")
+        return rc
     todo = list(range(start, end + 1))
     for attempt in range(3):
-        pending = [f for f in todo if not (raw_dir / f"frame_{f:04d}.png").exists()
-                   or (raw_dir / f"frame_{f:04d}.png").stat().st_size < 1000]
+        pending = [f for f in todo if not (raw_dir / f"frame_{f:04d}.exr").exists()
+                   or (raw_dir / f"frame_{f:04d}.exr").stat().st_size < 1000]
         if not pending:
             break
         log(f"{log_prefix}: {len(pending)} images à rendre ({len(todo) - len(pending)}/{len(todo)} déjà faites)")
-        # découpe en lots pour limiter la perte en cas de crash
         i = 0
         while i < len(pending):
             batch = pending[i:i + chunk]
-            # regroupe les images consécutives en plages
             runs: list[tuple[int, int]] = []
             s = e = batch[0]
             for f in batch[1:]:
@@ -162,12 +164,12 @@ def render_frames(raw_dir: Path, res: str, samples: int, adaptive: float, start:
             for (a, b) in runs:
                 rc = run_stream(common + ["--start", str(a), "--end", str(b)],
                                 f"{log_prefix}_{a:04d}_{b:04d}.log",
-                                progress=lambda: f"{count_frames(raw_dir)}/{len(todo)} images")
+                                progress=lambda: f"{count_frames(raw_dir, '.exr')}/{len(todo)} images")
                 if rc != 0:
                     log(f"Lot {a}-{b} en erreur (rc={rc}) — reprise après tentative")
                     break
             i += len(batch)
-    missing = [f for f in todo if not (raw_dir / f"frame_{f:04d}.png").exists()]
+    missing = [f for f in todo if not (raw_dir / f"frame_{f:04d}.exr").exists()]
     if missing:
         log(f"ATTENTION : {len(missing)} images manquantes : {missing[:10]}...")
         return 1
@@ -175,11 +177,13 @@ def render_frames(raw_dir: Path, res: str, samples: int, adaptive: float, start:
 
 
 def post_frames(raw_dir: Path, graded_dir: Path, workers: int = 4, start: int = 0, end: int = FRAMES - 1,
-                log_name: str = "post.log") -> int:
+                log_name: str = "post.log", gain: float = 0.90, sat: float = 1.12) -> int:
     graded_dir.mkdir(parents=True, exist_ok=True)
-    cmd = [PY, str(ROOT / "post.py"), "--in", str(raw_dir), "--outdir", str(graded_dir),
-           "--start", str(start), "--end", str(end), "--workers", str(workers), "--resume"]
-    return run_stream(cmd, log_name, progress=lambda: f"{count_frames(graded_dir)}/{count_frames(raw_dir)} post-traitées")
+    cmd = [PY, str(ROOT / "post.py"), "--indir", str(raw_dir), "--outdir", str(graded_dir),
+           "--start", str(start), "--end", str(end), "--workers", str(workers), "--resume",
+           "--gain", str(gain), "--sat", str(sat)]
+    return run_stream(cmd, log_name,
+                      progress=lambda: f"{count_frames(graded_dir, '.png')}/{count_frames(raw_dir, '.exr')} post-traitées")
 
 
 def run_ffmpeg(args: list[str], log_name: str) -> int:
@@ -187,7 +191,7 @@ def run_ffmpeg(args: list[str], log_name: str) -> int:
     return run_stream(cmd, log_name)
 
 
-def encode_all(graded_dir: Path, out_dir: Path, prefix: str = "miles-intro", res: tuple[int, int] = (W_FINAL, H_FINAL),
+def encode_all(graded_dir: Path, out_dir: Path, prefix: str = PREFIX, res: tuple[int, int] = (W_FINAL, H_FINAL),
                webm: bool = True, poster_path: Path | None = None, log_prefix: str = "encode") -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     pattern = str(graded_dir / "frame_%04d.png")
@@ -195,13 +199,11 @@ def encode_all(graded_dir: Path, out_dir: Path, prefix: str = "miles-intro", res
     results: dict[str, str] = {}
 
     mp4 = out_dir / f"{prefix}-{h}p.mp4"
-    crf = 20
-    level = "5.1" if (h >= 1440) else "4.0"
     args = [
         "-framerate", str(FPS), "-start_number", "0", "-i", pattern,
         "-vf", "scale=in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p",
-        "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
-        "-profile:v", "high", "-level", level, "-movflags", "+faststart",
+        "-c:v", "libx264", "-preset", "slow", "-crf", "17",
+        "-profile:v", "high", "-level", "5.1", "-movflags", "+faststart",
         "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-an",
         str(mp4),
     ]
@@ -213,7 +215,7 @@ def encode_all(graded_dir: Path, out_dir: Path, prefix: str = "miles-intro", res
         args = [
             "-framerate", str(FPS), "-start_number", "0", "-i", pattern,
             "-vf", f"scale={w}:{h}:flags=lanczos,format=yuv420p",
-            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "34",
+            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "30",
             "-row-mt", "1", "-tile-columns", "2", "-threads", "8",
             "-deadline", "good", "-cpu-used", "1", "-an",
             str(webm_path),
@@ -222,7 +224,6 @@ def encode_all(graded_dir: Path, out_dir: Path, prefix: str = "miles-intro", res
         results[str(webm_path)] = "ok" if rc == 0 else f"rc={rc}"
 
     if h >= 1440:
-        # variante mobile 720p
         mp4_720 = out_dir / f"{prefix}-720p.mp4"
         args = [
             "-framerate", str(FPS), "-start_number", "0", "-i", pattern,
@@ -259,9 +260,8 @@ def probe(path: Path) -> dict:
         return {"error": out.stderr[-300:]}
 
 
-def qa_report(files: list[Path], graded_dir: Path, out_json: Path) -> dict:
+def qa_report(files: list[Path], raw_dir: Path, graded_dir: Path, out_json: Path) -> dict:
     import cv2
-    import numpy as np
     report: dict = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "files": {}, "frames": {}}
     for f in files:
         if not f.exists():
@@ -282,7 +282,6 @@ def qa_report(files: list[Path], graded_dir: Path, out_json: Path) -> dict:
             "pix_fmt": st.get("pix_fmt"),
             "duration": float(fmt.get("duration") or st.get("duration") or 0),
         }
-    # contrôle des images post-traitées
     graded = sorted(graded_dir.glob("frame_*.png"))
     lum_samples = []
     for p in graded[::6]:
@@ -290,8 +289,8 @@ def qa_report(files: list[Path], graded_dir: Path, out_json: Path) -> dict:
         if im is not None:
             lum_samples.append(round(float(im.mean()) / 255.0, 4))
     report["frames"] = {
-        "raw_count": count_frames(ROOT / "build" / "frames"),
-        "graded_count": len(graded),
+        "raw_exr_count": count_frames(raw_dir, ".exr"),
+        "graded_png_count": len(graded),
         "expected": FRAMES,
         "mean_luma_samples": lum_samples[:12],
         "dark_samples": sum(1 for v in lum_samples if v < 0.005),
@@ -327,53 +326,53 @@ def make_contact_sheet(graded_dir: Path, frames: list[int], out_path: Path, cols
 
 
 def cmd_preview(args) -> int:
-    prev = BUILD / "preview"
-    raw = prev / "raw"
-    graded = prev / "graded"
-    log("=== PREVIEW : images clés 720p ===")
-    rc = render_frames(raw, "1280x720", 20, 0.03, frames=PREVIEW_FRAMES, log_prefix="preview_keys")
+    prev = V2 / "preview"
+    raw = prev / "keys_exr"
+    graded = prev / "keys_png"
+    log("=== PREVIEW : 24 images clés 1280x720 28 spp (EXR -> post) ===")
+    rc = render_frames(raw, "1280x720", 28, 0.0, frames=PREVIEW_FRAMES, log_prefix="preview_keys", chunk=24)
     if rc != 0:
         return rc
     rc = post_frames(raw, graded, workers=args.workers, log_name="preview_post.log")
     if rc != 0:
         return rc
     make_contact_sheet(graded, PREVIEW_FRAMES, prev / "contact_sheet.png", cols=4, cell_w=640)
-    # quelques images individuelles clés (déjà post-traitées)
-    for f, name in [(150, "pose"), (225, "spin"), (292, "exit"), (300, "barre"), (345, "barre_glow")]:
+    for f, name in [(150, "pose"), (215, "spin"), (290, "exit"), (299, "ignition"), (310, "barre")]:
         src = graded / f"frame_{f:04d}.png"
         if src.exists():
             shutil.copyfile(src, prev / f"key_{name}_f{f:04d}.png")
 
     if not args.skip_hero:
-        log("=== PREVIEW : héros 1440p (image 150, 48 spp) ===")
-        hero_raw = prev / "hero_raw"
+        log("=== PREVIEW : héros 1440p (images 150 et 310, 64 spp) ===")
+        hero_raw = prev / "hero_exr"
         hero_raw.mkdir(parents=True, exist_ok=True)
-        hero_file = hero_raw / "frame_0150.png"
         cmd = [BLENDER, "-b", "-P", str(ROOT / "miles_intro_film.py"), "--",
-               "--glb", str(GLB), "--out", str(hero_file), "--frame", "150",
-               "--res", f"{W_FINAL}x{H_FINAL}", "--samples", "48", "--adaptive", "0.015"]
+               "--outdir", str(hero_raw), "--res", f"{W_FINAL}x{H_FINAL}", "--samples", "64",
+               "--frames", "150,310", "--resume"]
         rc = run_stream(cmd, "preview_hero.log")
         if rc == 0:
-            rc = post_frames(hero_raw, prev / "hero_graded", workers=1, start=150, end=150, log_name="preview_hero_post.log")
-            out_hero = prev / "hero_pose_1440.png"
-            if rc == 0 and (prev / "hero_graded" / "frame_0150.png").exists():
-                shutil.copyfile(prev / "hero_graded" / "frame_0150.png", out_hero)
-                import cv2
-                im = cv2.imread(str(out_hero), cv2.IMREAD_COLOR)
-                cv2.imwrite(str(prev / "hero_pose_720.png"), cv2.resize(im, (1280, 720), interpolation=cv2.INTER_AREA))
-                log(f"HERO -> {out_hero}")
+            rc = post_frames(hero_raw, prev / "hero_png", workers=1, start=150, end=310, log_name="preview_hero_post.log")
+            import cv2
+            for f, name in [(150, "hero_pose"), (310, "hero_barre")]:
+                src = prev / "hero_png" / f"frame_{f:04d}.png"
+                if src.exists():
+                    dst = prev / f"{name}_1440.png"
+                    shutil.copyfile(src, dst)
+                    im = cv2.imread(str(dst), cv2.IMREAD_COLOR)
+                    cv2.imwrite(str(prev / f"{name}_720.png"), cv2.resize(im, (1280, 720), interpolation=cv2.INTER_AREA))
+                    log(f"HERO -> {dst}")
 
     if not args.skip_animatic:
-        log("=== PREVIEW : animatique 360p 60 fps (372 images, 6 spp) ===")
-        anim = BUILD / "animatic"
-        anim_raw = anim / "raw"
-        anim_graded = anim / "graded"
-        rc = render_frames(anim_raw, f"{W_ANIM}x{H_ANIM}", 6, 0.08, start=0, end=FRAMES - 1,
+        log("=== PREVIEW : animatique 640x360 60 fps (372 images, 12 spp EXR -> post) ===")
+        anim = V2 / "animatic"
+        anim_raw = anim / "exr"
+        anim_graded = anim / "png"
+        rc = render_frames(anim_raw, f"{W_ANIM}x{H_ANIM}", 12, 0.0, start=0, end=FRAMES - 1,
                            log_prefix="animatic", chunk=124)
         if rc == 0:
             rc = post_frames(anim_raw, anim_graded, workers=args.workers, log_name="animatic_post.log")
         if rc == 0:
-            anim_mp4 = prev / "animatic_360p.mp4"
+            anim_mp4 = prev / "animatic_640.mp4"
             args_ff = [
                 "-framerate", str(FPS), "-start_number", "0", "-i", str(anim_graded / "frame_%04d.png"),
                 "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
@@ -387,75 +386,73 @@ def cmd_preview(args) -> int:
 
 
 def cmd_final(args) -> int:
-    final = BUILD / "final"
+    final = V2 / "final"
     final.mkdir(parents=True, exist_ok=True)
-    raw = BUILD / "frames"
-    graded = BUILD / "graded"
+    raw = V2 / "frames_exr"
+    graded = V2 / "graded"
     out_dir = Path(args.out) if args.out else (REPO / "public" / "assets" / "video")
-    poster = REPO / "public" / "assets" / "img" / "miles-intro-poster.webp"
+    poster = REPO / "public" / "assets" / "img" / f"{PREFIX}-poster.webp"
 
     if not args.skip_render:
-        log(f"=== FINAL : rendu {W_FINAL}x{H_FINAL} 60 fps, {args.samples} spp, {FRAMES} images ===")
+        log(f"=== FINAL v2 : rendu {W_FINAL}x{H_FINAL} 60 fps, {args.samples} spp EXR, {FRAMES} images ===")
         rc = render_frames(raw, f"{W_FINAL}x{H_FINAL}", args.samples, args.adaptive,
                            start=0, end=FRAMES - 1, log_prefix="final", chunk=args.chunk)
         if rc != 0:
             log("Rendu final incomplet — arrêt avant post/encode")
             return rc
     else:
-        log("=== FINAL : rendu ignoré (--skip-render) ===")
+        log("=== FINAL v2 : rendu ignoré (--skip-render) ===")
 
     rc = post_frames(raw, graded, workers=args.workers, log_name="final_post.log")
     if rc != 0:
         return rc
-
-    n_graded = count_frames(graded)
+    n_graded = count_frames(graded, ".png")
     if n_graded < FRAMES:
         log(f"Images post-traitées incomplètes : {n_graded}/{FRAMES}")
         return 1
 
-    log("=== FINAL : encodage web ===")
-    results = encode_all(graded, out_dir, prefix="miles-intro", res=(W_FINAL, H_FINAL),
+    log("=== FINAL v2 : encodage web ===")
+    results = encode_all(graded, out_dir, prefix=PREFIX, res=(W_FINAL, H_FINAL),
                          webm=not args.no_webm, poster_path=poster, log_prefix="final")
     log(f"ENCODAGE : {json.dumps(results, ensure_ascii=False)}")
 
-    files = [out_dir / "miles-intro-1440p.mp4", out_dir / "miles-intro-1440p.webm",
-             out_dir / "miles-intro-720p.mp4", poster]
-    report = qa_report(files, graded, final / "qa.json")
+    files = [out_dir / f"{PREFIX}-1440p.mp4", out_dir / f"{PREFIX}-1440p.webm",
+             out_dir / f"{PREFIX}-720p.mp4", poster]
+    report = qa_report(files, raw, graded, final / "qa.json")
     log(f"QA -> {final / 'qa.json'}")
     log(json.dumps(report, indent=2, ensure_ascii=False))
-    # vérifications bloquantes
     ok = True
-    mp4 = report["files"].get("miles-intro-1440p.mp4", {})
+    mp4 = report["files"].get(f"{PREFIX}-1440p.mp4", {})
     if not (mp4.get("width") == W_FINAL and mp4.get("height") == H_FINAL and mp4.get("fps") == "60/1"):
         ok = False
         log("QA FAIL : dimensions ou cadence du MP4 1440p inattendues")
     if not (5.9 <= float(mp4.get("duration") or 0) <= 6.5):
         ok = False
         log("QA FAIL : durée MP4 1440p inattendue")
-    log("=== FINAL TERMINÉ : " + ("OK ===" if ok else "AVEC RÉSERVES ==="))
+    log("=== FINAL v2 TERMINÉ : " + ("OK ===" if ok else "AVEC RÉSERVES ==="))
     return 0 if ok else 1
 
 
 def cmd_status(args) -> int:
     rows = [
-        ("preview/raw", BUILD / "preview" / "raw"),
-        ("preview/graded", BUILD / "preview" / "graded"),
-        ("animatic/raw", BUILD / "animatic" / "raw"),
-        ("animatic/graded", BUILD / "animatic" / "graded"),
-        ("frames (final raw)", BUILD / "frames"),
-        ("graded (final post)", BUILD / "graded"),
+        ("v2/preview/keys_exr", V2 / "preview" / "keys_exr", ".exr"),
+        ("v2/preview/keys_png", V2 / "preview" / "keys_png", ".png"),
+        ("v2/animatic/exr", V2 / "animatic" / "exr", ".exr"),
+        ("v2/animatic/png", V2 / "animatic" / "png", ".png"),
+        ("v2/frames_exr (final)", V2 / "frames_exr", ".exr"),
+        ("v2/graded (final)", V2 / "graded", ".png"),
     ]
-    for name, folder in rows:
-        log(f"STATUS {name}: {count_frames(folder) if folder.exists() else 0} images")
+    for name, folder, ext in rows:
+        log(f"STATUS {name}: {count_frames(folder, ext) if folder.exists() else 0} images")
     out_dir = REPO / "public" / "assets" / "video"
-    for f in ["miles-intro-1440p.mp4", "miles-intro-1440p.webm", "miles-intro-720p.mp4"]:
+    for f in [f"{PREFIX}-1440p.mp4", f"{PREFIX}-1440p.webm", f"{PREFIX}-720p.mp4"]:
         p = out_dir / f
         log(f"STATUS public {f}: {'OK %.2f Mo' % (p.stat().st_size / 1048576) if p.exists() else 'absent'}")
     return 0
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Automatiseur du film d'ouverture MILES")
+    ap = argparse.ArgumentParser(description="Automatiseur du film d'ouverture MILES v2")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_prev = sub.add_parser("preview")
@@ -465,35 +462,35 @@ def main() -> int:
 
     p_fin = sub.add_parser("final")
     p_fin.add_argument("--skip-render", action="store_true")
-    p_fin.add_argument("--samples", type=int, default=48)
-    p_fin.add_argument("--adaptive", type=float, default=0.012)
+    p_fin.add_argument("--samples", type=int, default=32)
+    p_fin.add_argument("--adaptive", type=float, default=0.0)
     p_fin.add_argument("--chunk", type=int, default=62)
     p_fin.add_argument("--workers", type=int, default=4)
     p_fin.add_argument("--no-webm", action="store_true")
     p_fin.add_argument("--out", default="")
 
     p_enc = sub.add_parser("encode")
-    p_enc.add_argument("--in", dest="indir", default=str(BUILD / "graded"))
+    p_enc.add_argument("--in", dest="indir", default=str(V2 / "graded"))
     p_enc.add_argument("--out", dest="outdir", default=str(REPO / "public" / "assets" / "video"))
     p_enc.add_argument("--no-webm", action="store_true")
 
     sub.add_parser("status")
 
     args = ap.parse_args()
-    log(f"### auto.py {args.cmd} — Python {sys.version.split()[0]} / Blender {BLENDER}")
+    log(f"### auto.py v2 {args.cmd} — Python {sys.version.split()[0]} / Blender {BLENDER}")
     if args.cmd == "preview":
         return cmd_preview(args)
     if args.cmd == "final":
         return cmd_final(args)
     if args.cmd == "encode":
         graded = Path(args.indir)
-        n = count_frames(graded)
+        n = count_frames(graded, ".png")
         if n < FRAMES:
             log(f"Encode refusé : {n}/{FRAMES} images post-traitées dans {graded}")
             return 1
-        res = encode_all(graded, Path(args.outdir), prefix="miles-intro", res=(W_FINAL, H_FINAL),
+        res = encode_all(graded, Path(args.outdir), prefix=PREFIX, res=(W_FINAL, H_FINAL),
                          webm=not args.no_webm,
-                         poster_path=REPO / "public" / "assets" / "img" / "miles-intro-poster.webp",
+                         poster_path=REPO / "public" / "assets" / "img" / f"{PREFIX}-poster.webp",
                          log_prefix="encode")
         log(json.dumps(res, ensure_ascii=False))
         return 0

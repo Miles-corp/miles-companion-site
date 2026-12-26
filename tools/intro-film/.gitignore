@@ -1,3 +1,5 @@
 build/
 *.exr
 *.blend1
+__pycache__/
+*.pyc
