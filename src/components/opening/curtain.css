@@ -623,6 +623,38 @@
   height: 100%;
 }
 
+/* Film d'ouverture pré-rendu (Blender Cycles) : plein écran, muet, calé sur
+   la timeline GSAP. En portrait, on contient la vidéo (16:9) pour ne jamais
+   rogner le mot ; les bandes rejoignent le fond sombre du portail. */
+.mc-word-video {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  background: #020308;
+  pointer-events: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .mc-word-video {
+    object-fit: contain;
+  }
+}
+
+/* En mode film, les calques lumière/anneau/reflet conçus pour la scène WebGL
+   feraient doublon avec l'image rendue : on les masque (le flash DOM reste). */
+.mc-gate--film .mc-orbit,
+.mc-gate--film .mc-word-glow,
+.mc-gate--film .mc-word-sheen,
+.mc-gate--film .mc-sky,
+.mc-gate--film .mc-rays {
+  display: none;
+}
+
 .mc-orbit {
   position: absolute;
   inset: 0;

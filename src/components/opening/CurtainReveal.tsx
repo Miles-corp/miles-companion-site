@@ -4,21 +4,27 @@ import { gsap } from "gsap";
 import { LightRays } from "../fx/LightRays";
 import { CurtainWord3D, OPENING_TIMES } from "./CurtainWord3D";
 import { sfxCurtainIntro, sfxCurtainOpen, sfxCurtainSwish } from "../../lib/sfx";
+import { pickOpeningFilmSources } from "../../lib/openingFilm";
 import "./curtain.css";
 
 /**
- * Ouverture MILES : les lettres du mot MILES en vraie 3D (M, I depuis la
- * gauche ; L depuis le haut ; E, S depuis la droite) se rassemblent au centre,
- * font un tour complet sur elles-mêmes, puis M/I/E/S quittent l'écran pendant
- * que le L se couche : sa grande barre devient horizontale et grandit jusqu'à
- * remplir l'écran. Le site apparaît alors en miniature et grossit jusqu'à
- * prendre toute la page.
+ * Ouverture MILES : hybride film pré-rendu + WebGL de secours.
  *
- * La scène WebGL (CurtainWord3D) lit l'horloge de la timeline via `timeRef` :
- * pause, reprise et saut restent synchronisés.
+ * Le plan photoréaliste (acier brossé bleu nuit, 6,2 s à 60 fps) est rendu
+ * hors ligne avec Blender Cycles (tools/intro-film) puis lu en <video> muette
+ * plein écran, calée sur l'horloge de la timeline GSAP. Si la vidéo ne charge
+ * pas à temps (réseau lent, fichier absent), la scène WebGL CurtainWord3D
+ * prend le relais sans bloquer l'ouverture.
+ *
+ * Récit conservé : M et I arrivent de la gauche, L du haut, E et S de la
+ * droite ; le mot se pose, fait un tour complet, M/I/E/S sortent, le L se
+ * couche et devient une barre lumineuse qui remplit l'écran ; le site
+ * apparaît alors en miniature dans son cadre fin et grandit jusqu'à la page.
  */
 const BOOT_DELAY = 80;
 const WORD_WAIT = 1400;
+/** Délai laissé au film pré-rendu (1440p) avant de basculer sur WebGL. */
+const FILM_WAIT = 4000;
 const GROW_DURATION = 3.1;
 const MINIATURE_SCALE = 0.3;
 
@@ -80,9 +86,32 @@ export function CurtainReveal({
   const [bootTimedOut, setBootTimedOut] = useState(false);
   const [canStart, setCanStart] = useState(false);
   const [word3dFailed, setWord3dFailed] = useState(false);
+  /** Film pré-rendu : chargement → prêt, ou échec → repli WebGL. */
+  const [filmMode, setFilmMode] = useState<"loading" | "ready" | "failed">("loading");
+  const [filmSources] = useState(() =>
+    pickOpeningFilmSources({
+      width: typeof window !== "undefined" ? window.innerWidth || 1280 : 1280,
+      portrait:
+        typeof window !== "undefined" &&
+        (window.matchMedia?.("(max-aspect-ratio: 1/1)")?.matches ?? false),
+    }),
+  );
   const handleWord3dError = useCallback(() => setWord3dFailed(true), []);
   const handleWord3dReady = useCallback(() => setWordReady(true), []);
+  const handleFilmReady = useCallback(() => {
+    setFilmMode((mode) => (mode === "failed" ? mode : "ready"));
+    setWordReady(true);
+  }, []);
+  const handleFilmError = useCallback((event: React.SyntheticEvent<HTMLVideoElement>) => {
+    // Les erreurs d'une <source> (ex. WebM indisponible) peuvent remonter au
+    // <video> alors qu'une autre source reste jouable : on ne bascule en
+    // repli WebGL que si le lecteur lui-même est en échec. Le délai de
+    // secours couvre de toute façon les cas où aucune source ne charge.
+    if (event.target !== event.currentTarget) return;
+    setFilmMode("failed");
+  }, []);
 
+  const videoRef = useRef<HTMLVideoElement>(null);
   const gateRef = useRef<HTMLDivElement>(null);
   const wordStageRef = useRef<HTMLDivElement>(null);
   const wordGlowRef = useRef<HTMLDivElement>(null);
@@ -122,13 +151,24 @@ export function CurtainReveal({
     return () => window.clearTimeout(timer);
   }, [start]);
 
-  // On laisse au GLB le temps de se charger ; un délai de secours évite de
-  // bloquer l'ouverture si le modèle ou WebGL tarde.
+  // On laisse au film (ou au GLB de secours) le temps de se charger ; un
+  // délai de secours évite de bloquer l'ouverture si la vidéo ou WebGL tarde.
+  // Si le film n'est pas prêt à l'échéance (FILM_WAIT), on bascule sur WebGL.
   useEffect(() => {
     if (!start || wordReady || word3dFailed) return undefined;
-    const timer = window.setTimeout(() => setBootTimedOut(true), WORD_WAIT);
-    return () => window.clearTimeout(timer);
-  }, [start, wordReady, word3dFailed]);
+    if (filmMode === "loading") {
+      const timer = window.setTimeout(() => {
+        setBootTimedOut(true);
+        setFilmMode((mode) => (mode === "loading" ? "failed" : mode));
+      }, FILM_WAIT);
+      return () => window.clearTimeout(timer);
+    }
+    if (filmMode === "failed") {
+      const timer = window.setTimeout(() => setBootTimedOut(true), WORD_WAIT);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [start, wordReady, word3dFailed, filmMode]);
 
   useEffect(() => {
     if (start && ready && (wordReady || bootTimedOut || word3dFailed)) setCanStart(true);
@@ -211,15 +251,44 @@ export function CurtainReveal({
       }
     };
 
+    // Film pré-rendu (si présent) : lecture muette calée sur la timeline.
+    const film = videoRef.current;
+    if (film) {
+      try {
+        film.currentTime = 0;
+      } catch {
+        /* ignore */
+      }
+      void film.play().catch(() => {
+        /* autoplay refusé ou média pas prêt : la timeline continue, le film
+           reste sur son poster ; le flash DOM prend le relais. */
+      });
+    }
+
     const tl = gsap.timeline({
       onComplete: finish,
       onUpdate: () => {
         timeRef.current = tl.time();
+        const video = videoRef.current;
+        if (video && video.readyState >= 2 && tl.time() < OPENING_TIMES.gateFadeAt) {
+          const target = Math.min(tl.time(), Math.max(0, (video.duration || 6.2) - 0.02));
+          // En lecture, on ne recale que les dérives > 120 ms ; à l'arrêt
+          // (seek debugOpening ou autoplay refusé), on suit la timeline.
+          const tolerance = video.paused ? 0.04 : 0.12;
+          if (Math.abs(video.currentTime - target) > tolerance) {
+            try {
+              video.currentTime = target;
+            } catch {
+              /* ignore */
+            }
+          }
+        }
       },
     });
     timelineRef.current = tl;
     if (new URLSearchParams(window.location.search).has("debugOpening")) {
       (window as unknown as { __mcCurtainTl?: gsap.core.Timeline }).__mcCurtainTl = tl;
+      film?.pause();
       tl.pause(0);
     }
 
@@ -354,6 +423,7 @@ export function CurtainReveal({
     return () => {
       tl.kill();
       if (timelineRef.current === tl) timelineRef.current = null;
+      film?.pause();
       startedRef.current = false;
     };
   }, [start, canStart, reveal, finish, onReveal, onAlmostOpen]);
@@ -364,6 +434,7 @@ export function CurtainReveal({
       if (!query.matches) return;
       timelineRef.current?.kill();
       timelineRef.current = null;
+      videoRef.current?.pause();
       timeRef.current = 1.2;
       reveal();
       finish();
@@ -377,6 +448,7 @@ export function CurtainReveal({
       event.preventDefault();
       timelineRef.current?.kill();
       timelineRef.current = null;
+      videoRef.current?.pause();
       onAlmostOpen?.();
       reveal();
       finish();
@@ -385,11 +457,13 @@ export function CurtainReveal({
     [onSkip, onAlmostOpen, reveal, finish],
   );
 
+  const filmActive = filmMode !== "failed";
+
   return (
     <>
     <div
       ref={gateRef}
-      className={`mc-gate${inline ? " mc-gate--inline" : ""}`}
+      className={`mc-gate${inline ? " mc-gate--inline" : ""}${filmActive ? " mc-gate--film" : ""}`}
       data-ready={ready ? "true" : undefined}
       role="dialog"
       aria-modal="true"
@@ -405,7 +479,24 @@ export function CurtainReveal({
       </div>
       <div className="mc-word-glow" ref={wordGlowRef} aria-hidden="true" />
       <div className="mc-word-stage" ref={wordStageRef} aria-hidden="true">
-        {word3dFailed ? (
+        {filmMode !== "failed" ? (
+          <video
+            ref={videoRef}
+            className="mc-word-video"
+            muted
+            playsInline
+            preload="auto"
+            poster="/assets/img/miles-intro-poster.webp"
+            disablePictureInPicture
+            tabIndex={-1}
+            onLoadedData={handleFilmReady}
+            onCanPlay={handleFilmReady}
+            onError={handleFilmError}
+          >
+            {filmSources.webm ? <source src={filmSources.webm} type="video/webm" /> : null}
+            <source src={filmSources.mp4} type="video/mp4" />
+          </video>
+        ) : word3dFailed ? (
           <div className="mc-word-fallback">
             <Word wordRef={wordRef} lRef={lRef} />
           </div>

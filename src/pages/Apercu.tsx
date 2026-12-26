@@ -149,8 +149,9 @@ function RideauPreview() {
         ) : null}
       </div>
       <p className="mp-note">
-        Aperçu détaché · les lettres 3D se rassemblent, le mot tourne, la barre du L ouvre sur le
-        site miniature qui grandit (GSAP et WebGL synchronisés). L'animation se lance à l'entrée
+        Aperçu détaché · film 3D pré-rendu (Blender Cycles, acier brossé bleu nuit) : les lettres
+        se rassemblent, le mot tourne, la barre du L ouvre sur le site miniature qui grandit
+        (timeline GSAP synchronisée, repli WebGL automatique). L'animation se lance à l'entrée
         dans le cadre ; en mouvement réduit, le mot reste fixe puis s'efface.
       </p>
     </section>
