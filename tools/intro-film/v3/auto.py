@@ -51,7 +51,13 @@ def load_spec() -> dict:
 
 
 def out_root(spec: dict) -> Path:
-    p = Path(os.environ.get("MILES_V3_OUT") or spec.get("out_root") or "D:/MILES-film-v3")
+    p = Path(os.environ.get("MILES_V3_OUT") or spec.get("out_root") or "C:/MILES-film-v3")
+    # si le disque cible n'est pas monte (SSD E: debranche), repli sur C:
+    anchor = Path(p.anchor) if p.anchor else None
+    if anchor is not None and not anchor.exists():
+        fb = Path("C:/MILES-film-v3")
+        print(f"[auto] disque {p.anchor} absent -> repli sur {fb} (definir MILES_V3_OUT pour forcer)")
+        return fb
     return p
 
 

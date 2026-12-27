@@ -72,7 +72,8 @@ python v3\auto.py encode --shot all      # encodage ffmpeg des plans gradués (o
 | `pilot_box.py` | **pilote v3.1 plan 3** : coque refaite (booléens fenêtre + cavité, biseaux 1,4 mm/4 seg), couvercle GLB biseauté, PLA cobalt à **textures bakeées 2048** (rugosité/rayures/poussières/couleur, projection BOX) + micro-couches monde, studio (softboxes à dégradé sur les directions de réflexion, drapeaux noirs, rims chaud/froid), modes `hero` (85 mm) et `macro` (100 mm) | v4 : net progrès (voir `build/v3/pilot/pilot_compare.png`), WIP |
 | `tex_pla.py` | génère `build/v3/tex/pla_{rough,bump,color}.png` (tuile 0,25 m, 2048 px) | OK |
 | `grade_pilot.py` | étalonnage AgX des EXR du pilote + crop 100 % | OK |
-| `render_film.py` | scènes animées + caméra, rendu par lots | à écrire (v3.1) |
+| `render_film.py` | **rendu animé v1 (plan 3)** : travelling caméra sur 300 images, seed animé, sortie PNG AgX (animatique) ou EXR ; option `--multilayer` (passes Denoising Data + Mist, EXR MultiLayer 16 bits) | OK v1 (plan 3) ; 300 images 640×360 12 spp en ~70 s |
+| `post_linear.py` | **étalonnage linéaire paramétrable** : lit EXR simple ou MultiLayer (canal Combined), `--frame/--fps/--shot-frames`, sans pulse 4,98 s ni white fade, réglages gain/bloom/halo/dust/vig/sat/grain ; identique au bit près à `grade_pilot.py` | OK ; passe Mist/Denoising Data lisibles mais pas encore exploitées (débruitage temporel à venir) |
 | `tex_*.py`, `geo_box.py`, `lighting_studio.py`, `env_*.py` | textures procédurales 4K, boîte héro, studio (flags/softboxes/light linking), décors PBR | à écrire (v3.1) |
 | `post_linear.py` | post linéaire complet (débruitage temporel, poussière 3D, PSF, bloom, AgX, grade) | à écrire (v3.1) |
 | `audio.py` | musique inédite + sound design synthétisés (cue sheet 32 s) | à écrire |
