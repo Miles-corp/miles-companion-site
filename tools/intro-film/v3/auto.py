@@ -6,7 +6,8 @@ Etapes prevues :
   lookdev [--shots ...]  stills de look : rendu Cycles + etalonnage + end-card + planche
   compose                relance la composition (end-card, legendes, projection, planche)
   render --shot N [...]  rendu par lots avec reprise (render_film.py via Blender ; plan 10 : render_endcard.py 2D via Python)
-  encode --shot N [...]  encodage ffmpeg d'un plan (necessite les images graduees)
+  encode --shot N [...]  encodage ffmpeg d'un plan (graded/ ou shots/shotNN/png) -> final/shotNN.mp4
+  assemble               concatene les 10 plans encodes + muxe la bande-son 32 s -> mp4 final
 
 Sorties lourdes (animatique, preuves, rendu final) : hors C: par defaut
 (D:/MILES-film-v3, surchargeable avec MILES_V3_OUT ou --out-root).
@@ -327,9 +328,14 @@ def cmd_encode(args) -> int:
     for sid in ids:
         src = out / "graded" / f"shot{sid:02d}"
         if not src.exists() or not any(src.glob("*.png")):
-            print(f"shot{sid:02d}: pas d'images graduees dans {src}")
-            rc_all = 1
-            continue
+            # repli : les rendus finaux PNG AgX de render_film.py / render_endcard.py sont deja etalonnes
+            alt = out / "shots" / f"shot{sid:02d}" / "png"
+            if alt.exists() and any(alt.glob("*.png")):
+                src = alt
+            else:
+                print(f"shot{sid:02d}: aucune image (ni {out / 'graded' / f'shot{sid:02d}'} ni {alt})")
+                rc_all = 1
+                continue
         dst = out / "final" / f"shot{sid:02d}.mp4"
         cmd = [ff, "-hide_banner", "-loglevel", "warning", "-y", "-framerate", str(spec["fps"]),
                "-i", str(src / f"shot{sid:02d}_%04d.png"),
@@ -340,6 +346,37 @@ def cmd_encode(args) -> int:
         log(f"ENCODE shot{sid:02d} rc={rc} -> {dst}", logf)
         rc_all = rc_all or rc
     return rc_all
+
+
+def cmd_assemble(args) -> int:
+    """Concatene les 10 plans encodes (final/shotNN.mp4) et muxe la bande-son 32 s."""
+    spec = load_spec()
+    ff = find_exe("ffmpeg")
+    if not ff:
+        print("ffmpeg introuvable")
+        return 2
+    out = out_root(spec)
+    final_dir = out / "final"
+    missing = [int(s["id"]) for s in spec["shots"] if not (final_dir / f"shot{int(s['id']):02d}.mp4").exists()]
+    if missing:
+        print("Plans manquants (encoder d'abord avec auto.py encode --shot all) :", missing)
+        return 1
+    audio = Path(args.audio) if args.audio else out / "audio" / "miles_v3_audio_master.wav"
+    if not audio.exists():
+        print("Bande-son introuvable :", audio)
+        return 1
+    concat = final_dir / "concat.txt"
+    concat.write_text("".join(f"file 'shot{int(s['id']):02d}.mp4'\n" for s in spec["shots"]), encoding="utf-8")
+    dst = Path(args.out) if args.out else final_dir / "MILES_v3_1-idee-prend-corps_3840x2160_120fps.mp4"
+    logf = LOGS / "assemble.log"
+    cmd = [ff, "-hide_banner", "-loglevel", "warning", "-y", "-f", "concat", "-safe", "0",
+           "-i", str(concat), "-i", str(audio), "-map", "0:v:0", "-map", "1:a:0",
+           "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-ar", "48000",
+           "-movflags", "+faststart", "-shortest", str(dst)]
+    rc = run(cmd, logf)
+    if rc == 0:
+        log(f"ASSEMBLE OK -> {dst}", logf)
+    return rc
 
 
 def main() -> int:
@@ -371,6 +408,10 @@ def main() -> int:
     p_enc.add_argument("--shot", required=True, help="numero de plan ou 'all'")
     p_enc.add_argument("--crf", type=int, default=15)
 
+    p_asm = sub.add_parser("assemble", help="concatene les 10 plans + muxe la bande-son 32 s")
+    p_asm.add_argument("--audio", default=None, help="wav/mp3 de bande-son (defaut : out/audio/miles_v3_audio_master.wav)")
+    p_asm.add_argument("--out", default=None, help="mp4 final de sortie")
+
     args = ap.parse_args()
     if args.cmd == "status":
         return cmd_status(args)
@@ -389,6 +430,8 @@ def main() -> int:
         return cmd_render(args)
     if args.cmd == "encode":
         return cmd_encode(args)
+    if args.cmd == "assemble":
+        return cmd_assemble(args)
     return 2
 
 

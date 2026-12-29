@@ -51,7 +51,8 @@ python v3\auto.py lookdev                # stills 1-9 + étalonnage + wordmark +
 python v3\auto.py lookdev --shots 3 --samples 64 --res 1920x1080
 python v3\auto.py compose                # recompose end-card + légendes + projection + planche
 python v3\auto.py render --shot 3        # rendu par lots avec reprise (render_film.py ; plan 10 = render_endcard.py)
-python v3\auto.py encode --shot all      # encodage ffmpeg des plans gradués (out_root/graded/shotNN)
+python v3\auto.py encode --shot all      # encodage ffmpeg des plans (graded/ ou shots/shotNN/png) -> final/shotNN.mp4
+python v3\auto.py assemble               # concatène les 10 plans + muxe la bande-son 32 s -> mp4 4K 120 fps
 ```
 
 `auto.py render` découpe en lots (`--chunk 100`), saute les images déjà rendues (reprise), journalise dans
