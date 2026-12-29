@@ -5,7 +5,7 @@ Etapes prevues :
   assets                 verification Blender / ffmpeg / libs / assets CC0 / polices
   lookdev [--shots ...]  stills de look : rendu Cycles + etalonnage + end-card + planche
   compose                relance la composition (end-card, legendes, projection, planche)
-  render --shot N [...]  rendu par lots avec reprise (necessite render_film.py, a venir)
+  render --shot N [...]  rendu par lots avec reprise (render_film.py via Blender ; plan 10 : render_endcard.py 2D via Python)
   encode --shot N [...]  encodage ffmpeg d'un plan (necessite les images graduees)
 
 Sorties lourdes (animatique, preuves, rendu final) : hors C: par defaut
@@ -240,24 +240,36 @@ def cmd_compose(args) -> int:
 
 
 def cmd_render(args) -> int:
-    """Rendu par lots avec reprise. Necessite v3/render_film.py (a venir)."""
+    """Rendu par lots avec reprise.
+
+    Plans 3D : Blender + v3/render_film.py. Plan 10 (end-card 2D) : Python
+    systeme + v3/render_endcard.py (PIL/numpy, sans Blender).
+    """
     spec = load_spec()
-    renderer = HERE / "render_film.py"
-    if not renderer.exists():
-        print("render_film.py absent : l'animation des plans n'est pas encore implementee.")
-        print("Etape suivante : ecrire v3/render_film.py (scenes animees + camera), puis relancer auto.py render.")
-        return 2
     out = out_root(spec)
-    bl = blender_exe()
-    if not bl:
-        print("Blender introuvable")
-        return 2
     shots = [s for s in spec["shots"] if int(s["id"]) == int(args.shot)]
     if not shots:
         print("plan inconnu", args.shot)
         return 2
     shot = shots[0]
     sid = int(shot["id"])
+    is_endcard = sid == 10
+    if is_endcard:
+        renderer = HERE / "render_endcard.py"
+        if not renderer.exists():
+            print("render_endcard.py absent : le plan 10 (end-card animee) n'est pas disponible.")
+            return 2
+        bl = None
+    else:
+        renderer = HERE / "render_film.py"
+        if not renderer.exists():
+            print("render_film.py absent : l'animation des plans n'est pas encore implementee.")
+            print("Etape suivante : ecrire v3/render_film.py (scenes animees + camera), puis relancer auto.py render.")
+            return 2
+        bl = blender_exe()
+        if not bl:
+            print("Blender introuvable")
+            return 2
     stage_dir = {"final": out / "shots" / f"shot{sid:02d}" / "png", "proofs": out / "proofs" / f"shot{sid:02d}",
                  "animatic": out / "animatic" / f"shot{sid:02d}"}[args.stage]
     stage_dir.mkdir(parents=True, exist_ok=True)
@@ -269,8 +281,12 @@ def cmd_render(args) -> int:
     pre = sum(1 for i in range(a, b + 1)
               if (stage_dir / f"shot{sid:02d}_{i:04d}.png").exists()
               and (stage_dir / f"shot{sid:02d}_{i:04d}.png").stat().st_size > 1000)
-    log(f"RENDER shot={sid} stage={args.stage} frames={a}-{b} res={rx}x{ry} samples={args.samples} "
-        f"deja={pre}/{b - a + 1} chunk={args.chunk} -> {stage_dir}", logf)
+    if is_endcard:
+        log(f"RENDER shot={sid} stage={args.stage} frames={a}-{b} res={rx}x{ry} renderer=render_endcard.py "
+            f"(2D PIL/numpy, sans Blender) deja={pre}/{b - a + 1} chunk={args.chunk} -> {stage_dir}", logf)
+    else:
+        log(f"RENDER shot={sid} stage={args.stage} frames={a}-{b} res={rx}x{ry} samples={args.samples} "
+            f"deja={pre}/{b - a + 1} chunk={args.chunk} -> {stage_dir}", logf)
     f = a
     while f <= b:
         frame_path = stage_dir / f"shot{sid:02d}_{f:04d}.png"
@@ -279,8 +295,14 @@ def cmd_render(args) -> int:
             f += 1
             continue
         end = min(b, f + args.chunk - 1)
-        cmd = [bl, "-b", "-P", str(renderer), "--", "--shot", str(sid), "--start", str(f), "--end", str(end),
-               "--res", f"{rx}x{ry}", "--samples", str(args.samples), "--out", str(stage_dir), "--stage", args.stage]
+        if is_endcard:
+            cmd = [sys.executable, str(renderer), "--shot", str(sid), "--start", str(f), "--end", str(end),
+                   "--res", f"{rx}x{ry}", "--out", str(stage_dir), "--stage", args.stage]
+            if args.force:
+                cmd.append("--force")
+        else:
+            cmd = [bl, "-b", "-P", str(renderer), "--", "--shot", str(sid), "--start", str(f), "--end", str(end),
+                   "--res", f"{rx}x{ry}", "--samples", str(args.samples), "--out", str(stage_dir), "--stage", args.stage]
         rc = run(cmd, logf)
         if rc != 0:
             log(f"lot {f}-{end} echoue, arret (reprise possible avec la meme commande)", logf)
@@ -335,7 +357,7 @@ def main() -> int:
 
     sub.add_parser("compose", help="recomposer end-card / legendes / projection / planche")
 
-    p_ren = sub.add_parser("render", help="rendu par lots avec reprise (render_film.py a venir)")
+    p_ren = sub.add_parser("render", help="rendu par lots avec reprise (render_film.py ou render_endcard.py pour le plan 10)")
     p_ren.add_argument("--shot", type=int, required=True)
     p_ren.add_argument("--start", type=int, default=None)
     p_ren.add_argument("--end", type=int, default=None)
