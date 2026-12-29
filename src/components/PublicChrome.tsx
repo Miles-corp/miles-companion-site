@@ -6,7 +6,7 @@ import { Soundtrack } from "./cinematic/Soundtrack";
 import StarBorder from "./fx/StarBorder/StarBorder";
 import { MOTION_STORAGE_KEY } from "../lib/motionOverride";
 import { ControlBoxButton } from "./ControlBoxButton";
-import { LikeCard } from "./LikeCard";
+import { SUPPORT_COPY } from "../content/support";
 
 /** En-tête translucide commun à l'accueil, au soutien et aux partenaires. */
 export function PublicHeader({ variant }: { variant: "home" | "support" | "partners" }) {
@@ -121,20 +121,6 @@ function MotionToggle() {
 export function PublicFooter() {
   return (
     <footer className="mp-footer">
-      <div className="mp-wrap">
-        <section className="mp-footer-like" aria-labelledby="mp-footer-like-title">
-          <div className="mp-footer-like-copy">
-            <p className="mp-eyebrow">Vote officiel · Votre avis</p>
-            <h2 id="mp-footer-like-title">Ça vous a plu ?</h2>
-            <p>
-              Dites-le en un clic. Pour que votre vote soit officiel et éviter les faux votes,
-              confirmez-le par e-mail (un simple bouton dans le message reçu) ou avec un compte
-              du site — modifiable ou retirable à tout moment.
-            </p>
-          </div>
-          <LikeCard />
-        </section>
-      </div>
       <div className="mp-wrap mp-footer-inner">
         <div className="mp-footer-brand">
           <img src="/assets/miles-logo.png" alt="" width={38} height={38} />
@@ -146,6 +132,7 @@ export function PublicFooter() {
         <nav className="mp-footer-links" aria-label="Liens de pied de page">
           <Link className="mp-nav-home" to="/#recit">Le récit</Link>
           <Link className="mp-nav-home" to="/#miles-box">La Miles Box</Link>
+          <Link className="mp-nav-home" to="/#participer">Soutenir &amp; participer</Link>
           <Link to="/soutenir">Nous soutenir</Link>
           <Link to="/partenaires">Partenaires</Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
@@ -158,10 +145,7 @@ export function PublicFooter() {
             <ArrowUp size={12} aria-hidden="true" />
           </a>
         </nav>
-        <p className="mp-footer-note">
-          Projet en développement. Aucun produit n'est encore en vente. Page sans compte, sans
-          traceur et sans service extérieur.
-        </p>
+        <p className="mp-footer-note">{SUPPORT_COPY.footerNote}</p>
       </div>
     </footer>
   );

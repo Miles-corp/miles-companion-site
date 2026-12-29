@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maquette — Carte de soutien MILES (Phase 1)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --blue: #5aa7ff;
+    --violet: #a78bfa;
+    --cyan: #00d1ff;
+    --ink: #f4f2ec;
+    --muted: #9fb0c9;
+    --bg: #04070f;
+    --card-radius: 24px;
+    --mono: "JetBrains Mono", Consolas, "SFMono-Regular", monospace;
+    --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --serif: Fraunces, Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: clamp(18px, 4vw, 48px);
+    color: var(--ink);
+    font-family: var(--sans);
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 10%, rgba(56,130,246,.28), transparent 65%),
+      radial-gradient(ellipse 50% 45% at 12% 88%, rgba(167,139,250,.22), transparent 68%),
+      linear-gradient(155deg, #050914 0%, #080d1a 48%, #04070f 100%);
+    background-attachment: fixed;
+  }
+  .page { width: min(1080px, 100%); margin-inline: auto; }
+  .eyebrow {
+    margin: 0 0 10px;
+    font-family: var(--mono);
+    font-size: .68rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #8fb8ff;
+  }
+  h1 { margin: 0 0 8px; font-family: var(--serif); font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.02; }
+  .lead { margin: 0 0 28px; max-width: 44em; color: var(--muted); font-size: .98rem; line-height: 1.6; }
+  .variants { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .variants button {
+    border: 1px solid rgba(148,180,255,.24); background: rgba(10,16,32,.7); color: #c9d6ee;
+    padding: 8px 14px; border-radius: 999px; font: 600 .78rem var(--sans); cursor: pointer;
+  }
+  .variants button[aria-pressed="true"] { border-color: rgba(120,185,255,.65); background: rgba(90,167,255,.16); color: #fff; }
+
+  /* ---------- La carte personnelle ---------- */
+  .supporter-card {
+    --angle: 128deg;
+    --blue-mix: 50%;
+    --mx: 50%;
+    --my: 35%;
+    --spot: 0.55;
+    --founder-rgb: 120, 155, 250;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    max-width: 560px;
+    min-height: 314px;
+    padding: 22px 24px 20px;
+    overflow: hidden;
+    border-radius: var(--card-radius);
+    border: 1px solid rgba(150, 180, 255, .34);
+    background:
+      radial-gradient(120% 95% at 0% 0%, rgba(90,167,255, .22) 0%, transparent 55%),
+      radial-gradient(90% 70% at 100% 100%, rgba(167,139,250, .20) 0%, transparent 62%),
+      linear-gradient(155deg, rgba(255,255,255,.065) 0%, rgba(255,255,255,.018) 100%);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.09),
+      0 24px 60px -40px rgba(110, 150, 255, .55);
+    isolation: isolate;
+  }
+  .supporter-card::before {
+    content: "";
+    position: absolute; inset: 0; z-index: 2; padding: 1px; border-radius: inherit;
+    pointer-events: none; opacity: var(--spot);
+    background: radial-gradient(320px circle at var(--mx) var(--my), rgba(255,255,255,.92) 0%, rgba(120,170,255,.85) 24%, rgba(167,139,250,.34) 50%, transparent 72%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  .supporter-card::after {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .28;
+    background-image:
+      linear-gradient(rgba(160,190,255,.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(160,190,255,.16) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: radial-gradient(ellipse 72% 72% at 28% 18%, #000 0%, transparent 76%);
+    mask-image: radial-gradient(ellipse 72% 72% at 28% 18%, #000 0%, transparent 76%);
+  }
+  .supporter-card > * { position: relative; z-index: 3; }
+  .supporter-card .glow {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(380px circle at var(--mx) var(--my), rgba(140,170,255,.28) 0%, rgba(167,139,250,.12) 42%, transparent 72%);
+  }
+  .sc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: .62rem; letter-spacing: .16em; text-transform: uppercase; color: #95a5bf; }
+  .sc-chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(140,175,255,.42); background: rgba(120,155,255,.12); color: #c9d8ff; font-weight: 600; letter-spacing: .14em; white-space: nowrap;
+  }
+  .sc-chip i { width: 6px; height: 6px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 0 10px rgba(140,175,255,.9); }
+  .sc-main { display: flex; align-items: flex-start; gap: 18px; }
+  .sc-mono {
+    display: grid; flex: none; width: 86px; height: 86px; place-items: center; border-radius: 22px;
+    border: 1px solid rgba(150,185,255,.5);
+    background: radial-gradient(circle at 30% 25%, rgba(90,167,255,.32), rgba(167,139,250,.18) 42%, rgba(8,12,22,.72) 78%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.05), 0 0 34px -10px rgba(130,165,255,.8);
+  }
+  .sc-mono svg { width: 52px; height: 52px; }
+  .sc-copy { min-width: 0; }
+  .sc-kicker { margin: 0 0 4px; font-family: var(--mono); font-size: .6rem; letter-spacing: .16em; text-transform: uppercase; color: #9bb8e8; }
+  .sc-copy h2 {
+    margin: 0 0 6px; font-family: var(--serif); font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 600; line-height: 1.05; letter-spacing: -.02em;
+    background: linear-gradient(100deg, #ffffff 0%, var(--blue) 40%, var(--violet) 78%, #ffffff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sc-copy p { margin: 0; color: #c2ccdd; font-size: .9rem; line-height: 1.5; }
+  .sc-bottom { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 4px; }
+  .sc-tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+  .sc-tags li { padding: 5px 9px; border: 1px solid rgba(160,185,240,.25); border-radius: 999px; font-family: var(--mono); font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; color: #aebbd4; background: rgba(10,16,32,.34); }
+  .sc-rule { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(120,160,255,.35), rgba(167,139,250,.2), transparent); }
+  .sc-date { font-family: var(--mono); font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; color: #99a9c4; white-space: nowrap; }
+  .sc-sign { margin: 0; font-family: var(--mono); font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: #8a9ab5; }
+
+  .mock-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 22px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px; font: 700 .86rem var(--sans); cursor: pointer; border: 1px solid rgba(148,180,255,.34); color: var(--ink); background: linear-gradient(140deg, rgba(47,102,232,.88), rgba(115,85,234,.82)); box-shadow: 0 14px 34px -18px rgba(90,167,255,.9); }
+  .btn.secondary { background: rgba(9,13,26,.7); font-weight: 600; }
+  .note { color: #8494ae; font-size: .78rem; line-height: 1.5; margin: 12px 0 0; }
+  .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 30px; }
+  .spec { padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(148,180,255,.16); background: rgba(8,12,22,.5); }
+  .spec strong { display: block; font-size: .8rem; margin-bottom: 4px; color: #eaf1ff; }
+  .spec span { font-size: .78rem; color: #8fa2bf; line-height: 1.45; }
+  @media (max-width: 520px) {
+    .supporter-card { padding: 18px; min-height: 0; }
+    .sc-mono { width: 64px; height: 64px; border-radius: 18px; }
+    .sc-mono svg { width: 38px; height: 38px; }
+    .sc-bottom { flex-wrap: wrap; }
+    .sc-rule { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <p class="eyebrow">Maquette Phase 1 · à valider</p>
+  <h1>Carte de soutien personnelle</h1>
+  <p class="lead">Troisième carte du récit MILES, dans le langage graphique exact des cartes de Stan et Adam : même rayon, même verre sombre, même trame, même halo interactif. Exemple fictif de maquette : prénom « Camille », numéro M-7K4P-92QX.</p>
+
+  <div class="variants" role="group" aria-label="Variantes de palette">
+    <button type="button" data-variant="0" aria-pressed="true">Variante A · équilibrée</button>
+    <button type="button" data-variant="1" aria-pressed="false">Variante B · bleu→violet</button>
+    <button type="button" data-variant="2" aria-pressed="false">Variante C · violet→bleu</button>
+  </div>
+
+  <article class="supporter-card" id="card" data-number="M-7K4P-92QX" data-pseudo="Camille" data-date="Confirmé le 12 janvier 2027">
+    <span class="glow" aria-hidden="true"></span>
+    <div class="sc-top">
+      <span>Carte de soutien · N° M-7K4P-92QX</span>
+      <span class="sc-chip"><i aria-hidden="true"></i> Soutien vérifié</span>
+    </div>
+    <div class="sc-main">
+      <div class="sc-mono" aria-label="Monogramme MILES">
+        <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+          <defs>
+            <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8ec5ff"/><stop offset=".55" stop-color="#f4f2ec"/><stop offset="1" stop-color="#c4b5fd"/>
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="25" fill="none" stroke="url(#mg)" stroke-width="2.2" opacity=".85"/>
+          <path d="M18 42V23l9 11 5-7 5 7 9-11v19" fill="none" stroke="url(#mg)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="sc-copy">
+        <p class="sc-kicker">Votre voix dans le projet</p>
+        <h2>Camille</h2>
+        <p>Merci d’avoir pris part à l’aventure MILES. Votre regard accompagne un assistant personnel local, utile et maîtrisé par son utilisateur.</p>
+      </div>
+    </div>
+    <div class="sc-bottom">
+      <ul class="sc-tags" aria-label="Repères de la carte">
+        <li>Avis vérifié</li>
+        <li>Carte n° M-7K4P-92QX</li>
+      </ul>
+      <span class="sc-rule" aria-hidden="true"></span>
+      <span class="sc-date">Confirmé le 12 janvier 2027</span>
+    </div>
+    <p class="sc-sign">MILES · Carte personnelle</p>
+  </article>
+
+  <div class="mock-actions">
+    <button type="button" class="btn" id="download">Télécharger ma carte (PNG 1600 × 900)</button>
+    <button type="button" class="btn secondary" onclick="alert('Maquette : simule l’envoi d’un lien de récupération par e-mail.')">Récupérer sur un autre appareil</button>
+  </div>
+  <p class="note">Aucun e-mail n’est affiché sur la carte. Le numéro est unique et permanent (dérivé HMAC, pas un compteur modifiable). Le rendu PNG est dessiné sur un canvas 1600 × 900 sans dépendance externe.</p>
+
+  <section class="specs" aria-label="Spécifications de la carte">
+    <div class="spec"><strong>Identité graphique</strong><span>Réutilise SpotlightCard, rayon 24 px, verre sombre, trame 28 px, bordure lumineuse.</span></div>
+    <div class="spec"><strong>Couleurs</strong><span>Bleu Stan #5aa7ff + violet Adam #a78bfa ; mélange dérivé du numéro.</span></div>
+    <div class="spec"><strong>Contenu</strong><span>Monogramme MILES, n° permanent, date de confirmation, pseudo facultatif. Jamais l’e-mail.</span></div>
+    <div class="spec"><strong>Statut</strong><span>Carte de soutien — jamais « fondateur », « propriétaire » ou « membre officiel ».</span></div>
+  </section>
+</main>
+<script>
+(function () {
+  const card = document.getElementById('card');
+  const variants = [
+    { angle: '128deg', mix: '50%' },
+    { angle: '105deg', mix: '62%' },
+    { angle: '152deg', mix: '38%' },
+  ];
+  function setVariant(i) {
+    card.style.setProperty('--angle', variants[i].angle);
+    card.style.setProperty('--blue-mix', variants[i].mix);
+    document.querySelectorAll('.variants button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.variant) === i)));
+  }
+  document.querySelectorAll('.variants button').forEach((b) => b.addEventListener('click', () => setVariant(Number(b.dataset.variant))));
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.addEventListener('pointermove', (e) => {
+    if (reduce) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+    card.style.setProperty('--spot', '0.9');
+  });
+  card.addEventListener('pointerleave', () => { card.style.setProperty('--spot', '0.55'); card.style.setProperty('--mx', '50%'); card.style.setProperty('--my', '35%'); });
+
+  // Export PNG 1600x900 (aperçu de la maquette ; la Phase 2 réutilisera cette logique dans public/assets/supporter-card-export.js)
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  document.getElementById('download').addEventListener('click', () => {
+    const W = 1600, H = 900, canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#050914'); bg.addColorStop(.5, '#090f20'); bg.addColorStop(1, '#04070f');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const cardX = 100, cardY = 80, cardW = 1400, cardH = 740;
+    ctx.save();
+    roundRect(ctx, cardX, cardY, cardW, cardH, 48); ctx.clip();
+    const rad1 = ctx.createRadialGradient(cardX, cardY, 20, cardX, cardY, 900);
+    rad1.addColorStop(0, 'rgba(90,167,255,.28)'); rad1.addColorStop(.55, 'rgba(90,167,255,0)');
+    ctx.fillStyle = rad1; ctx.fillRect(cardX, cardY, cardW, cardH);
+    const rad2 = ctx.createRadialGradient(cardX + cardW, cardY + cardH, 20, cardX + cardW, cardY + cardH, 850);
+    rad2.addColorStop(0, 'rgba(167,139,250,.26)'); rad2.addColorStop(.62, 'rgba(167,139,250,0)');
+    ctx.fillStyle = rad2; ctx.fillRect(cardX, cardY, cardW, cardH);
+    ctx.strokeStyle = 'rgba(160,190,255,.12)'; ctx.lineWidth = 1;
+    for (let x = cardX + 40; x < cardX + cardW; x += 44) { ctx.beginPath(); ctx.moveTo(x, cardY); ctx.lineTo(x, cardY + cardH); ctx.stroke(); }
+    for (let y = cardY + 40; y < cardY + cardH; y += 44) { ctx.beginPath(); ctx.moveTo(cardX, y); ctx.lineTo(cardX + cardW, y); ctx.stroke(); }
+    ctx.restore();
+    roundRect(ctx, cardX, cardY, cardW, cardH, 48);
+    ctx.strokeStyle = 'rgba(150,180,255,.42)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#95a5bf'; ctx.font = '600 22px Consolas, monospace';
+    ctx.fillText('CARTE DE SOUTIEN · N° M-7K4P-92QX', 170, 165);
+    ctx.fillStyle = '#c9d8ff'; ctx.font = '600 22px Consolas, monospace';
+    ctx.fillText('SOUTIEN VÉRIFIÉ', 1180, 165);
+    roundRect(ctx, 170, 250, 200, 200, 50);
+    ctx.fillStyle = 'rgba(90,167,255,.18)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(150,185,255,.55)'; ctx.lineWidth = 3; ctx.stroke();
+    const tm = ctx.createLinearGradient(230, 300, 310, 400);
+    tm.addColorStop(0, '#8ec5ff'); tm.addColorStop(.55, '#f4f2ec'); tm.addColorStop(1, '#c4b5fd');
+    ctx.strokeStyle = tm; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(235, 400); ctx.lineTo(235, 315); ctx.lineTo(270, 365); ctx.lineTo(285, 345); ctx.lineTo(300, 365); ctx.lineTo(335, 315); ctx.lineTo(335, 400); ctx.stroke();
+    ctx.fillStyle = '#9bb8e8'; ctx.font = '600 20px Consolas, monospace'; ctx.fillText('VOTRE VOIX DANS LE PROJET', 420, 285);
+    const titleGrad = ctx.createLinearGradient(420, 0, 1250, 0);
+    titleGrad.addColorStop(0, '#ffffff'); titleGrad.addColorStop(.4, '#5aa7ff'); titleGrad.addColorStop(.78, '#a78bfa'); titleGrad.addColorStop(1, '#ffffff');
+    ctx.fillStyle = titleGrad; ctx.font = '600 78px Georgia, serif'; ctx.fillText('Camille', 420, 385);
+    ctx.fillStyle = '#c2ccdd'; ctx.font = '400 27px "Segoe UI", Arial, sans-serif';
+    ctx.fillText('Merci d’avoir pris part à l’aventure MILES. Votre regard accompagne', 420, 450);
+    ctx.fillText('un assistant personnel local, utile et maîtrisé par son utilisateur.', 420, 492);
+    ctx.fillStyle = '#99a9c4'; ctx.font = '600 21px Consolas, monospace';
+    ctx.fillText('Confirmé le 12 janvier 2027', 1090, 760);
+    ctx.fillStyle = '#8a9ab5'; ctx.font = '600 20px Consolas, monospace';
+    ctx.fillText('MILES · CARTE PERSONNELLE', 170, 760);
+    ctx.fillStyle = '#aebbd4'; ctx.font = '600 20px Consolas, monospace';
+    ctx.fillText('AVIS VÉRIFIÉ', 760, 760);
+    canvas.toBlob((blob) => {
+      if (!blob) { alert('Export PNG indisponible dans ce navigateur.'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'miles-carte-M-7K4P-92QX.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, 'image/png');
+  });
+})();
+</script>
+</body>
+</html>

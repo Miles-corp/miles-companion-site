@@ -2,13 +2,7 @@ import { createServer } from "node:http";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { tmpdir } from "node:os";
-import {
-  createHash,
-  createHmac,
-  randomBytes,
-  scryptSync,
-  timingSafeEqual,
-} from "node:crypto";
+import { createApi } from "../netlify/functions/lib/api-core.mjs";
 
 const root = process.argv[2] || "dist-cors";
 const port = Number(process.argv[3] || 5174);
@@ -33,504 +27,189 @@ const MIME = {
 };
 
 /* -------------------------------------------------------------------------- */
-/* API locale — même contrat officiel que netlify/functions/api.mjs            */
-/* Vote vérifié par e-mail (lien local affiché, aucun e-mail réel) ou compte. */
+/* API locale — même contrat JSON que netlify/functions/api.mjs                */
+/* Vote vérifié, carte, récupération, identité, idées, administration.         */
+/* Stockage JSON local (fichier temporaire), aucun e-mail réel n'est envoyé.    */
 /* -------------------------------------------------------------------------- */
 
-const LOCAL_STORE = join(tmpdir(), "miles-local-votes.json");
-const LOCAL_SECRET = "miles-local-preview-cookie-secret";
-const ACCOUNT_COOKIE = "miles_account";
-const VERIFIED_COOKIE = "miles_verified";
-const COOKIE_MAX_AGE = 31_536_000;
-const PENDING_TTL_MS = 30 * 60_000;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const EMAIL_HASH_RE = /^[0-9a-f]{64}$/;
+const LOCAL_STORE =
+  process.env.MILES_LOCAL_STATE || join(tmpdir(), "miles-local-votes.json");
 
-function json(response, body, status = 200, extraHeaders = {}) {
-  const payload = JSON.stringify(body);
-  response.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "Content-Length": Buffer.byteLength(payload),
-    ...extraHeaders,
-  });
-  response.end(payload);
-}
+let localKv = null;
+let localLoadPromise = null;
+let localSaveChain = Promise.resolve();
 
-function html(response, body, status = 200, extraHeaders = {}) {
-  response.writeHead(status, {
-    "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-store",
-    "Content-Length": Buffer.byteLength(body),
-    ...extraHeaders,
-  });
-  response.end(body);
-}
-
-function parseCookies(header) {
-  const cookies = {};
-  if (!header) return cookies;
-  for (const part of header.split(";")) {
-    const index = part.indexOf("=");
-    if (index < 0) continue;
-    const name = part.slice(0, index).trim();
-    const value = part.slice(index + 1).trim();
-    if (name && !(name in cookies)) cookies[name] = value;
+function migrateLegacyState(parsed) {
+  const kv = {};
+  if (!parsed || typeof parsed !== "object") return kv;
+  if (parsed.accounts && typeof parsed.accounts === "object") {
+    for (const [hash, account] of Object.entries(parsed.accounts)) {
+      kv[`account/${hash}`] = JSON.stringify(account);
+    }
   }
-  return cookies;
-}
-
-function signPayload(payload, scope) {
-  return createHmac("sha256", LOCAL_SECRET).update(`${scope}:${payload}`).digest("hex").slice(0, 32);
-}
-
-function encodeSignedCookie(data, scope) {
-  const payload = Buffer.from(JSON.stringify(data), "utf8").toString("base64url");
-  return `${payload}.${signPayload(payload, scope)}`;
-}
-
-function decodeSignedCookie(raw, scope) {
-  if (typeof raw !== "string") return null;
-  const parts = raw.split(".");
-  if (parts.length !== 2) return null;
-  const [payload, signature] = parts;
-  if (!payload || !signature) return null;
-  const a = Buffer.from(signature);
-  const b = Buffer.from(signPayload(payload, scope));
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return data && typeof data === "object" ? data : null;
-  } catch {
-    return null;
+  if (parsed.official && typeof parsed.official === "object") {
+    for (const [hash, entry] of Object.entries(parsed.official)) {
+      if (!entry || (entry.choice !== "up" && entry.choice !== "down")) continue;
+      const stamp = String(Number(entry.stamp) || Date.now()).padStart(13, "0");
+      const suffix = entry.choice === "up" ? "u" : "d";
+      kv[`official/${hash}/${stamp}-000000-${suffix}`] = "1";
+    }
   }
-}
-
-function makeCookie(name, value, maxAge) {
-  return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
-}
-
-function normalizeEmail(value) {
-  if (typeof value !== "string") return null;
-  const email = value.trim().toLowerCase();
-  if (!email || email.length > 254 || !EMAIL_RE.test(email)) return null;
-  return email;
-}
-
-function hashEmail(email) {
-  return createHash("sha256").update(email).digest("hex");
-}
-
-function hashPassword(password, salt) {
-  return scryptSync(password, salt, 64).toString("hex");
-}
-
-function verifyPassword(password, salt, expectedHex) {
-  try {
-    const actual = scryptSync(password, salt, 64);
-    const expected = Buffer.from(expectedHex, "hex");
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
-  } catch {
-    return false;
+  if (parsed.pending && typeof parsed.pending === "object") {
+    for (const [token, pending] of Object.entries(parsed.pending)) {
+      kv[`pending-vote/${token}`] = JSON.stringify(pending);
+    }
   }
+  if (parsed.throttle && typeof parsed.throttle === "object") {
+    for (const [hash, stamp] of Object.entries(parsed.throttle)) {
+      kv[`vote-throttle/${hash}`] = String(Number(stamp) || 0);
+    }
+  }
+  return kv;
 }
 
-async function readState() {
+async function loadLocalKv() {
   try {
     const parsed = JSON.parse(await readFile(LOCAL_STORE, "utf8"));
-    return {
-      accounts: parsed && typeof parsed.accounts === "object" ? parsed.accounts : {},
-      official: parsed && typeof parsed.official === "object" ? parsed.official : {},
-      pending: parsed && typeof parsed.pending === "object" ? parsed.pending : {},
-      throttle: parsed && typeof parsed.throttle === "object" ? parsed.throttle : {},
-    };
-  } catch {
-    return { accounts: {}, official: {}, pending: {}, throttle: {} };
-  }
-}
-
-async function saveState(state) {
-  try {
-    await writeFile(LOCAL_STORE, JSON.stringify(state), "utf8");
-  } catch {
-    /* stockage local indisponible : l'état reste en mémoire de requête */
-  }
-}
-
-function readAccountIdentity(request, state) {
-  const cookies = parseCookies(request.headers.cookie || "");
-  const data = decodeSignedCookie(cookies[ACCOUNT_COOKIE] || "", "miles-account");
-  if (!data || typeof data.e !== "string" || !EMAIL_HASH_RE.test(data.e)) return null;
-  if (typeof data.x !== "number" || data.x < Date.now()) return null;
-  const account = state.accounts[data.e];
-  if (!account || typeof account.email !== "string") return null;
-  return { emailHash: data.e, email: account.email, method: "account" };
-}
-
-function readIdentity(request, state) {
-  const account = readAccountIdentity(request, state);
-  if (account) return account;
-  const cookies = parseCookies(request.headers.cookie || "");
-  const data = decodeSignedCookie(cookies[VERIFIED_COOKIE] || "", "miles-verified");
-  if (!data || typeof data.e !== "string" || typeof data.m !== "string") return null;
-  if (!EMAIL_HASH_RE.test(data.e) || hashEmail(data.m) !== data.e) return null;
-  return { emailHash: data.e, email: data.m, method: "email" };
-}
-
-function computeVotes(state, identity) {
-  let up = 0;
-  let down = 0;
-  let myVote = null;
-  let myStamp = null;
-  let firstVoteAt = null;
-  let lastVoteAt = null;
-  const events = [];
-  for (const [hash, entry] of Object.entries(state.official || {})) {
-    if (!entry || (entry.choice !== "up" && entry.choice !== "down")) continue;
-    const stamp = Number(entry.stamp) || 0;
-    if (entry.choice === "up") up += 1;
-    else down += 1;
-    if (firstVoteAt === null || stamp < firstVoteAt) firstVoteAt = stamp;
-    if (lastVoteAt === null || stamp > lastVoteAt) lastVoteAt = stamp;
-    if (identity && hash === identity.emailHash) {
-      myVote = entry.choice;
-      myStamp = stamp;
+    if (parsed && parsed.v === 2 && parsed.kv && typeof parsed.kv === "object") {
+      return parsed.kv;
     }
-    events.push({ choice: entry.choice, stamp });
+    return migrateLegacyState(parsed);
+  } catch {
+    return {};
   }
-  events.sort((a, b) => b.stamp - a.stamp);
+}
+
+async function getLocalKv() {
+  if (localKv) return localKv;
+  if (!localLoadPromise) {
+    localLoadPromise = loadLocalKv().then((kv) => {
+      localKv = kv;
+      return kv;
+    });
+  }
+  return await localLoadPromise;
+}
+
+function persistLocalKv() {
+  const snapshot = JSON.stringify({ v: 2, kv: localKv || {} });
+  localSaveChain = localSaveChain
+    .then(() => writeFile(LOCAL_STORE, snapshot, "utf8"))
+    .catch(() => {});
+  return localSaveChain;
+}
+
+function createLocalBlobs() {
   return {
-    up,
-    down,
-    total: up + down,
-    myVote,
-    myStamp,
-    firstVoteAt,
-    lastVoteAt,
-    recent: events.slice(0, 4),
-    verified: Boolean(identity),
-    method: identity ? identity.method : null,
-    email: identity ? identity.email : null,
+    async get(key) {
+      const kv = await getLocalKv();
+      return Object.prototype.hasOwnProperty.call(kv, key) ? kv[key] : null;
+    },
+    async set(key, value) {
+      const kv = await getLocalKv();
+      kv[key] = typeof value === "string" ? value : JSON.stringify(value);
+      await persistLocalKv();
+    },
+    async delete(key) {
+      const kv = await getLocalKv();
+      if (!Object.prototype.hasOwnProperty.call(kv, key)) return;
+      delete kv[key];
+      await persistLocalKv();
+    },
+    list({ prefix = "" } = {}) {
+      return {
+        async *[Symbol.asyncIterator]() {
+          const kv = await getLocalKv();
+          const keys = Object.keys(kv)
+            .filter((key) => key.startsWith(prefix))
+            .sort();
+          for (let index = 0; index < keys.length; index += 1000) {
+            yield {
+              blobs: keys.slice(index, index + 1000).map((key) => ({ key })),
+            };
+          }
+        },
+      };
+    },
   };
 }
 
-async function parseJsonRequest(request) {
-  const type = String(request.headers["content-type"] || "").toLowerCase();
-  if (!type.includes("application/json")) {
-    return { ok: false, status: 415, error: "Le corps de la requête doit être en JSON." };
-  }
-  let text = "";
-  for await (const chunk of request) {
-    text += chunk;
-    if (text.length > 4096) {
-      return { ok: false, status: 413, error: "Requête trop volumineuse." };
-    }
-  }
-  try {
-    const data = JSON.parse(text || "{}");
-    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("invalid");
-    return { ok: true, data };
-  } catch {
-    return { ok: false, status: 400, error: "Requête JSON invalide." };
-  }
-}
+const localEnv = {
+  ...process.env,
+  CONTEXT: "dev",
+  ADMIN_MODERATION_TOKEN: process.env.ADMIN_MODERATION_TOKEN || "local-admin-token",
+};
 
-function confirmationPage({ ok, title, message, detail }) {
-  const accent = ok ? "#6ee7a8" : "#ff9b9b";
-  return `<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>${ok ? "Vote confirmé" : "Confirmation impossible"} — MILES</title>
-<style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-    background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(56,130,246,.22), transparent 65%), #04070f;
-    color: #f4f2ec; font: 16px/1.55 "Plus Jakarta Sans", system-ui, sans-serif; }
-  main { width: min(520px, 100%); padding: 34px 30px; border-radius: 22px; text-align: center;
-    border: 1px solid rgba(148,180,255,.24); background: rgba(12,18,34,.86);
-    box-shadow: 0 30px 70px -40px rgba(0,0,0,.95); }
-  .check { width: 54px; height: 54px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center;
-    font-size: 26px; background: rgba(56,130,246,.16); color: ${accent}; border: 1px solid ${accent}; }
-  h1 { margin: 0 0 10px; font: 600 2rem/1.1 Georgia, "Times New Roman", serif; }
-  p { margin: 0 0 8px; color: #c2ccdd; }
-  .detail { color: #8fa2bf; font-size: 14px; }
-  a.btn { display: inline-block; margin-top: 22px; padding: 12px 22px; border-radius: 999px; color: #fff;
-    text-decoration: none; font-weight: 600; background: linear-gradient(135deg,#2a63e6,#7355ea);
-    box-shadow: 0 12px 30px -14px rgba(56,130,246,.8); }
-</style>
-</head>
-<body>
-<main>
-  <div class="check" aria-hidden="true">${ok ? "✓" : "!"}</div>
-  <h1>${title}</h1>
-  <p>${message}</p>
-  ${detail ? `<p class="detail">${detail}</p>` : ""}
-  <a class="btn" href="/">Retour au site MILES</a>
-</main>
-</body>
-</html>`;
-}
+const localApi = createApi({
+  getBlobs: () => createLocalBlobs(),
+  env: localEnv,
+  localPreview: true,
+  logger: console,
+});
 
-async function handleApi(request, response, pathname, url) {
+const SKIP_REQUEST_HEADERS = new Set([
+  "host",
+  "connection",
+  "content-length",
+  "transfer-encoding",
+  "keep-alive",
+  "upgrade",
+  "expect",
+]);
+
+async function handleApi(request, response) {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (value === undefined) continue;
+    if (SKIP_REQUEST_HEADERS.has(name.toLowerCase())) continue;
+    headers.set(name.toLowerCase(), Array.isArray(value) ? value.join(", ") : String(value));
+  }
   const method = String(request.method || "GET").toUpperCase();
-  const state = await readState();
-
-  if (pathname === "/api/vote") {
-    if (method === "GET") {
-      const identity = readIdentity(request, state);
-      json(response, computeVotes(state, identity));
-      return;
-    }
-    if (method === "POST") {
-      const identity = readIdentity(request, state);
-      if (!identity) {
-        json(
-          response,
-          {
-            error:
-              "Pour voter officiellement, confirmez votre vote par e-mail ou connectez-vous à votre compte.",
-          },
-          403,
-        );
+  let body;
+  if (method !== "GET" && method !== "HEAD") {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of request) {
+      size += chunk.length;
+      if (size > 1024 * 1024) {
+        response.writeHead(413, { "Content-Type": "application/json; charset=utf-8" });
+        response.end(JSON.stringify({ error: "Requête trop volumineuse." }));
         return;
       }
-      const parsed = await parseJsonRequest(request);
-      if (!parsed.ok) {
-        json(response, { error: parsed.error }, parsed.status);
-        return;
-      }
-      const choice = parsed.data.vote;
-      if (choice !== "up" && choice !== "down" && choice !== "none") {
-        json(response, { error: "Vote invalide." }, 400);
-        return;
-      }
-      if (choice === "none") delete state.official[identity.emailHash];
-      else state.official[identity.emailHash] = { choice, stamp: Date.now() };
-      await saveState(state);
-      json(response, computeVotes(state, identity));
-      return;
+      chunks.push(chunk);
     }
+    if (chunks.length) body = Buffer.concat(chunks);
   }
+  const webRequest = new Request(`http://127.0.0.1:${port}${request.url || "/"}`, {
+    method,
+    headers,
+    body: body && body.length ? body : undefined,
+  });
+  const forwarded = String(request.headers["x-forwarded-for"] || "")
+    .split(",")[0]
+    .trim();
+  const ip = forwarded || request.socket?.remoteAddress || "127.0.0.1";
+  const webResponse = await localApi.handle(webRequest, { ip });
 
-  if (pathname === "/api/vote/request") {
-    if (method !== "POST") {
-      json(response, { error: "Méthode non autorisée." }, 405, { Allow: "POST" });
-      return;
-    }
-    const parsed = await parseJsonRequest(request);
-    if (!parsed.ok) {
-      json(response, { error: parsed.error }, parsed.status);
-      return;
-    }
-    const email = normalizeEmail(parsed.data.email);
-    if (!email) {
-      json(response, { error: "Adresse e-mail invalide." }, 400);
-      return;
-    }
-    const choice = parsed.data.vote;
-    if (choice !== "up" && choice !== "down") {
-      json(response, { error: "Vote invalide." }, 400);
-      return;
-    }
-    const hash = hashEmail(email);
-    const last = Number(state.throttle?.[hash]) || 0;
-    if (last && Date.now() - last < 30_000) {
-      const retryAfter = Math.ceil((30_000 - (Date.now() - last)) / 1000);
-      json(
-        response,
-        {
-          error: `Un e-mail de confirmation vient déjà d'être envoyé. Patientez ${retryAfter} seconde${retryAfter > 1 ? "s" : ""} avant d'en redemander un.`,
-        },
-        429,
-        { "Retry-After": String(Math.max(1, retryAfter)) },
-      );
-      return;
-    }
-    const token = randomBytes(24).toString("hex");
-    const expiresAt = Date.now() + PENDING_TTL_MS;
-    state.pending[token] = { emailHash: hash, email, choice, exp: expiresAt };
-    state.throttle = state.throttle || {};
-    state.throttle[hash] = Date.now();
-    await saveState(state);
-    const localConfirmUrl = `/api/vote/confirm?token=${token}`;
-    console.log(`[vote local] Lien de confirmation pour ${email} : http://127.0.0.1:${port}${localConfirmUrl}`);
-    json(response, {
-      ok: true,
-      sent: false,
-      email,
-      expiresAt,
-      localConfirmUrl,
-      message:
-        "Aperçu local : aucun e-mail réel n'est envoyé. Cliquez sur le bouton ci-dessous pour confirmer votre vote officiel.",
-    });
-    return;
+  const outHeaders = {};
+  webResponse.headers.forEach((value, key) => {
+    if (key.toLowerCase() === "set-cookie") return;
+    outHeaders[key] = value;
+  });
+  let cookies = [];
+  if (typeof webResponse.headers.getSetCookie === "function") {
+    cookies = webResponse.headers.getSetCookie();
+  } else {
+    const single = webResponse.headers.get("set-cookie");
+    if (single) cookies = [single];
   }
-
-  if (pathname === "/api/vote/confirm") {
-    if (method !== "GET") {
-      json(response, { error: "Méthode non autorisée." }, 405, { Allow: "GET" });
-      return;
-    }
-    const token = url.searchParams.get("token") || "";
-    if (!/^[0-9a-f]{48}$/.test(token)) {
-      html(
-        response,
-        confirmationPage({
-          ok: false,
-          title: "Lien invalide",
-          message: "Ce lien de confirmation n'est pas valide.",
-          detail: "Retournez sur le site MILES et recommencez votre vote.",
-        }),
-        400,
-      );
-      return;
-    }
-    const pending = state.pending[token];
-    if (!pending) {
-      html(
-        response,
-        confirmationPage({
-          ok: false,
-          title: "Lien déjà utilisé ou introuvable",
-          message: "Ce lien de confirmation n'est plus valide.",
-          detail: "Chaque lien ne fonctionne qu'une seule fois. Vous pouvez revoter depuis le site.",
-        }),
-        410,
-      );
-      return;
-    }
-    delete state.pending[token];
-    if (typeof pending.exp !== "number" || pending.exp < Date.now()) {
-      await saveState(state);
-      html(
-        response,
-        confirmationPage({
-          ok: false,
-          title: "Lien expiré",
-          message: "Ce lien de confirmation a expiré (validité 30 minutes).",
-          detail: "Retournez sur le site MILES pour demander un nouveau lien.",
-        }),
-        410,
-      );
-      return;
-    }
-    state.official[pending.emailHash] = { choice: pending.choice, stamp: Date.now() };
-    await saveState(state);
-    const cookie = makeCookie(
-      VERIFIED_COOKIE,
-      encodeSignedCookie({ e: pending.emailHash, m: pending.email }, "miles-verified"),
-      COOKIE_MAX_AGE,
-    );
-    const choiceLabel = pending.choice === "up" ? "J'aime" : "J'aime pas";
-    html(
-      response,
-      confirmationPage({
-        ok: true,
-        title: "Vote officiel confirmé",
-        message: `Merci ! Votre vote « ${choiceLabel} » est maintenant compté officiellement.`,
-        detail: "Vous pouvez modifier ou retirer votre vote à tout moment depuis le pied de page du site.",
-      }),
-      200,
-      { "Set-Cookie": cookie },
-    );
-    return;
+  if (cookies.length) outHeaders["Set-Cookie"] = cookies.length === 1 ? cookies[0] : cookies;
+  const buffer = Buffer.from(await webResponse.arrayBuffer());
+  if (!outHeaders["content-length"] && buffer.length) {
+    outHeaders["Content-Length"] = String(buffer.length);
   }
-
-  if (pathname === "/api/account/register") {
-    if (method !== "POST") {
-      json(response, { error: "Méthode non autorisée." }, 405, { Allow: "POST" });
-      return;
-    }
-    const parsed = await parseJsonRequest(request);
-    if (!parsed.ok) {
-      json(response, { error: parsed.error }, parsed.status);
-      return;
-    }
-    const email = normalizeEmail(parsed.data.email);
-    if (!email) {
-      json(response, { error: "Adresse e-mail invalide." }, 400);
-      return;
-    }
-    const password = typeof parsed.data.password === "string" ? parsed.data.password : "";
-    if (password.length < 8 || password.length > 128) {
-      json(response, { error: "Le mot de passe doit contenir entre 8 et 128 caractères." }, 400);
-      return;
-    }
-    const hash = hashEmail(email);
-    if (state.accounts[hash]) {
-      json(response, { error: "Un compte existe déjà avec cette adresse e-mail. Connectez-vous." }, 409);
-      return;
-    }
-    const salt = randomBytes(16).toString("hex");
-    state.accounts[hash] = {
-      email,
-      salt,
-      passwordHash: hashPassword(password, salt),
-      createdAt: Date.now(),
-    };
-    await saveState(state);
-    const exp = Date.now() + COOKIE_MAX_AGE * 1000;
-    const cookie = makeCookie(
-      ACCOUNT_COOKIE,
-      encodeSignedCookie({ e: hash, x: exp }, "miles-account"),
-      COOKIE_MAX_AGE,
-    );
-    json(response, { ok: true, email }, 200, { "Set-Cookie": cookie });
-    return;
-  }
-
-  if (pathname === "/api/account/login") {
-    if (method !== "POST") {
-      json(response, { error: "Méthode non autorisée." }, 405, { Allow: "POST" });
-      return;
-    }
-    const parsed = await parseJsonRequest(request);
-    if (!parsed.ok) {
-      json(response, { error: parsed.error }, parsed.status);
-      return;
-    }
-    const email = normalizeEmail(parsed.data.email);
-    const password = typeof parsed.data.password === "string" ? parsed.data.password : "";
-    const hash = email ? hashEmail(email) : "";
-    const account = email ? state.accounts[hash] : null;
-    if (!account || !verifyPassword(password, account.salt, account.passwordHash)) {
-      json(response, { error: "E-mail ou mot de passe incorrect." }, 401);
-      return;
-    }
-    const exp = Date.now() + COOKIE_MAX_AGE * 1000;
-    const cookie = makeCookie(
-      ACCOUNT_COOKIE,
-      encodeSignedCookie({ e: hash, x: exp }, "miles-account"),
-      COOKIE_MAX_AGE,
-    );
-    json(response, { ok: true, email: account.email }, 200, { "Set-Cookie": cookie });
-    return;
-  }
-
-  if (pathname === "/api/account/logout") {
-    if (method !== "POST") {
-      json(response, { error: "Méthode non autorisée." }, 405, { Allow: "POST" });
-      return;
-    }
-    json(response, { ok: true }, 200, { "Set-Cookie": makeCookie(ACCOUNT_COOKIE, "", 0) });
-    return;
-  }
-
-  if (pathname === "/api/account/me") {
-    if (method !== "GET") {
-      json(response, { error: "Méthode non autorisée." }, 405, { Allow: "GET" });
-      return;
-    }
-    const account = readAccountIdentity(request, state);
-    json(response, { account: account ? { email: account.email } : null });
-    return;
-  }
-
-  json(response, { error: "Route API locale inconnue." }, 404);
+  response.writeHead(webResponse.status, outHeaders);
+  response.end(buffer);
 }
 
 createServer(async (request, response) => {
@@ -538,7 +217,7 @@ createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://localhost");
     const pathname = decodeURIComponent(url.pathname);
     if (pathname === "/api" || pathname.startsWith("/api/")) {
-      await handleApi(request, response, pathname.replace(/\/+$/, "") || "/api", url);
+      await handleApi(request, response);
       return;
     }
     const relative = normalize(pathname).replace(/^[/\\]+/, "").replace(/^(\.\.[/\\])+/, "");
@@ -595,7 +274,8 @@ createServer(async (request, response) => {
   } catch (error) {
     console.error("[static-server] erreur", error);
     if (!response.headersSent) {
-      json(response, { error: "Erreur interne du serveur local." }, 500);
+      response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "Erreur interne du serveur local." }));
     } else {
       response.end();
     }

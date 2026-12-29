@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowDown, ChevronRight, ExternalLink, Handshake, HeartHandshake, Loader2, Send } from "lucide-react";
 import { PublicFooter, PublicHeader, ShareButton } from "../components/PublicChrome";
+import { SupportPanel } from "../components/SupportPanel";
 import { FilmAtmosphere } from "../components/cinematic/FilmAtmosphere";
 import {
   CONTACT_EMAIL,
@@ -324,6 +325,27 @@ export function SupportPage() {
             </a>
             <Link className="mp-link" to="/#recit">
               Relire le récit
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section id="participer" className="mp-support-section" aria-labelledby="titre-participer">
+        <div className="mp-wrap">
+          <p className="mp-eyebrow" data-reveal>Participer</p>
+          <h2 id="titre-participer" data-split>Votre carte de soutien et vos idées.</h2>
+          <p className="mp-prose" data-reveal>
+            Donnez un avis vérifié sur MILES — positif ou négatif — et recevez votre carte
+            personnelle numérotée, téléchargeable en PNG et récupérable sur un autre appareil.
+            Aucun compte ni mot de passe : une simple confirmation par e-mail suffit.
+          </p>
+          <div className="mp-support-participation">
+            <SupportPanel />
+          </div>
+          <div className="mp-participation-link" data-reveal>
+            <Link className="mp-link" to="/#participer">
+              Voir les idées publiées et en proposer une
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
           </div>

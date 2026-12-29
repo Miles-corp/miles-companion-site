@@ -36,6 +36,14 @@ const PresentationPage = lazy(() => import("./pages/Presentation").then((m) => (
 const SupportPage = lazy(() => import("./pages/Support").then((m) => ({ default: m.SupportPage })));
 const PartnersPage = lazy(() => import("./pages/Partners").then((m) => ({ default: m.PartnersPage })));
 const ApercuPage = lazy(() => import("./pages/Apercu").then((m) => ({ default: m.ApercuPage })));
+const AdminIdeasPage = lazy(() =>
+  import("./pages/AdminIdeas").then((m) => ({ default: m.AdminIdeasPage })),
+);
+const PublicActionGate = lazy(() =>
+  import("./components/PublicActionGate").then((m) => ({ default: m.PublicActionGate })),
+);
+
+const PUBLIC_PATHS = ["/", "/presentation", "/soutenir", "/partenaires", "/apercu"];
 
 function Splash() {
   return (
@@ -49,8 +57,8 @@ function Splash() {
 /** Attente d'un module de route : discret et neutre pour les pages publiques. */
 function RouteFallback() {
   const { pathname } = useLocation();
-  const isPublic =
-    pathname === "/" || pathname === "/presentation" || pathname === "/soutenir" || pathname === "/partenaires" || pathname === "/apercu";
+  if (pathname === "/admin") return <Splash />;
+  const isPublic = PUBLIC_PATHS.includes(pathname);
   if (isPublic) {
     return <main className="mp-public-loading" role="status" aria-label="Chargement de la page" />;
   }
@@ -64,8 +72,7 @@ function RouteFallback() {
  */
 function RemixiconStyles() {
   const { pathname } = useLocation();
-  const needed =
-    pathname !== "/" && pathname !== "/presentation" && pathname !== "/soutenir" && pathname !== "/partenaires" && pathname !== "/apercu";
+  const needed = !PUBLIC_PATHS.includes(pathname) && pathname !== "/admin";
   useEffect(() => {
     if (!needed) return undefined;
     const id = "remixicon-css";
@@ -124,6 +131,8 @@ function GuardedRoutes() {
       <Route path="/soutenir" element={<SupportPage />} />
       <Route path="/partenaires" element={<PartnersPage />} />
       <Route path="/apercu" element={<ApercuPage />} />
+      {/* Administration des idées : hors navigation publique, noindex, jeton en sessionStorage. */}
+      <Route path="/admin" element={<AdminIdeasPage />} />
       {gateRequired ? (
         <>
           <Route path="/connexion" element={<GatePage />} />
@@ -166,7 +175,7 @@ function GuardedRoutes() {
 /** Le bandeau de la copie publique ne concerne pas la page de présentation. */
 function PublicCopyBannerGate() {
   const { pathname } = useLocation();
-  if (pathname === "/" || pathname === "/presentation" || pathname === "/soutenir" || pathname === "/partenaires" || pathname === "/apercu") return null;
+  if (PUBLIC_PATHS.includes(pathname) || pathname === "/admin") return null;
   return <PublicCopyBanner />;
 }
 
@@ -195,6 +204,11 @@ export function App() {
     <BrowserRouter>
       <ScrollToTop />
       <ReferralCapture />
+      {/* Liens e-mail : /soutenir?confirmation=… | ?recuperation=… | ?verification=…
+          validés dans une popup modale par-dessus le site, sans page séparée. */}
+      <Suspense fallback={null}>
+        <PublicActionGate />
+      </Suspense>
       <AuthProvider>
         <ToastProvider>
           <RemixiconStyles />

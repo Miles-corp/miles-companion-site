@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maquette — Participation MILES (Phase 1)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --blue: #5aa7ff; --violet: #a78bfa; --cyan: #00d1ff;
+    --ink: #f4f2ec; --muted: #aab8cf; --dim: #8494ae;
+    --line: rgba(148,180,255,.2); --bg: #04070f;
+    --mono: "JetBrains Mono", Consolas, monospace;
+    --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    --serif: Fraunces, Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: clamp(18px, 4vw, 44px);
+    color: var(--ink); font-family: var(--sans);
+    background:
+      radial-gradient(ellipse 60% 45% at 78% 8%, rgba(56,130,246,.25), transparent 65%),
+      radial-gradient(ellipse 50% 45% at 10% 88%, rgba(167,139,250,.2), transparent 68%),
+      linear-gradient(155deg, #050914 0%, #080d1a 48%, #04070f 100%);
+    background-attachment: fixed;
+  }
+  .page { width: min(1120px, 100%); margin-inline: auto; }
+  .eyebrow { margin: 0 0 10px; font-family: var(--mono); font-size: .66rem; letter-spacing: .18em; text-transform: uppercase; color: #8fb8ff; }
+  h1 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 600; line-height: 1; letter-spacing: -.03em; }
+  h2 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(1.6rem, 2.8vw, 2.2rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.06; }
+  h3 { margin: 0 0 6px; font-size: 1.02rem; letter-spacing: -.01em; }
+  p { line-height: 1.55; }
+  .lead { margin: 0 0 26px; max-width: 48em; color: var(--muted); font-size: .97rem; }
+  .section { margin-top: 34px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--line); border-radius: 24px; background: rgba(8,12,22,.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .mock-tag { display: inline-block; margin-bottom: 10px; padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(255,190,90,.35); color: #ffd28a; font: 600 .58rem var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+
+  /* ---------- Transition 3e carte ---------- */
+  .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: stretch; }
+  .mini-card { position: relative; padding: 16px 18px; border-radius: 18px; border: 1px solid rgba(var(--c-rgb, 90,167,255),.32); background: radial-gradient(120% 90% at 0 0, rgba(var(--c-rgb, 90,167,255),.18), transparent 58%), linear-gradient(155deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); min-height: 150px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .mini-card.blue { --c-rgb: 90,167,255; }
+  .mini-card.violet { --c-rgb: 167,139,250; }
+  .mini-card.third { --c-rgb: 128,160,250; border-style: dashed; }
+  .mini-card .tag { font: 600 .56rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #9fb0c9; }
+  .mini-card strong { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; }
+  .mini-card span { font-size: .76rem; color: #9fb0c9; }
+  .mini-mono { width: 38px; height: 38px; border-radius: 11px; border: 1px solid rgba(var(--c-rgb),.5); display: grid; place-items: center; font-family: var(--serif); font-weight: 700; color: #fff; background: rgba(var(--c-rgb),.16); }
+
+  /* ---------- Soutien ---------- */
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(18px, 3vw, 38px); align-items: start; }
+  .benefits { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 8px; }
+  .benefits li { position: relative; padding-left: 20px; color: #c9d3e4; font-size: .86rem; line-height: 1.45; }
+  .benefits li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 0 8px rgba(140,170,255,.8); }
+  .vote-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 10px; }
+  .vote { display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 999px; border: 1px solid rgba(148,180,255,.28); background: rgba(8,14,28,.72); color: var(--ink); font: 600 .86rem var(--sans); cursor: pointer; }
+  .vote.up { border-color: rgba(90,167,255,.55); background: rgba(60,120,255,.16); }
+  .vote.down { border-color: rgba(167,139,250,.42); }
+  .vote b { font-weight: 700; color: #dbe7ff; }
+  .status-line { color: var(--dim); font-size: .78rem; margin: 0 0 14px; }
+  .email-box { padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: rgba(5,9,18,.6); }
+  .email-box label { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: #8fa2bf; margin-bottom: 6px; }
+  .email-box input { width: 100%; padding: 11px 13px; border-radius: 11px; border: 1px solid rgba(148,180,255,.26); background: rgba(4,8,16,.8); color: var(--ink); font: 500 .9rem var(--sans); margin-bottom: 10px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 999px; border: 1px solid rgba(148,180,255,.35); background: linear-gradient(140deg, rgba(47,102,232,.9), rgba(115,85,234,.84)); color: #fff; font: 700 .82rem var(--sans); cursor: pointer; }
+  .btn.ghost { background: rgba(9,13,26,.7); font-weight: 600; }
+  .fine { font-size: .72rem; color: var(--dim); line-height: 1.45; margin: 9px 0 0; }
+  .card-mini { margin-top: 14px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(140,175,255,.34); background: linear-gradient(140deg, rgba(90,167,255,.13), rgba(167,139,250,.13)); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .card-mini strong { display: block; font-size: .86rem; }
+  .card-mini span { font-size: .74rem; color: #9fb0c9; }
+
+  /* ---------- Idées ---------- */
+  .idea-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(18px, 3vw, 34px); align-items: start; }
+  .form-field { margin-bottom: 11px; }
+  .form-field label { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #8fa2bf; margin-bottom: 5px; }
+  .form-field input, .form-field textarea { width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(148,180,255,.24); background: rgba(4,8,16,.8); color: var(--ink); font: 500 .86rem var(--sans); }
+  .form-field textarea { min-height: 92px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 14px; }
+  .chip { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(148,180,255,.24); font: 600 .62rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #b7c6de; background: rgba(8,14,28,.6); cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: rgba(120,185,255,.65); color: #fff; background: rgba(90,167,255,.18); }
+  .idea-card { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line); background: rgba(6,10,20,.62); margin-bottom: 12px; }
+  .idea-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+  .idea-card h4 { margin: 0; font-size: .95rem; }
+  .idea-card p { margin: 6px 0; color: #aebbd4; font-size: .82rem; }
+  .idea-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: .72rem; color: #7f90ac; }
+  .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; font: 600 .58rem var(--mono); letter-spacing: .1em; text-transform: uppercase; border: 1px solid; white-space: nowrap; }
+  .st-etude { color: #9cc8ff; border-color: rgba(90,167,255,.42); background: rgba(90,167,255,.12); }
+  .st-retenue { color: #c4b5fd; border-color: rgba(167,139,250,.45); background: rgba(167,139,250,.13); }
+  .st-dev { color: #7de3ff; border-color: rgba(0,209,255,.4); background: rgba(0,209,255,.1); }
+  .st-integree { color: #8ef0b8; border-color: rgba(110,231,168,.4); background: rgba(110,231,168,.1); }
+  .st-non { color: #f2a7a7; border-color: rgba(255,155,155,.35); background: rgba(255,155,155,.08); }
+  .official-answer { margin-top: 9px; padding: 10px 12px; border-left: 2px solid var(--blue); border-radius: 0 10px 10px 0; background: rgba(90,167,255,.08); font-size: .8rem; color: #c9d6ee; }
+  .official-answer strong { display: block; font: 600 .6rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8fb8ff; margin-bottom: 3px; }
+  .empty { padding: 18px; border: 1px dashed rgba(148,180,255,.25); border-radius: 16px; color: var(--dim); font-size: .82rem; text-align: center; }
+  .innov { margin-top: 24px; padding: 18px 20px; border-radius: 18px; border: 1px solid rgba(167,139,250,.3); background: linear-gradient(135deg, rgba(90,167,255,.09), rgba(167,139,250,.11)); }
+  .innov p { margin: 0; color: #c3cfe3; font-size: .85rem; line-height: 1.55; }
+  .innov p strong { color: #fff; }
+  .admin-note { margin-top: 16px; font-size: .75rem; color: #7f90ac; }
+  @media (max-width: 820px) {
+    .grid-2, .idea-layout, .trio { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <p class="eyebrow">Maquette Phase 1 · à valider</p>
+  <h1>Construire la suite, ensemble.</h1>
+  <p class="lead">Maquette fonctionnelle de la section de participation : transition troisième carte, soutien simplifié sans compte ni mot de passe, idées modérées et encadré INNOVEZ. Les contenus d’idées ci-dessous sont des exemples de maquette, pas des données de production.</p>
+
+  <section class="section" aria-labelledby="t-third">
+    <span class="mock-tag">Maquette</span>
+    <h2 id="t-third">Transition : deux idées, deux créateurs… votre carte</h2>
+    <div class="trio">
+      <div class="mini-card blue"><div class="mini-mono">S</div><span class="tag">Carte créateur · 01</span><strong>Stan</strong><span>Intelligence &amp; site web</span></div>
+      <div class="mini-card violet"><div class="mini-mono">A</div><span class="tag">Carte créateur · 02</span><strong>Adam</strong><span>Conception &amp; construction</span></div>
+      <div class="mini-card third"><div class="mini-mono">M</div><span class="tag">Carte de soutien · à vous</span><strong>Votre voix</strong><span>« Aujourd’hui, une troisième carte peut rejoindre les leurs : la vôtre. »</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-support">
+    <span class="mock-tag">Maquette</span>
+    <div class="grid-2">
+      <div>
+        <p class="eyebrow">Soutenir MILES</p>
+        <h2 id="t-support">Une voix vérifiée, une carte qui reste.</h2>
+        <p style="color:#b8c5d9;font-size:.92rem;">Un assistant personnel local, un boîtier qui prend forme, une aventure encore ouverte. Votre soutien vérifié mesure l’intérêt pour le projet et nous aide à savoir ce qui compte pour vous.</p>
+        <ul class="benefits">
+          <li>Une voix comptée une seule fois par adresse e-mail vérifiée.</li>
+          <li>Une carte personnelle numérotée, téléchargeable en PNG, récupérable sur un autre appareil.</li>
+          <li>Modifiable ou retirable à tout moment, sans créer de compte ni mot de passe.</li>
+          <li>Avis positif ou négatif : les deux sont utiles et affichés séparément.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="vote-row">
+          <button type="button" class="vote up" id="btn-up">👍 J’aime <b>0</b></button>
+          <button type="button" class="vote down" id="btn-down">👎 J’aime pas <b>0</b></button>
+        </div>
+        <p class="status-line" id="support-status">Aucun vote officiel pour l’instant. Soyez la première personne à voter.</p>
+        <div class="email-box" id="email-step" hidden>
+          <p class="eyebrow" style="margin-bottom:8px;">Dernière étape · sans compte</p>
+          <p style="margin:0 0 10px;color:#c2ccdd;font-size:.84rem;">Pour compter votre soutien une seule fois, confirmez simplement votre adresse e-mail. Un lien à usage unique valable 30 minutes : un clic et votre carte s’affiche directement. Aucun mot de passe, aucun compte.</p>
+          <label for="mock-email">Adresse e-mail</label>
+          <input id="mock-email" type="email" placeholder="vous@exemple.fr" autocomplete="email" />
+          <label for="mock-pseudo">Prénom ou pseudonyme (facultatif, affiché sur la carte)</label>
+          <input id="mock-pseudo" type="text" maxlength="24" placeholder="Camille" autocomplete="nickname" />
+          <button type="button" class="btn" id="send-btn">Recevoir le lien de confirmation</button>
+          <p class="fine">Votre e-mail n’est jamais affiché publiquement. Il sert uniquement à vérifier votre soutien et à récupérer votre carte sur un autre appareil. Service d’envoi : Brevo.</p>
+        </div>
+        <div class="card-mini">
+          <div><strong>Carte de soutien · N° M-7K4P-92QX</strong><span>Camille · Confirmé le 12 janvier 2027</span></div>
+          <button type="button" class="btn ghost" onclick="alert('Maquette : ouvre la carte et propose le téléchargement PNG.')">Voir / télécharger</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-ideas">
+    <span class="mock-tag">Maquette — idées fictives</span>
+    <div class="idea-layout">
+      <div>
+        <p class="eyebrow">Proposer une idée</p>
+        <h2 id="t-ideas">Une idée pour MILES ?</h2>
+        <p style="color:#b8c5d9;font-size:.88rem;">Nous lisons tout, nous publions ce qui est utile, et nous vous disons où ça en est. Chaque proposition est relue avant publication ; elle n’apparaît jamais automatiquement.</p>
+        <form onsubmit="event.preventDefault(); alert('Maquette : la proposition part en attente de vérification e-mail puis de modération.');">
+          <div class="form-field"><label for="idea-title">Titre</label><input id="idea-title" placeholder="Ex. : un mode mémoire partagée" /></div>
+          <div class="form-field"><label for="idea-body">Votre idée</label><textarea id="idea-body" placeholder="Décrivez l’usage, le problème résolu, ce qui serait utile…"></textarea></div>
+          <div class="form-field"><label for="idea-pseudo">Prénom ou pseudo (facultatif)</label><input id="idea-pseudo" maxlength="24" placeholder="Camille" /></div>
+          <div class="form-field"><label for="idea-email">E-mail (pour vérifier, jamais public)</label><input id="idea-email" type="email" placeholder="vous@exemple.fr" /></div>
+          <button type="submit" class="btn">Envoyer pour relecture</button>
+          <p class="fine">Modération avant publication. Les votes sur les idées sont indépendants du soutien général à MILES.</p>
+        </form>
+      </div>
+      <div>
+        <p class="eyebrow">Idées publiées</p>
+        <div class="chips" role="group" aria-label="Filtrer par statut">
+          <button type="button" class="chip" aria-pressed="true">Toutes</button>
+          <button type="button" class="chip" aria-pressed="false">À l’étude</button>
+          <button type="button" class="chip" aria-pressed="false">Retenue</button>
+          <button type="button" class="chip" aria-pressed="false">En développement</button>
+          <button type="button" class="chip" aria-pressed="false">Intégrée</button>
+          <button type="button" class="chip" aria-pressed="false">Non retenue</button>
+        </div>
+
+        <article class="idea-card">
+          <div class="idea-head"><h4>Exemple de maquette — titre d’idée</h4><span class="status st-dev">En développement</span></div>
+          <p>Exemple fictif de description : une phrase sur l’usage, une phrase sur ce qui serait utile.</p>
+          <div class="idea-meta"><span>Camille</span><span>12 janvier 2027</span><button type="button" class="btn ghost" style="padding:6px 12px;font-size:.72rem;" onclick="this.textContent = this.textContent.includes('Retirer') ? '❤️ Soutenir (3)' : 'Retirer mon soutien (4)'">❤️ Soutenir (3)</button></div>
+          <div class="official-answer"><strong>Réponse officielle · Milescorp</strong>Exemple fictif de réponse publiée par la modération.</div>
+        </article>
+
+        <article class="idea-card">
+          <div class="idea-head"><h4>Exemple de maquette — autre idée</h4><span class="status st-etude">À l’étude</span></div>
+          <p>Exemple fictif : contenu de démonstration pour visualiser les cartes, les statuts et le bouton de soutien.</p>
+          <div class="idea-meta"><span>Visiteur vérifié</span><span>12 janvier 2027</span><span>❤️ 1 soutien</span></div>
+        </article>
+
+        <article class="idea-card">
+          <div class="idea-head"><h4>Exemple de maquette — idée retenue</h4><span class="status st-retenue">Retenue</span></div>
+          <p>Exemple fictif : les cinq statuts sont affichés avec des couleurs et libellés distincts.</p>
+          <div class="idea-meta"><span>Visiteur vérifié</span><span>12 janvier 2027</span><span>❤️ 2 soutiens</span></div>
+        </article>
+
+        <div class="empty" style="margin-top:6px;">En production, l’état vide réel affiche : « Aucune proposition publiée pour l’instant. La première peut venir de vous. » Aucune idée, statistique ou amélioration ne sera inventée.</div>
+      </div>
+    </div>
+
+    <aside class="innov" aria-label="Concours INNOVEZ">
+      <p><strong>Concours INNOVEZ de Science &amp; Vie Junior.</strong> MILES est imaginé pour ce concours. Les soutiens enregistrés sur ce site mesurent l’intérêt porté au projet ; les suggestions aident à faire évoluer MILES. Ce sont des indicateurs de notre démarche, <strong>pas des votes officiels du concours</strong>, et ils n’influencent pas son classement. MILES garde son identité propre, au-delà du concours.</p>
+    </aside>
+    <p class="admin-note">Administration (hors maquette) : page <code>/admin</code> non indexée, jeton Bearer en variable d’environnement — modérer, publier, changer le statut, publier une réponse officielle.</p>
+  </section>
+</main>
+<script>
+(function () {
+  let chosen = null;
+  const step = document.getElementById('email-step');
+  const status = document.getElementById('support-status');
+  function choose(choice) {
+    chosen = choice;
+    step.hidden = false;
+    status.textContent = 'Vous avez choisi « ' + (choice === 'up' ? 'J’aime' : 'J’aime pas') + ' ». Confirmez votre e-mail pour valider votre soutien et recevoir votre carte.';
+    step.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    document.getElementById('mock-email').focus();
+  }
+  document.getElementById('btn-up').addEventListener('click', () => choose('up'));
+  document.getElementById('btn-down').addEventListener('click', () => choose('down'));
+  document.getElementById('send-btn').addEventListener('click', () => {
+    const email = document.getElementById('mock-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Maquette : entre une adresse e-mail valide.'); return; }
+    alert('Maquette : un e-mail de confirmation serait envoyé. Le clic sur son bouton afficherait directement la carte personnelle (téléchargement PNG).');
+  });
+})();
+</script>
+</body>
+</html>

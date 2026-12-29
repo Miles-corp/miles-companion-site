@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build && node scripts/build-info.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:api": "node --test tests/api-public.test.mjs tests/api-local-server.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:report": "playwright show-report",
     "test:e2e:cross": "playwright test -c playwright.cross.config.ts"

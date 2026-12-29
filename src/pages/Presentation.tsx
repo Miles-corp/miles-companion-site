@@ -14,6 +14,10 @@ import StarBorder from "../components/fx/StarBorder/StarBorder";
 import ElectricBorder from "../components/fx/ElectricBorder/ElectricBorder";
 import FoldText from "../components/fx/FoldText/FoldText";
 import { PublicFooter, PublicHeader, ShareButton } from "../components/PublicChrome";
+import { SupportPanel } from "../components/SupportPanel";
+import { IdeaBoard } from "../components/IdeaBoard";
+import { ThirdCardReveal } from "../components/ThirdCardReveal";
+import { SUPPORT_COPY } from "../content/support";
 import { useEntrance, useScrollReveal } from "../lib/motion";
 import { motionStyle } from "../lib/motionTokens";
 import { scrollToElement } from "../lib/film";
@@ -653,102 +657,132 @@ export function PresentationPage() {
           </article>
 
           <article id="ensemble" className="mp-seq" aria-labelledby="titre-ensemble" data-score-section="ensemble">
-            <div className="mp-wrap mp-seq-inner">
-              <p className="mp-eyebrow" data-reveal>05 · Construire la suite ensemble</p>
-              <h2 id="titre-ensemble">
-                <FoldText
-                  text="Construire la suite, ensemble."
-                  highlight="ensemble."
-                  splitBy="word"
-                  foldStyle="paper"
-                  hinge="top"
-                  trigger="scroll"
-                  duration={1.15}
-                  stagger={0.07}
-                  foldAngle={88}
-                  ease="power3.out"
-                  perspective={700}
-                  creaseShading={0.5}
-                  fontSize="clamp(2rem, 4.6vw, 3.8rem)"
-                  fontWeight={700}
-                  color="var(--mp-ink)"
-                />
-              </h2>
-              <div className="mp-prose" data-reveal>
-                <p className="mp-statement">
-                  MILES se construit aujourd'hui. Et vous pouvez contribuer à ce qu'il
-                  deviendra demain.
-                </p>
-                <p>
-                  Nous sommes Stan et Adam, les créateurs de MILES, et nous souhaitons faire
-                  grandir cette aventure avec d'autres personnes. Particuliers, passionnés de
-                  technologie, développeurs, entreprises et partenaires : chacun peut
-                  contribuer à sa manière, par ses compétences, son matériel, ses idées ou son
-                  soutien financier.
+            <div id="participer" className="mp-participation">
+              <div className="mp-wrap mp-seq-inner">
+                <p className="mp-eyebrow" data-reveal>05 · Construire la suite ensemble</p>
+                <h2 id="titre-ensemble">
+                  <FoldText
+                    text="Construire la suite, ensemble."
+                    highlight="ensemble."
+                    splitBy="word"
+                    foldStyle="paper"
+                    hinge="top"
+                    trigger="scroll"
+                    duration={1.15}
+                    stagger={0.07}
+                    foldAngle={88}
+                    ease="power3.out"
+                    perspective={700}
+                    creaseShading={0.5}
+                    fontSize="clamp(2rem, 4.6vw, 3.8rem)"
+                    fontWeight={700}
+                    color="var(--mp-ink)"
+                  />
+                </h2>
+                <div className="mp-prose" data-reveal>
+                  <p className="mp-statement">{SUPPORT_COPY.storyIntroStatement}</p>
+                  <p>{SUPPORT_COPY.storyIntroLead}</p>
+                  <p>{SUPPORT_COPY.storyIntroActions}</p>
+                </div>
+                <p className="mp-transition-lead" data-reveal>
+                  {SUPPORT_COPY.transitionLead}
                 </p>
               </div>
-              <div className="mp-cards mp-cards--3">
-                <Link className="mp-card mp-card--link" data-reveal to="/soutenir#contribuer">
-                  <p className="mp-card-kicker">Particuliers</p>
-                  <p>Soutien financier, matériel, compétences ou idées.</p>
-                  <span className="mp-card-link">
-                    Voir comment contribuer
-                    <ChevronRight size={14} aria-hidden="true" />
-                  </span>
-                </Link>
-                <Link className="mp-card mp-card--link" data-reveal to="/partenaires">
-                  <p className="mp-card-kicker">Entreprises</p>
-                  <p>Partenariats commerciaux, techniques, matériels et financiers.</p>
-                  <span className="mp-card-link">
-                    Devenir partenaire
-                    <ChevronRight size={14} aria-hidden="true" />
-                  </span>
-                </Link>
-                <Link className="mp-card mp-card--link" data-reveal to="/soutenir#contact">
-                  <p className="mp-card-kicker">Passionnés</p>
-                  <p>Tests, conseils, retours et participation au développement.</p>
-                  <span className="mp-card-link">
-                    Nous écrire
-                    <ChevronRight size={14} aria-hidden="true" />
-                  </span>
-                </Link>
+
+              <div className="mp-wrap mp-trio-wrap">
+                <ThirdCardReveal />
               </div>
-              <div className="mp-actions mp-actions--start" data-reveal>
-                <Link className="mp-star-link" to="/soutenir">
-                  <StarBorder
-                    as="span"
-                    color="#c084fc"
-                    trailColor="#00d1ff"
-                    backgroundColor="rgba(24,12,44,0.82)"
-                    textColor="#f4f2ec"
-                    borderColor="rgba(192,132,252,0.3)"
-                    radius={999}
-                    thickness={1}
-                    duration={4.5}
-                    trailLength={0.32}
-                    stars={2}
-                    glow={0.65}
-                    hover="lap"
-                    sparkle
-                    clickPulse
-                    theme="dark"
-                    className="mp-button mp-button--primary mp-star-support"
-                    style={{ height: 48, padding: "0 22px", fontSize: 15, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 8 }}
-                  >
-                    Nous soutenir
-                    <ChevronRight size={16} aria-hidden="true" />
-                  </StarBorder>
-                </Link>
-                <Link className="mp-button mp-button--secondary mp-partner-button" to="/partenaires">
-                  <Handshake size={16} aria-hidden="true" />
-                  Devenir partenaire
-                </Link>
-                <ShareButton />
+
+              <div className="mp-wrap mp-seq-inner mp-participation-blocks">
+                <div id="soutenir-miles" className="mp-participation-block">
+                  <SupportPanel />
+                </div>
+
+                <section
+                  id="proposer-idee"
+                  className="mp-participation-block"
+                  aria-labelledby="titre-proposer-idee"
+                >
+                  <h3 id="titre-proposer-idee" className="mv-sr">
+                    Proposer une idée et découvrir les idées publiées
+                  </h3>
+                  <IdeaBoard />
+                </section>
+
+                <aside className="mp-innov" aria-label="Concours INNOVEZ">
+                  <p>
+                    <strong>{SUPPORT_COPY.innovTitle}</strong> {SUPPORT_COPY.innovText}
+                  </p>
+                </aside>
+
+                <div className="mp-contribuer">
+                  <h3 className="mp-subhead" data-reveal>
+                    {SUPPORT_COPY.contributeTitle}
+                  </h3>
+                  <div className="mp-cards mp-cards--3">
+                    <Link className="mp-card mp-card--link" data-reveal to="/soutenir#contribuer">
+                      <p className="mp-card-kicker">Particuliers</p>
+                      <p>Soutien financier, matériel, compétences ou idées.</p>
+                      <span className="mp-card-link">
+                        Voir comment contribuer
+                        <ChevronRight size={14} aria-hidden="true" />
+                      </span>
+                    </Link>
+                    <Link className="mp-card mp-card--link" data-reveal to="/partenaires">
+                      <p className="mp-card-kicker">Entreprises</p>
+                      <p>Partenariats commerciaux, techniques, matériels et financiers.</p>
+                      <span className="mp-card-link">
+                        Devenir partenaire
+                        <ChevronRight size={14} aria-hidden="true" />
+                      </span>
+                    </Link>
+                    <Link className="mp-card mp-card--link" data-reveal to="/soutenir#contact">
+                      <p className="mp-card-kicker">Passionnés</p>
+                      <p>Tests, conseils, retours et participation au développement.</p>
+                      <span className="mp-card-link">
+                        Nous écrire
+                        <ChevronRight size={14} aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </div>
+                  <div className="mp-actions mp-actions--start" data-reveal>
+                    <Link className="mp-star-link" to="/soutenir">
+                      <StarBorder
+                        as="span"
+                        color="#c084fc"
+                        trailColor="#00d1ff"
+                        backgroundColor="rgba(24,12,44,0.82)"
+                        textColor="#f4f2ec"
+                        borderColor="rgba(192,132,252,0.3)"
+                        radius={999}
+                        thickness={1}
+                        duration={4.5}
+                        trailLength={0.32}
+                        stars={2}
+                        glow={0.65}
+                        hover="lap"
+                        sparkle
+                        clickPulse
+                        theme="dark"
+                        className="mp-button mp-button--primary mp-star-support"
+                        style={{ height: 48, padding: "0 22px", fontSize: 15, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 8 }}
+                      >
+                        Nous soutenir
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </StarBorder>
+                    </Link>
+                    <Link className="mp-button mp-button--secondary mp-partner-button" to="/partenaires">
+                      <Handshake size={16} aria-hidden="true" />
+                      Devenir partenaire
+                    </Link>
+                    <ShareButton />
+                  </div>
+                  <p className="mp-note" data-reveal>
+                    Le soutien financier passe par le contact et la collaboration : aucun paiement
+                    en ligne.
+                  </p>
+                </div>
               </div>
-              <p className="mp-note" data-reveal>
-                Le soutien financier passe par le contact et la collaboration : aucun paiement
-                en ligne.
-              </p>
             </div>
           </article>
         </div>
