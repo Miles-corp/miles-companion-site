@@ -1,7 +1,7 @@
 # Refonte soutien & participation — Phase 2 implémentée (2026-12-28)
 
 - **Auteur** : Agent A (sous-agents backend + frontend, intégration et vérifications Agent A).
-- **État** : implémentation locale complète, **aucun déploiement**, aucun commit des sous-agents (commit Agent A à suivre). Publication Netlify prévue le **mardi 12 janvier 2027 après 09:00 (Paris)** (reset des crédits).
+- **État** : implémentation locale complète, revue indépendante traitée, **aucun déploiement**. Commits Agent A poussés sur `main` : `d50463a` (site Phase 2) et `3fb8d34` (film v3 audio/reprise). Publication Netlify prévue le **mardi 12 janvier 2027 après 09:00 (Paris)** (reset des crédits) — voir `PUBLICATION-20270112.md`.
 - **Décisions** : voir `DECISIONS-VALIDEES.md`.
 
 ## 1. Ce qui est livré
