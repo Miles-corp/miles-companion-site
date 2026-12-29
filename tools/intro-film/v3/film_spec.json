@@ -27,7 +27,7 @@
     "use_light_tree": false,
     "use_adaptive_sampling": false
   },
-  "out_root": "E:/MILES-film-v3",
+  "out_root": "E:/02-Projets/MILES-film-v3",
   "shots": [
     {"id": 1, "slug": "studio_letters_forming", "title": "Studio - le mot MILES se forme", "start_s": 0.0, "end_s": 3.0, "frames": 360, "env": "studio"},
     {"id": 2, "slug": "letter_m_to_monogram", "title": "Le M rejoint le monogramme", "start_s": 3.0, "end_s": 5.5, "frames": 300, "env": "studio"},

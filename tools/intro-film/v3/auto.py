@@ -99,17 +99,27 @@ def run(cmd: list[str], logfile: Path, cwd: Path = ROOT, env: dict | None = None
     e["PYTHONIOENCODING"] = "utf-8"
     if env:
         e.update(env)
+    tail: list[str] = []
+    logfile.parent.mkdir(parents=True, exist_ok=True)
     with open(logfile, "a", encoding="utf-8") as fh:
-        proc = subprocess.run(cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                              errors="replace", env=e)
-        tail = proc.stdout.splitlines()[-25:]
-        for line in tail:
-            fh.write("    " + line + "\n")
-    if proc.returncode != 0:
-        log(f"ECHEC rc={proc.returncode} (voir {logfile})", logfile)
+        # flux en direct vers le log (progression visible pendant les lots)
+        proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, errors="replace", env=e)
+        assert proc.stdout is not None
+        for raw in proc.stdout:
+            line = raw.rstrip("\r\n")
+            for part in line.split("\r"):
+                if part.strip():
+                    fh.write("    " + part + "\n")
+            fh.flush()
+            tail.append(line)
+            tail = tail[-25:]
+        rc = proc.wait()
+    if rc != 0:
+        log(f"ECHEC rc={rc} (voir {logfile})", logfile)
         for line in tail[-8:]:
             log("    " + line, logfile)
-    return proc.returncode
+    return rc
 
 
 def free_gb(path: Path) -> float | None:
@@ -256,9 +266,16 @@ def cmd_render(args) -> int:
     logf = LOGS / f"render_shot{sid:02d}.log"
     rx, ry = args.res
     total_done = 0
+    pre = sum(1 for i in range(a, b + 1)
+              if (stage_dir / f"shot{sid:02d}_{i:04d}.png").exists()
+              and (stage_dir / f"shot{sid:02d}_{i:04d}.png").stat().st_size > 1000)
+    log(f"RENDER shot={sid} stage={args.stage} frames={a}-{b} res={rx}x{ry} samples={args.samples} "
+        f"deja={pre}/{b - a + 1} chunk={args.chunk} -> {stage_dir}", logf)
     f = a
     while f <= b:
-        if not args.force and (stage_dir / f"shot{sid:02d}_{f:04d}.png").exists():
+        frame_path = stage_dir / f"shot{sid:02d}_{f:04d}.png"
+        # reprise : ignorer les fichiers absents ou tronques (< 1000 octets)
+        if not args.force and frame_path.exists() and frame_path.stat().st_size > 1000:
             f += 1
             continue
         end = min(b, f + args.chunk - 1)
