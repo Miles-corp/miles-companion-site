@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <title>Politique de confidentialité — MILES</title>
+    <meta
+      name="description"
+      content="Politique de confidentialité du site public MILES : données traitées pour le vote, la carte de soutien et les idées, cookies, conservation et droits."
+    />
+    <link rel="icon" href="/assets/miles-logo.png" type="image/png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f8fb;
+        --card: #ffffff;
+        --ink: #141a26;
+        --muted: #4b5568;
+        --line: #dde2ec;
+        --accent: #1d4ed8;
+        --accent-ink: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1020;
+          --card: #121a2e;
+          --ink: #f2f5fb;
+          --muted: #b6c0d4;
+          --line: #253150;
+          --accent: #8ab4ff;
+          --accent-ink: #0b1020;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+        line-height: 1.65;
+        font-size: 16px;
+      }
+      .wrap {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+      }
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 28px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        text-decoration: none;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .brand img {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+      }
+      .brand small {
+        display: block;
+        font-weight: 400;
+        letter-spacing: 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      a.back {
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: none;
+        font-size: 14px;
+      }
+      a.back:hover,
+      a.back:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      main {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 32px clamp(18px, 4vw, 40px) 36px;
+        box-shadow: 0 18px 50px -32px rgba(10, 20, 40, 0.35);
+      }
+      h1 {
+        font-size: clamp(26px, 4vw, 34px);
+        line-height: 1.2;
+        margin: 0 0 8px;
+        letter-spacing: -0.01em;
+      }
+      .updated {
+        color: var(--muted);
+        font-size: 14px;
+        margin: 0 0 26px;
+      }
+      h2 {
+        font-size: 19px;
+        line-height: 1.3;
+        margin: 30px 0 10px;
+      }
+      p,
+      li {
+        color: var(--ink);
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      ul {
+        margin: 0 0 14px;
+        padding-left: 22px;
+      }
+      li {
+        margin-bottom: 7px;
+      }
+      li strong {
+        font-weight: 650;
+      }
+      .note {
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+        border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin: 18px 0;
+        font-size: 15px;
+      }
+      code {
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        font-size: 0.9em;
+        background: color-mix(in srgb, var(--ink) 7%, transparent);
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      footer.bottom {
+        margin-top: 26px;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+      }
+      footer.bottom a {
+        color: inherit;
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        main {
+          border: 0;
+          box-shadow: none;
+          padding: 0;
+        }
+        a.back,
+        footer.bottom {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <a class="brand" href="/">
+          <img src="/assets/miles-logo.png" alt="" width="36" height="36" />
+          <span>MILES<small>par Milescorp</small></span>
+        </a>
+        <a class="back" href="/">← Retour au site</a>
+      </header>
+
+      <main>
+        <h1>Politique de confidentialité</h1>
+        <p class="updated">Dernière mise à jour : 30 décembre 2026</p>
+
+        <p>
+          Cette page décrit les données traitées par le site public MILES
+          (<a href="https://miles-companion.netlify.app/">miles-companion.netlify.app</a>) lorsque
+          vous participez : vote « J’aime / J’aime pas », carte de soutien, proposition ou
+          soutien d’une idée.
+        </p>
+
+        <h2>1. Responsable du traitement</h2>
+        <p>
+          MILES est un projet personnel porté par Stan et Adam (Milescorp). Pour toute question ou
+          demande relative à vos données :
+          <a href="mailto:milescorp.contact@gmail.com">milescorp.contact@gmail.com</a>.
+        </p>
+
+        <h2>2. Données traitées</h2>
+        <ul>
+          <li>
+            <strong>Vote et carte de soutien</strong> : adresse e-mail, choix de vote, numéro de
+            carte, pseudo facultatif (2 à 24 caractères, modifiable), date de confirmation. Un lien
+            de confirmation vous est envoyé par e-mail ; un jeton temporaire est conservé haché
+            pendant 30 minutes. L’adresse e-mail est stockée sous forme de condensat SHA-256 ; elle
+            peut aussi figurer dans le cookie signé de vérification (voir § 5).
+          </li>
+          <li>
+            <strong>Idées</strong> : titre, texte, pseudo facultatif, date et statut de modération.
+            Si votre identité n’est pas encore vérifiée, votre adresse e-mail et votre brouillon
+            d’idée sont conservés temporairement (30 minutes) le temps de la vérification.
+          </li>
+          <li>
+            <strong>Connexion Google (facultative)</strong> : si vous choisissez « Continuer avec
+            Google », Google vous authentifie et nous transmet uniquement votre adresse e-mail
+            vérifiée (scopes <code>openid</code>, <code>email</code>, <code>profile</code>). Aucun
+            jeton Google, nom ou photo n’est conservé : seule l’adresse vérifiée est utilisée, comme
+            pour le lien e-mail. Google applique sa propre politique de confidentialité.
+          </li>
+          <li>
+            <strong>Sécurité</strong> : adresse IP hachée pour limiter les envois abusifs (quotas
+            de requêtes) et journaux techniques de l’hébergeur.
+          </li>
+        </ul>
+        <p>
+          Le site n’utilise aucun cookie publicitaire, aucun outil de mesure d’audience, aucune
+          publicité et ne revend aucune donnée.
+        </p>
+
+        <h2>3. Finalités et base légale</h2>
+        <ul>
+          <li>
+            Fournir le service demandé : enregistrer votre vote, afficher votre carte de soutien,
+            publier ou modérer les idées et permettre de les soutenir (exécution de votre demande).
+          </li>
+          <li>
+            Vérifier votre adresse e-mail afin qu’une même personne ne vote qu’une fois et que les
+            idées soient authentifiées (consentement, donné lors de l’envoi du formulaire).
+          </li>
+          <li>
+            Protéger le site contre les abus et sécuriser l’administration (intérêt légitime).
+          </li>
+        </ul>
+
+        <h2>4. Durée de conservation</h2>
+        <ul>
+          <li>Jetons temporaires de confirmation ou de vérification : 30 minutes (10 minutes pour l’état de connexion Google).</li>
+          <li>Compte, vote et carte de soutien : conservés tant que la carte est active, puis pour éviter les doubles votes ; supprimés sur demande.</li>
+          <li>Idées publiées : conservées avec leur pseudo. Idées non publiées ou refusées : conservées le temps de la modération ; supprimées sur demande.</li>
+          <li>Cookie de vérification : 1 an, ou jusqu’à sa suppression dans votre navigateur.</li>
+          <li>Journaux techniques : durée de rétention de l’hébergeur.</li>
+        </ul>
+
+        <h2>5. Cookies et stockage local</h2>
+        <ul>
+          <li>
+            <code>miles_verified</code> ou <code>miles_account</code> : cookie signé strictement
+            nécessaire pour vous reconnaître comme identité vérifiée (1 an).
+          </li>
+          <li>
+            <code>miles_oauth_state</code> : cookie technique temporaire (10 minutes) qui sécurise
+            le retour de la connexion Google.
+          </li>
+          <li>
+            Préférences locales : l’animation, le son et les brouillons en attente sont enregistrés
+            dans le stockage local de votre navigateur et ne sont pas envoyés au serveur.
+          </li>
+        </ul>
+
+        <h2>6. Destinataires et prestataires</h2>
+        <ul>
+          <li><strong>Netlify</strong> : hébergement du site, fonctions serveur et stockage (Netlify Blobs).</li>
+          <li><strong>Brevo</strong> : envoi des e-mails de confirmation et de vérification.</li>
+          <li><strong>Google</strong> : uniquement si vous choisissez la connexion Google.</li>
+          <li>L’administration MILES (modération des idées), via un accès protégé.</li>
+        </ul>
+        <p>
+          Ces prestataires peuvent traiter des données en dehors de l’Union européenne dans le
+          cadre de leurs propres garanties contractuelles. Aucune donnée n’est vendue ni transmise
+          à des tiers à des fins commerciales.
+        </p>
+
+        <h2>7. Vos droits</h2>
+        <p>
+          Conformément au RGPD, vous disposez d’un droit d’accès, de rectification, d’effacement,
+          de limitation, d’opposition et de portabilité de vos données. Pour l’exercer, écrivez à
+          <a href="mailto:milescorp.contact@gmail.com">milescorp.contact@gmail.com</a>. Vous pouvez
+          également introduire une réclamation auprès de la CNIL (<a href="https://www.cnil.fr/" rel="noopener noreferrer" target="_blank">cnil.fr</a>).
+        </p>
+
+        <h2>8. Modifications</h2>
+        <p>
+          Cette politique peut être mise à jour pour refléter l’évolution du site. La date
+          indiquée en haut de page correspond à la dernière version en vigueur.
+        </p>
+
+        <div class="note">
+          Ce site est un projet de démonstration publique : les votes et idées enregistrés servent
+          à mesurer l’intérêt pour MILES et à préparer le concours, sans paiement en ligne.
+        </div>
+      </main>
+
+      <footer class="bottom">
+        <p>© 2026 MILES — <a href="/">miles-companion.netlify.app</a> — <a href="mailto:milescorp.contact@gmail.com">Contact</a></p>
+      </footer>
+    </div>
+  </body>
+</html>

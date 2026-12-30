@@ -1,7 +1,7 @@
 # Vérification d'identité avec Google (optionnelle)
 
 - **Date** : 2026-12-30
-- **État** : implémenté et testé avec des mocks, **inactif et invisible tant que les variables ne sont pas fournies**, aucun déploiement effectué.
+- **État** : implémenté, configuré côté Google Cloud et Netlify le 30/12/2026, testé en local contre le vrai Google ; **pas encore déployé** (publication Netlify prévue le 12/01/2027 après validation utilisateur).
 - **Portée** : vérification d'adresse e-mail via Google OAuth 2.0 / OpenID Connect, en alternative au lien e-mail, pour voter (J'aime / J'aime pas) et recevoir sa carte, proposer une idée et soutenir une idée.
 
 ## 1. Variables d'environnement
@@ -23,7 +23,18 @@
   - aucun appel réseau vers Google n'est effectué.
 - Après ajout/modification des variables dans Netlify, un redéploiement est nécessaire pour que la fonction les lise.
 
-## 2. Configuration Google Cloud Console (à faire par le propriétaire du compte)
+## 2. Configuration Google Cloud Console — réalisée le 30/12/2026
+
+- Projet Google Cloud : `miles-491020`.
+- Client OAuth 2.0 de type **Application Web** nommé `MILES Site Web` (créé le 30/12/2026) :
+  - origines JavaScript autorisées : `https://miles-companion.netlify.app`, `http://127.0.0.1:4181` ;
+  - URI de redirection autorisés : `https://miles-companion.netlify.app/api/auth/google/callback`, `http://127.0.0.1:4181/api/auth/google/callback`.
+- Écran de consentement (Google Auth Platform) : type **Externe**, état de publication **En production** depuis le 30/12/2026 ; scopes de base `openid`, `email`, `profile` uniquement (aucun scope sensible).
+- Page Branding complétée : nom `Miles`, e-mail d'assistance, page d'accueil `https://miles-companion.netlify.app/`, politique de confidentialité `https://miles-companion.netlify.app/confidentialite`, domaine autorisé `miles-companion.netlify.app`.
+- Page publique **Politique de confidentialité** ajoutée au site : `public/confidentialite/index.html` (servie à `/confidentialite`, lien « Confidentialité » dans le pied de page, rewrite Netlify). Elle décrit les données traitées (vote/carte, idées, connexion Google facultative), les cookies, la conservation, les prestataires et les droits RGPD.
+- Variables Netlify ajoutées (contexte production, valeurs jamais affichées ni committées) : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret), `GOOGLE_REDIRECT_URI=https://miles-companion.netlify.app/api/auth/google/callback`. Un redéploiement reste nécessaire pour qu'elles soient lues en production.
+
+### Procédure de référence (pour mémoire)
 
 1. Ouvrir la Google Cloud Console, créer (ou choisir) un projet dédié au site.
 2. **APIs & Services → OAuth consent screen** :
@@ -91,7 +102,8 @@ L'URI locale doit être déclarée dans le client OAuth Google Cloud. En local (
 
 ## 7. Limites et points de vigilance
 
-- Aucun test contre le vrai Google : les échanges token/userinfo sont mockés ; à valider une première fois après création du client OAuth et déploiement.
+- Test réel contre le vrai Google réalisé le 30/12/2026 en local (`http://127.0.0.1:4181`) : consentement « Miles » affiché avec les seuls scopes nom/photo + e-mail, retour sur `/carte?google=ok`, cookie `miles_verified` posé, `GET /api/vote` → `verified: true`, `googleAuth: true`, popup « adresse e-mail vérifiée ». Reste à refaire une première fois en production après le déploiement du 12/01.
+- Page `/confidentialite` : présente dans le dépôt et testée en local ; en ligne, elle ne sera servie par le vrai fichier statique qu'après le déploiement (d'ici là l'URL renvoie 200 via le fallback SPA de l'ancien déploiement).
 - Écran de consentement Google en mode « Testing » : limiter aux comptes de test tant que l'application n'est pas publiée.
 - La consommation du `state` (lecture puis suppression Blobs) n'est pas atomique, comme les jetons existants : une course très étroite reste théoriquement possible.
 - Le cookie `miles_verified` contient l'e-mail normalisé (comme le flux e-mail existant) et reste valable 1 an ; aucun compte Google, nom ou jeton Google n'est stocké.

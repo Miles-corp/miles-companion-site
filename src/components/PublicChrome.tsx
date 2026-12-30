@@ -143,6 +143,7 @@ export function PublicFooter() {
           <Link to="/soutenir">Nous soutenir</Link>
           <Link to="/carte">Ma carte de soutien</Link>
           <Link to="/partenaires">Partenaires</Link>
+          <a href="/confidentialite">Confidentialité</a>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           <a href={PUBLIC_REPO} target="_blank" rel="noopener noreferrer">
             Code du site
