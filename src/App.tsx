@@ -34,6 +34,7 @@ const NetworkPage = lazy(() => import("./pages/Network").then((m) => ({ default:
 const GatePage = lazy(() => import("./pages/Gate").then((m) => ({ default: m.GatePage })));
 const PresentationPage = lazy(() => import("./pages/Presentation").then((m) => ({ default: m.PresentationPage })));
 const SupportPage = lazy(() => import("./pages/Support").then((m) => ({ default: m.SupportPage })));
+const CardPage = lazy(() => import("./pages/Card").then((m) => ({ default: m.CardPage })));
 const PartnersPage = lazy(() => import("./pages/Partners").then((m) => ({ default: m.PartnersPage })));
 const ApercuPage = lazy(() => import("./pages/Apercu").then((m) => ({ default: m.ApercuPage })));
 const AdminIdeasPage = lazy(() =>
@@ -43,7 +44,7 @@ const PublicActionGate = lazy(() =>
   import("./components/PublicActionGate").then((m) => ({ default: m.PublicActionGate })),
 );
 
-const PUBLIC_PATHS = ["/", "/presentation", "/soutenir", "/partenaires", "/apercu"];
+const PUBLIC_PATHS = ["/", "/presentation", "/soutenir", "/carte", "/partenaires", "/apercu"];
 
 function Splash() {
   return (
@@ -121,6 +122,24 @@ function NotFound() {
   );
 }
 
+/**
+ * Les liens historiques/confirmations arrivent sur /soutenir?confirmation=...
+ * ou ?recuperation=/ ?verification=. On les redirige vers la page dédiée
+ * /carte en conservant la query : la popup globale PublicActionGate reste
+ * maîtresse du traitement du jeton.
+ */
+function SupportRoute() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const hasGateToken = ["confirmation", "recuperation", "verification"].some((key) =>
+    Boolean(params.get(key)?.trim()),
+  );
+  if (hasGateToken) {
+    return <Navigate to={{ pathname: "/carte", search: location.search, hash: location.hash }} replace />;
+  }
+  return <SupportPage />;
+}
+
 function GuardedRoutes() {
   const { gateRequired } = useAuth();
   return (
@@ -128,7 +147,8 @@ function GuardedRoutes() {
       {/* Pages publiques : toujours accessibles, même quand la porte de la
           box est active (le portail ne doit pas bloquer le site vitrine). */}
       <Route path="/presentation" element={<PresentationPage />} />
-      <Route path="/soutenir" element={<SupportPage />} />
+      <Route path="/soutenir" element={<SupportRoute />} />
+      <Route path="/carte" element={<CardPage />} />
       <Route path="/partenaires" element={<PartnersPage />} />
       <Route path="/apercu" element={<ApercuPage />} />
       {/* Administration des idées : hors navigation publique, noindex, jeton en sessionStorage. */}

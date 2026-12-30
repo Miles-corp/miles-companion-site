@@ -407,11 +407,11 @@ export function PublicActionGate() {
       }
       if (error.action === "recover") {
         close();
-        if (window.location.pathname === "/" || window.location.pathname === "/soutenir") {
+        if (window.location.pathname === "/carte") {
           emitRecoverRequest();
-          scrollToId(window.location.pathname === "/soutenir" ? "participer" : "soutenir-miles");
+          scrollToId("avis");
         } else {
-          window.location.assign("/soutenir#participer");
+          window.location.assign("/carte#avis");
         }
         return;
       }
@@ -420,18 +420,17 @@ export function PublicActionGate() {
         goToParticipation();
         return;
       }
-      // resend : retourne au bloc de soutien pour redemander un lien.
+      // resend : retourne au panneau de la page dediee pour redemander un lien.
       close();
-      if (window.location.pathname === "/" || window.location.pathname === "/soutenir") {
+      if (window.location.pathname === "/carte") {
         if (kind === "recuperation") {
           emitRecoverRequest();
-          scrollToId(window.location.pathname === "/soutenir" ? "participer" : "soutenir-miles");
         } else {
           emitResendRequest({ kind });
-          scrollToId(window.location.pathname === "/soutenir" ? "participer" : "soutenir-miles");
         }
+        scrollToId("avis");
       } else {
-        window.location.assign("/soutenir#participer");
+        window.location.assign("/carte#avis");
       }
     };
 
@@ -566,8 +565,10 @@ export function PublicActionGate() {
             className="mp-btn mp-btn--primary"
             onClick={() => {
               close();
-              if (window.location.pathname === "/" || window.location.pathname === "/soutenir") {
-                scrollToId(window.location.pathname === "/soutenir" ? "participer" : "soutenir-miles");
+              if (window.location.pathname === "/carte") {
+                scrollToId("avis");
+              } else if (window.location.pathname === "/" || window.location.pathname === "/soutenir") {
+                scrollToId("soutenir-miles");
               }
             }}
           >
@@ -578,11 +579,11 @@ export function PublicActionGate() {
             className="mp-btn mp-btn--ghost"
             onClick={() => {
               close();
-              if (window.location.pathname === "/" || window.location.pathname === "/soutenir") {
+              if (window.location.pathname === "/carte") {
                 emitResendRequest({ kind: "confirmation" });
-                scrollToId(window.location.pathname === "/soutenir" ? "participer" : "soutenir-miles");
+                scrollToId("avis");
               } else {
-                window.location.assign("/soutenir#participer");
+                window.location.assign("/carte#avis");
               }
             }}
           >

@@ -6393,3 +6393,256 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
   color: #f4f2ec;
 }
 
+
+/* --------------------------------------------------------------------------
+   Page dédiée /carte + bandeau SupportCta (2026-12-30)
+   Même langage visuel que /soutenir : verre sombre, accents bleu/violet.
+   -------------------------------------------------------------------------- */
+
+.mp-nav-card {
+  color: #cfe0ff;
+}
+
+.mp-support-cta {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(20px, 3.4vw, 42px);
+  align-items: center;
+  padding: clamp(22px, 3.2vw, 38px);
+  border-radius: 26px;
+  border: 1px solid rgba(148, 180, 255, 0.22);
+  background:
+    radial-gradient(ellipse 60% 85% at 100% 0%, rgba(167, 139, 250, 0.16), transparent 62%),
+    radial-gradient(ellipse 55% 85% at 0% 100%, rgba(56, 130, 246, 0.16), transparent 64%),
+    linear-gradient(155deg, rgba(17, 27, 52, 0.76) 0%, rgba(7, 11, 22, 0.88) 100%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 30px 80px -56px rgba(0, 0, 0, 0.95);
+}
+
+.mp-support-cta .mp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+}
+
+.mp-support-cta-title {
+  margin: 0 0 12px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  line-height: 1.08;
+  color: var(--mp-ink, #f4f2ec);
+}
+
+.mp-support-cta-title span {
+  background: linear-gradient(100deg, #9cc4ff 0%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mp-support-cta-lead {
+  margin: 0 0 14px;
+  max-width: 62ch;
+  color: rgba(226, 232, 244, 0.86);
+  line-height: 1.6;
+}
+
+.mp-support-cta-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  color: rgba(214, 224, 240, 0.82);
+}
+
+.mp-support-cta-points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-support-cta-action {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 20px);
+  border-radius: 18px;
+  border: 1px solid rgba(148, 180, 255, 0.18);
+  background: rgba(4, 8, 18, 0.5);
+}
+
+.mp-support-cta-proof {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #dbe6ff;
+}
+
+.mp-support-cta-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mp-support-cta-buttons .mp-button {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mp-support-cta-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgba(190, 202, 222, 0.72);
+}
+
+/* Page /carte */
+.mp--card .mp-card-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+
+.mp-card-hero-copy h1 span {
+  background: linear-gradient(100deg, #9cc4ff 0%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mp-card-benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 20px 0 24px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+  color: rgba(224, 232, 246, 0.9);
+}
+
+.mp-card-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.mp-card-benefits svg {
+  color: #9cc4ff;
+  flex: none;
+}
+
+.mp-card-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mp-card-preview-label {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: rgba(190, 202, 222, 0.78);
+  text-align: center;
+}
+
+.mp-card-preview-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(190, 202, 222, 0.8);
+  text-align: center;
+}
+
+.mp-card-preview-note svg,
+.mp-card-steps + .mp-note svg {
+  color: #9cc4ff;
+}
+
+.mp-card-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  margin: 22px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.mp-card-step {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: clamp(16px, 2vw, 22px);
+  border-radius: 18px;
+  border: 1px solid rgba(148, 180, 255, 0.18);
+  background: linear-gradient(155deg, rgba(17, 27, 52, 0.62), rgba(7, 11, 22, 0.78));
+}
+
+.mp-card-step-n {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(156, 196, 255, 0.45);
+  background: rgba(90, 167, 255, 0.14);
+  color: #dbe6ff;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.mp-card-step h3 {
+  margin: 0 0 6px;
+  font-size: 1.02rem;
+  color: var(--mp-ink, #f4f2ec);
+}
+
+.mp-card-step p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: rgba(216, 226, 242, 0.84);
+}
+
+.mp-card--share .mp-share {
+  margin-top: 10px;
+}
+
+@media (max-width: 960px) {
+  .mp-support-cta,
+  .mp--card .mp-card-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mp-card-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .mp-card-benefits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mp-support-cta-buttons .mp-button {
+    width: 100%;
+    justify-content: center;
+  }
+}

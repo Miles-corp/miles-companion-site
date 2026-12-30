@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowDown, ChevronRight, ExternalLink, Handshake, HeartHandshake, Loader2, Send } from "lucide-react";
 import { PublicFooter, PublicHeader, ShareButton } from "../components/PublicChrome";
-import { SupportPanel } from "../components/SupportPanel";
+import { SupportCta } from "../components/SupportCta";
 import { FilmAtmosphere } from "../components/cinematic/FilmAtmosphere";
 import {
   CONTACT_EMAIL,
@@ -315,9 +315,13 @@ export function SupportPage() {
             utilisateur. Voici comment contribuer.
           </p>
           <div className="mp-actions mp-actions--start">
-            <a className="mp-button mp-button--primary" href="#contribuer">
-              Voir les façons de contribuer
+            <Link className="mp-button mp-button--primary" to="/carte">
+              Obtenir ma carte de soutien
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+            <a className="mp-button mp-button--secondary" href="#contribuer">
               <ArrowDown size={16} aria-hidden="true" />
+              Voir les façons de contribuer
             </a>
             <a className="mp-button mp-button--secondary" href="#partenaires">
               <Handshake size={16} aria-hidden="true" />
@@ -333,15 +337,16 @@ export function SupportPage() {
 
       <section id="participer" className="mp-support-section" aria-labelledby="titre-participer">
         <div className="mp-wrap">
-          <p className="mp-eyebrow" data-reveal>Participer</p>
-          <h2 id="titre-participer" data-split>Votre carte de soutien et vos idées.</h2>
+          <p className="mp-eyebrow" data-reveal>Votre voix, votre carte</p>
+          <h2 id="titre-participer" data-split>Une page dédiée pour votre carte de soutien.</h2>
           <p className="mp-prose" data-reveal>
-            Donnez un avis vérifié sur MILES — positif ou négatif — et recevez votre carte
-            personnelle numérotée, téléchargeable en PNG et récupérable sur un autre appareil.
-            Aucun compte ni mot de passe : une simple confirmation par e-mail suffit.
+            Nous avons regroupé le vote vérifié et la carte personnelle sur une page claire et
+            dédiée : avis positif ou négatif, sans compte ni mot de passe, carte numérotée
+            téléchargeable en PNG. Tout le reste du soutien (idées, compétences, matériel,
+            partenariats, contact) reste ici.
           </p>
           <div className="mp-support-participation">
-            <SupportPanel />
+            <SupportCta variant="support" />
           </div>
           <div className="mp-participation-link" data-reveal>
             <Link className="mp-link" to="/#participer">

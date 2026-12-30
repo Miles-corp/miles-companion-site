@@ -9,10 +9,11 @@ import { ControlBoxButton } from "./ControlBoxButton";
 import { SUPPORT_COPY } from "../content/support";
 
 /** En-tête translucide commun à l'accueil, au soutien et aux partenaires. */
-export function PublicHeader({ variant }: { variant: "home" | "support" | "partners" }) {
+export function PublicHeader({ variant }: { variant: "home" | "support" | "card" | "partners" }) {
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const isSupport = variant === "support";
+  const isCard = variant === "card";
   const isPartners = variant === "partners";
 
   // En-tête densifié au défilement + barre de progression de lecture
@@ -57,6 +58,13 @@ export function PublicHeader({ variant }: { variant: "home" | "support" | "partn
             aria-current={isSupport ? "page" : undefined}
           >
             Nous soutenir
+          </Link>
+          <Link
+            to="/carte"
+            className={isCard ? "is-current mp-nav-card" : "mp-nav-card"}
+            aria-current={isCard ? "page" : undefined}
+          >
+            Ma carte
           </Link>
           <Link
             to="/partenaires"
@@ -134,6 +142,7 @@ export function PublicFooter() {
           <Link className="mp-nav-home" to="/#miles-box">La Miles Box</Link>
           <Link className="mp-nav-home" to="/#participer">Soutenir &amp; participer</Link>
           <Link to="/soutenir">Nous soutenir</Link>
+          <Link to="/carte">Ma carte de soutien</Link>
           <Link to="/partenaires">Partenaires</Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           <a href={PUBLIC_REPO} target="_blank" rel="noopener noreferrer">

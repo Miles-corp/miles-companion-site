@@ -14,7 +14,7 @@ import StarBorder from "../components/fx/StarBorder/StarBorder";
 import ElectricBorder from "../components/fx/ElectricBorder/ElectricBorder";
 import FoldText from "../components/fx/FoldText/FoldText";
 import { PublicFooter, PublicHeader, ShareButton } from "../components/PublicChrome";
-import { SupportPanel } from "../components/SupportPanel";
+import { SupportCta } from "../components/SupportCta";
 import { IdeaBoard } from "../components/IdeaBoard";
 import { ThirdCardReveal } from "../components/ThirdCardReveal";
 import { SUPPORT_COPY } from "../content/support";
@@ -385,7 +385,7 @@ export function PresentationPage() {
                 <ArrowDown size={16} aria-hidden="true" />
               </StarBorder>
               <ControlBoxButton className="mp-button mp-button--secondary" />
-              <Link className="mp-star-link" to="/soutenir">
+              <Link className="mp-star-link" to="/carte">
                 <StarBorder
                   as="span"
                   color="#c084fc"
@@ -406,7 +406,7 @@ export function PresentationPage() {
                   className="mp-button mp-button--primary mp-star-support"
                   style={{ height: 48, padding: "0 22px", fontSize: 15, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 8 }}
                 >
-                  Nous soutenir
+                  Obtenir ma carte
                   <ChevronRight size={16} aria-hidden="true" />
                 </StarBorder>
               </Link>
@@ -695,7 +695,7 @@ export function PresentationPage() {
 
               <div className="mp-wrap mp-seq-inner mp-participation-blocks">
                 <div id="soutenir-miles" className="mp-participation-block">
-                  <SupportPanel />
+                  <SupportCta variant="home" />
                 </div>
 
                 <section
@@ -746,7 +746,7 @@ export function PresentationPage() {
                     </Link>
                   </div>
                   <div className="mp-actions mp-actions--start" data-reveal>
-                    <Link className="mp-star-link" to="/soutenir">
+                    <Link className="mp-star-link" to="/carte">
                       <StarBorder
                         as="span"
                         color="#c084fc"
@@ -767,9 +767,13 @@ export function PresentationPage() {
                         className="mp-button mp-button--primary mp-star-support"
                         style={{ height: 48, padding: "0 22px", fontSize: 15, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 8 }}
                       >
-                        Nous soutenir
+                        Obtenir ma carte de soutien
                         <ChevronRight size={16} aria-hidden="true" />
                       </StarBorder>
+                    </Link>
+                    <Link className="mp-button mp-button--secondary mp-partner-button" to="/soutenir">
+                      <Handshake size={16} aria-hidden="true" />
+                      Toutes les façons de soutenir
                     </Link>
                     <Link className="mp-button mp-button--secondary mp-partner-button" to="/partenaires">
                       <Handshake size={16} aria-hidden="true" />
