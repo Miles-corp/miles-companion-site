@@ -140,6 +140,7 @@ export function CardPage() {
               </p>
             </div>
             <div className="mp-card-preview" data-reveal>
+              <h2 className="mv-sr">Aperçu de la carte de soutien</h2>
               <p className="mp-card-preview-label">
                 Aperçu — exemple de carte, votre numéro sera unique et permanent
               </p>

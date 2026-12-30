@@ -816,11 +816,13 @@ export function Soundtrack({
   }, [sectionOverride]);
 
   const audible = enabled && !blocked;
+  // Le libellé accessible doit contenir le texte visible « Son »
+  // (règle axe label-content-name-mismatch).
   const label = !enabled
-    ? "Activer la musique"
+    ? "Son : activer la musique"
     : blocked
-      ? "Activer le son (touchez pour entendre)"
-      : "Couper la musique";
+      ? "Son : activer le son (touchez pour entendre)"
+      : "Son : couper la musique";
 
   return (
     <>
@@ -844,7 +846,6 @@ export function Soundtrack({
               type="button"
               className="mp-sound-banner"
               onClick={unlock}
-              aria-label="Activer le son de la musique MILES"
             >
               <span className="mp-sound-banner-icon" aria-hidden="true">
                 <VolumeX size={18} />

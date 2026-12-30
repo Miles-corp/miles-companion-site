@@ -91,11 +91,10 @@ function MotionToggle() {
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    try {
-      setReduced(window.localStorage.getItem(MOTION_STORAGE_KEY) === "reduce");
-    } catch {
-      setReduced(false);
-    }
+    // Reflète la préférence effective (système ou choix manuel), pas seulement
+    // le localStorage : sinon le bouton annonce « réduire » alors que le
+    // système a déjà réduit les animations.
+    setReduced(document.documentElement.dataset.motion === "reduce");
   }, []);
 
   const toggle = () => {

@@ -2227,10 +2227,15 @@ html[data-page-hidden="true"] *::after {
   text-decoration: none;
 }
 
-.mp-partner-cta:hover,
+.mp-partner-cta:hover {
+  color: #ffffff;
+}
+
 .mp-partner-cta:focus-visible {
   color: #ffffff;
-  outline: none;
+  outline: 2px solid #9cc4ff;
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .mp-form-topic {
@@ -2255,10 +2260,15 @@ html[data-page-hidden="true"] *::after {
   text-decoration: none;
 }
 
-.mp-audience-link:hover,
+.mp-audience-link:hover {
+  color: #ffffff;
+}
+
 .mp-audience-link:focus-visible {
   color: #ffffff;
-  outline: none;
+  outline: 2px solid #9cc4ff;
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .mp-partner-button {
@@ -2376,7 +2386,11 @@ button.mp-partner-cta {
     0 28px 76px -20px rgba(0, 0, 0, 0.98),
     0 0 0 1px rgba(255, 255, 255, 0.08) inset,
     0 0 52px -14px rgba(251, 191, 36, 0.75);
-  outline: none;
+}
+
+.mp-sound-banner:focus-visible {
+  outline: 2px solid #ffd678;
+  outline-offset: 4px;
 }
 
 .mp-sound-banner-icon {
@@ -2962,12 +2976,19 @@ button.mp-partner-cta {
   max-width: 100%;
 }
 
-.mp-contact-email:hover,
+.mp-contact-email:hover {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .mp-contact-email:focus-visible {
   color: #ffffff;
   text-decoration: underline;
   text-underline-offset: 4px;
-  outline: none;
+  outline: 2px solid #9cc4ff;
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .mp-contact-card--email .mp-card-kicker {

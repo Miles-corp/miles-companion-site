@@ -6688,3 +6688,21 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
     justify-content: center;
   }
 }
+
+/* Mobile : sur /carte, remonter légèrement le contenu du hero pour que le
+   bandeau son fixe ne recouvre pas le CTA secondaire au premier écran. */
+@media (max-width: 640px) {
+  .mp--card .mp-card-hero {
+    padding-top: 26px;
+    padding-bottom: 104px;
+  }
+
+  .mp--card .mp-card-hero .mp-lead {
+    margin-bottom: 14px;
+  }
+
+  .mp--card .mp-card-benefits {
+    margin: 12px 0 16px;
+    gap: 6px 12px;
+  }
+}

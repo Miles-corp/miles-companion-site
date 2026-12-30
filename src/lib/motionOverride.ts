@@ -1,18 +1,31 @@
 /**
- * MILES est une expérience cinématique animée : les animations (rideau, boîtier
- * 3D, révélations au scroll, effets React Bits) s'exécutent par défaut même si
- * le système signale « animations réduites » (ce qui rendait le site statique
- * sur certains postes Windows).
+ * MILES - préférence de mouvement.
  *
- * Un bouton manuel dans l'en-tête permet de basculer en mode « animations
- * réduites » : le choix est stocké dans localStorage("miles-motion") et
- * appliqué au rechargement (data-motion="reduce" sur <html> + matchMedia).
+ * Règle d'accessibilité : par défaut on respecte le réglage système
+ * `prefers-reduced-motion` (si le système demande une réduction, les
+ * animations sont réduites). L'utilisateur peut forcer un choix explicite
+ * avec le bouton « Animations » de l'en-tête : le choix est stocké dans
+ * localStorage("miles-motion") ("reduce" ou "full") et appliqué au
+ * rechargement via data-motion sur <html> et le patch matchMedia.
  */
 export const MOTION_STORAGE_KEY = "miles-motion";
 
-function manualReduce(): boolean {
+export type MotionPreference = "reduce" | "full" | null;
+
+export function storedMotionPreference(): MotionPreference {
   try {
-    return window.localStorage.getItem(MOTION_STORAGE_KEY) === "reduce";
+    const value = window.localStorage.getItem(MOTION_STORAGE_KEY);
+    return value === "reduce" || value === "full" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function systemPrefersReduced(): boolean {
+  try {
+    return typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false;
   } catch {
     return false;
   }
@@ -21,7 +34,8 @@ function manualReduce(): boolean {
 type MatchMedia = typeof window.matchMedia;
 
 if (typeof window !== "undefined") {
-  const reduced = manualReduce();
+  const stored = storedMotionPreference();
+  const reduced = stored === "reduce" || (stored !== "full" && systemPrefersReduced());
   document.documentElement.dataset.motion = reduced ? "reduce" : "full";
   if (typeof window.matchMedia === "function") {
     const native = window.matchMedia.bind(window);
