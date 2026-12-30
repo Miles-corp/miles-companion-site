@@ -2,7 +2,7 @@
  * Événements fenêtre internes au site public pour synchroniser les blocs
  * (panneau de soutien, transition troisième carte, idées, porte d'action).
  */
-import type { VoteCounts } from "./publicApi";
+import type { VoteChoice, VoteCounts } from "./publicApi";
 
 export const PUBLIC_EVENT_VOTES = "miles:vote";
 export const PUBLIC_EVENT_IDENTITY = "miles:identity";
@@ -130,6 +130,131 @@ export function readPendingIdeaSupport(): PendingIdeaSupport | null {
 export function clearPendingIdeaSupport(): void {
   try {
     window.localStorage.removeItem(PENDING_SUPPORT_KEY);
+  } catch {
+    /* rien à faire */
+  }
+}
+
+/**
+ * Vote choisi dans la popup avant une vérification Google (navigation plein
+ * page) : rejoué automatiquement au retour sur /carte?google=ok.
+ */
+export interface PendingVoteIntent {
+  vote: VoteChoice;
+  pseudo?: string | null;
+  at: number;
+}
+
+export const PENDING_VOTE_KEY = "miles.pendingVote.v1";
+const PENDING_VOTE_TTL_MS = 20 * 60 * 1000;
+
+export function savePendingVote(vote: VoteChoice, pseudo?: string | null): void {
+  try {
+    const cleaned = typeof pseudo === "string" ? pseudo.trim() : "";
+    const payload: PendingVoteIntent = {
+      vote,
+      pseudo: cleaned ? cleaned : null,
+      at: Date.now(),
+    };
+    window.localStorage.setItem(PENDING_VOTE_KEY, JSON.stringify(payload));
+  } catch {
+    /* stockage indisponible : l'avis sera simplement à recliquer après vérification */
+  }
+}
+
+export function readPendingVote(): PendingVoteIntent | null {
+  try {
+    const raw = window.localStorage.getItem(PENDING_VOTE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingVoteIntent> | null;
+    if (
+      !parsed ||
+      (parsed.vote !== "up" && parsed.vote !== "down") ||
+      typeof parsed.at !== "number"
+    ) {
+      return null;
+    }
+    if (Date.now() - parsed.at > PENDING_VOTE_TTL_MS) {
+      window.localStorage.removeItem(PENDING_VOTE_KEY);
+      return null;
+    }
+    return {
+      vote: parsed.vote,
+      pseudo: typeof parsed.pseudo === "string" ? parsed.pseudo : null,
+      at: parsed.at,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingVote(): void {
+  try {
+    window.localStorage.removeItem(PENDING_VOTE_KEY);
+  } catch {
+    /* rien à faire */
+  }
+}
+
+/**
+ * Brouillon d'idée conservé pendant une vérification Google (navigation
+ * plein page), restauré au retour sur le formulaire.
+ */
+export interface PendingIdeaDraft {
+  title: string;
+  body: string;
+  pseudo: string;
+  at: number;
+}
+
+export const IDEA_DRAFT_KEY = "miles.ideaDraft.v1";
+const IDEA_DRAFT_TTL_MS = 45 * 60 * 1000;
+
+export function saveIdeaDraft(draft: {
+  title: string;
+  body: string;
+  pseudo: string;
+}): void {
+  try {
+    const payload: PendingIdeaDraft = {
+      title: draft.title,
+      body: draft.body,
+      pseudo: draft.pseudo,
+      at: Date.now(),
+    };
+    window.localStorage.setItem(IDEA_DRAFT_KEY, JSON.stringify(payload));
+  } catch {
+    /* stockage indisponible : le brouillon reste à ressaisir */
+  }
+}
+
+export function readIdeaDraft(): { title: string; body: string; pseudo: string } | null {
+  try {
+    const raw = window.localStorage.getItem(IDEA_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingIdeaDraft> | null;
+    if (
+      !parsed ||
+      typeof parsed.title !== "string" ||
+      typeof parsed.body !== "string" ||
+      typeof parsed.pseudo !== "string" ||
+      typeof parsed.at !== "number"
+    ) {
+      return null;
+    }
+    if (Date.now() - parsed.at > IDEA_DRAFT_TTL_MS) {
+      window.localStorage.removeItem(IDEA_DRAFT_KEY);
+      return null;
+    }
+    return { title: parsed.title, body: parsed.body, pseudo: parsed.pseudo };
+  } catch {
+    return null;
+  }
+}
+
+export function clearIdeaDraft(): void {
+  try {
+    window.localStorage.removeItem(IDEA_DRAFT_KEY);
   } catch {
     /* rien à faire */
   }

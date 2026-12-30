@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowLeft, Loader2, Mail, RefreshCw } from "lucide-react";
+import { GoogleAuthLink } from "./GoogleAuthLink";
 import { IdeaCard } from "./IdeaCard";
 import { IdeaForm } from "./IdeaForm";
 import { PublicModal } from "./PublicModal";
@@ -32,10 +33,12 @@ function SupportVerifyModal({
   idea,
   onClose,
   onVerified,
+  googleAuth,
 }: {
   idea: Idea;
   onClose: () => void;
   onVerified: (counts: VoteCounts) => void;
+  googleAuth: boolean;
 }) {
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState<"request" | "resend" | null>(null);
@@ -231,6 +234,21 @@ function SupportVerifyModal({
             )}
             Recevoir le lien de vérification
           </button>
+          {googleAuth ? (
+            <>
+              <div className="mp-auth-sep" role="separator" aria-label="ou">
+                <span>ou</span>
+              </div>
+              <GoogleAuthLink
+                next="idea"
+                onClick={() => savePendingIdeaSupport(idea.id, !idea.supportedByMe)}
+              />
+              <p className="mp-form-fine">
+                Vérification immédiate avec votre compte Google : votre soutien à cette idée sera
+                enregistré à votre retour.
+              </p>
+            </>
+          ) : null}
           <p className="mp-form-fine">
             Votre adresse n'est jamais affichée publiquement. Elle sert uniquement à vérifier les
             idées et les soutiens. Envoi du lien via Brevo.
@@ -261,6 +279,7 @@ export function IdeaBoard({ className = "" }: { className?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const [verified, setVerified] = useState(false);
+  const [googleAuth, setGoogleAuth] = useState(false);
   const [statusFilter, setStatusFilter] = useState<IdeaStatus | "">("");
   const [sort, setSort] = useState<IdeasSort>("recent");
   const [page, setPage] = useState(1);
@@ -301,6 +320,7 @@ export function IdeaBoard({ className = "" }: { className?: string }) {
     try {
       const next = await fetchVotes();
       setVerified(Boolean(next.verified));
+      setGoogleAuth(Boolean(next.googleAuth));
     } catch {
       /* état de vérification conservé */
     }
@@ -314,7 +334,10 @@ export function IdeaBoard({ className = "" }: { className?: string }) {
       setReloadKey((key) => key + 1);
     });
     const offVotes = onVotes((next) => {
-      if (next && typeof next.verified === "boolean") setVerified(next.verified);
+      if (next && typeof next.verified === "boolean") {
+        setVerified(next.verified);
+        setGoogleAuth(Boolean(next.googleAuth));
+      }
     });
     const onFocus = () => {
       void refreshVotes();
@@ -466,7 +489,11 @@ export function IdeaBoard({ className = "" }: { className?: string }) {
             Chaque proposition est relue avant publication : elle n'apparaît jamais
             automatiquement.
           </p>
-          <IdeaForm verified={verified} onSubmitted={() => setReloadKey((key) => key + 1)} />
+          <IdeaForm
+            verified={verified}
+            googleAuth={googleAuth}
+            onSubmitted={() => setReloadKey((key) => key + 1)}
+          />
         </div>
 
         <div className="mp-idea-list-col" id="idees-publiees">
@@ -601,6 +628,7 @@ export function IdeaBoard({ className = "" }: { className?: string }) {
       {verifyIdea ? (
         <SupportVerifyModal
           idea={verifyIdea}
+          googleAuth={googleAuth}
           onClose={() => setVerifyIdea(null)}
           onVerified={(next) => void handleIdentityVerified(next)}
         />

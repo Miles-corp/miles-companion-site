@@ -12,6 +12,9 @@
  * - Carte de soutien : GET /api/card, POST /api/card/pseudo, POST /api/card/recover,
  *   POST /api/card/recover/confirm.
  * - Vérification d'identité : POST /api/identity/request, POST /api/identity/confirm.
+ * - Vérification Google (optionnelle, inactive si variables absentes) :
+ *   GET /api/auth/google/status, GET /api/auth/google/start?next=vote|idea,
+ *   GET /api/auth/google/callback.
  * - Idées : GET/POST /api/ideas, POST /api/ideas/<id>/support.
  * - Administration : GET /api/admin/ideas, POST /api/admin/ideas/<id>.
  * - Legacy conservé : /api/account/*, /api/ref, /api/contest.
@@ -41,6 +44,16 @@ const NOT_LINKED =
 const SITE_ORIGIN = "https://miles-companion.netlify.app";
 const ACCOUNT_COOKIE = "miles_account";
 const VERIFIED_COOKIE = "miles_verified";
+const OAUTH_STATE_COOKIE = "miles_oauth_state";
+const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
+const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+const GOOGLE_USERINFO_ENDPOINT = "https://openidconnect.googleapis.com/v1/userinfo";
+const GOOGLE_DEFAULT_REDIRECT_URI =
+  "https://miles-companion.netlify.app/api/auth/google/callback";
+const GOOGLE_OAUTH_TTL_MS = 10 * 60_000;
+const GOOGLE_OAUTH_PREFIX = "pending-action/oauth-google/";
+const GOOGLE_STATE_RE = /^[0-9a-f]{48}$/;
+const GOOGLE_RATE_LIMITS = { minute: 20, hour: 120 };
 const VOTE_KEY_PREFIX = "official/";
 const PENDING_KEY_PREFIX = "pending-vote/";
 const PENDING_ACTION_PREFIX = "pending-action/";
@@ -104,15 +117,16 @@ function json(body, status = 200, extraHeaders = {}) {
   });
 }
 
-function redirect(location) {
-  return new Response(null, {
-    status: 302,
-    headers: {
-      location,
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-    },
+function redirect(location, cookies = []) {
+  const headers = new Headers({
+    location,
+    "cache-control": "no-store",
+    "referrer-policy": "no-referrer",
   });
+  for (const cookie of cookies) {
+    if (cookie) headers.append("set-cookie", cookie);
+  }
+  return new Response(null, { status: 302, headers });
 }
 
 export function escapeHtml(value) {
@@ -790,7 +804,7 @@ export function createApi(options = {}) {
     const card = identity
       ? await cardForIdentity(blobs, identity, currentNow)
       : null;
-    return { ...votes, card };
+    return { ...votes, card, googleAuth: Boolean(googleAuthConfig()) };
   }
 
   /* ---------- e-mails (Brevo ou aperçu local) ---------- */
@@ -1467,6 +1481,246 @@ export function createApi(options = {}) {
     return json({ ok: true, ideaSubmitted }, 200, { "set-cookie": cookie });
   }
 
+  /* ---------- vérification Google (OAuth 2.0 / OpenID Connect) ---------- */
+
+  /**
+   * Configuration Google lue à chaque requête. Tout est inactif tant que
+   * GOOGLE_CLIENT_ID ou GOOGLE_CLIENT_SECRET manque : aucune route publique
+   * ne divulgue de secret, et le bouton front n'apparaît que si `googleAuth`.
+   */
+  function googleAuthConfig() {
+    const controlRe = /[\u0000-\u001F\u007F]/;
+    const rawClientId =
+      typeof env.GOOGLE_CLIENT_ID === "string" ? env.GOOGLE_CLIENT_ID : "";
+    const rawClientSecret =
+      typeof env.GOOGLE_CLIENT_SECRET === "string" ? env.GOOGLE_CLIENT_SECRET : "";
+    if (controlRe.test(rawClientId) || controlRe.test(rawClientSecret)) return null;
+    const clientId = rawClientId.trim();
+    const clientSecret = rawClientSecret.trim();
+    if (!clientId || !clientSecret) return null;
+    if (clientId.length > 512 || clientSecret.length > 512) return null;
+    const rawRedirect =
+      typeof env.GOOGLE_REDIRECT_URI === "string" ? env.GOOGLE_REDIRECT_URI : "";
+    if (controlRe.test(rawRedirect)) return null;
+    const redirectUri = rawRedirect.trim() || GOOGLE_DEFAULT_REDIRECT_URI;
+    try {
+      const parsed = new URL(redirectUri);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    } catch {
+      return null;
+    }
+    return { clientId, clientSecret, redirectUri };
+  }
+
+  async function handleGoogleStatus(request, context) {
+    const blobs = getBlobs();
+    await consumeRateLimit(blobs, "read", clientIp(request, context), RATE_LIMITS.read);
+    return json({ googleAuth: Boolean(googleAuthConfig()) });
+  }
+
+  async function handleGoogleStart(url, request, context) {
+    const config = googleAuthConfig();
+    if (!config) {
+      throw new HttpError(
+        503,
+        "La vérification avec Google n'est pas configurée sur ce site.",
+        {},
+        { code: "google_unavailable" },
+      );
+    }
+    const blobs = getBlobs();
+    await consumeRateLimit(blobs, "google", clientIp(request, context), GOOGLE_RATE_LIMITS);
+    const nextRaw = url.searchParams.get("next");
+    const next = nextRaw === null || nextRaw === "" ? "vote" : nextRaw.trim();
+    if (next !== "vote" && next !== "idea") {
+      throw new HttpError(400, "Action de vérification invalide.");
+    }
+
+    const state = randomBytes(24).toString("hex");
+    const currentNow = now();
+    const exp = currentNow + GOOGLE_OAUTH_TTL_MS;
+    await blobs.set(
+      `${GOOGLE_OAUTH_PREFIX}${sha256Hex(state)}`,
+      JSON.stringify({ next, exp, createdAt: currentNow }),
+    );
+
+    const target = new URL(GOOGLE_AUTH_ENDPOINT);
+    target.searchParams.set("client_id", config.clientId);
+    target.searchParams.set("redirect_uri", config.redirectUri);
+    target.searchParams.set("response_type", "code");
+    target.searchParams.set("scope", "openid email profile");
+    target.searchParams.set("state", state);
+    target.searchParams.set("prompt", "select_account");
+    const cookie = makeCookie(
+      request,
+      OAUTH_STATE_COOKIE,
+      state,
+      GOOGLE_OAUTH_TTL_MS / 1000,
+    );
+    return redirect(target.toString(), [cookie]);
+  }
+
+  async function handleGoogleCallback(url, request, context) {
+    const config = googleAuthConfig();
+    if (!config) {
+      throw new HttpError(
+        503,
+        "La vérification avec Google n'est pas configurée sur ce site.",
+        {},
+        { code: "google_unavailable" },
+      );
+    }
+    const blobs = getBlobs();
+    await consumeRateLimit(blobs, "google", clientIp(request, context), GOOGLE_RATE_LIMITS);
+
+    const clearStateCookie = () => makeCookie(request, OAUTH_STATE_COOKIE, "", 0);
+    const fail = (reason) =>
+      redirect(`/carte?google=error&reason=${encodeURIComponent(reason)}`, [
+        clearStateCookie(),
+      ]);
+
+    const state = (url.searchParams.get("state") || "").trim();
+    const cookies = parseCookies(request.headers.get("cookie") || "");
+    const cookieState = cookies[OAUTH_STATE_COOKIE] || "";
+    if (
+      !GOOGLE_STATE_RE.test(state) ||
+      !GOOGLE_STATE_RE.test(cookieState) ||
+      !safeEqual(state, cookieState)
+    ) {
+      return fail("state");
+    }
+
+    const stateKey = `${GOOGLE_OAUTH_PREFIX}${sha256Hex(state)}`;
+    const rawRecord = await blobs.get(stateKey).catch(() => null);
+    if (rawRecord === null || rawRecord === undefined) {
+      return fail("state");
+    }
+    const record = parseStoredJson(rawRecord);
+    if (
+      !record ||
+      typeof record !== "object" ||
+      (record.next !== "vote" && record.next !== "idea") ||
+      typeof record.exp !== "number" ||
+      !Number.isFinite(record.exp)
+    ) {
+      await blobs.delete(stateKey).catch(() => {});
+      return fail("state");
+    }
+    const currentNow = now();
+    if (record.exp < currentNow) {
+      await blobs.delete(stateKey).catch(() => {});
+      return fail("state");
+    }
+    // Usage unique : le state est consommé avant tout appel à Google.
+    await blobs.delete(stateKey).catch(() => {});
+
+    const providerError = url.searchParams.get("error");
+    if (providerError) {
+      return fail(providerError === "access_denied" ? "denied" : "exchange");
+    }
+    const code = (url.searchParams.get("code") || "").trim();
+    if (!code || code.length > 2048 || !/^[\x21-\x7e]+$/.test(code)) {
+      return fail("invalid");
+    }
+
+    let tokenPayload;
+    try {
+      const body = new URLSearchParams({
+        code,
+        client_id: config.clientId,
+        client_secret: config.clientSecret,
+        redirect_uri: config.redirectUri,
+        grant_type: "authorization_code",
+      });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 9_000);
+      let response;
+      try {
+        response = await fetchImpl(GOOGLE_TOKEN_ENDPOINT, {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            accept: "application/json",
+          },
+          body: body.toString(),
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!response || !response.ok) {
+        logError(
+          "[api] Google a refusé l'échange de code",
+          response ? response.status : "sans réponse",
+        );
+        return fail("exchange");
+      }
+      tokenPayload = await response.json().catch(() => null);
+    } catch (error) {
+      logError(
+        "[api] Google injoignable (échange de code)",
+        error && error.name ? error.name : "erreur",
+      );
+      return fail("exchange");
+    }
+    const accessToken =
+      tokenPayload && typeof tokenPayload.access_token === "string"
+        ? tokenPayload.access_token.trim()
+        : "";
+    if (!accessToken) {
+      logError("[api] Réponse Google sans jeton d'accès");
+      return fail("exchange");
+    }
+
+    let userinfo;
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 9_000);
+      let response;
+      try {
+        response = await fetchImpl(GOOGLE_USERINFO_ENDPOINT, {
+          method: "GET",
+          signal: controller.signal,
+          headers: {
+            authorization: `Bearer ${accessToken}`,
+            accept: "application/json",
+          },
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!response || !response.ok) {
+        logError(
+          "[api] Google a refusé le profil",
+          response ? response.status : "sans réponse",
+        );
+        return fail("exchange");
+      }
+      userinfo = await response.json().catch(() => null);
+    } catch (error) {
+      logError(
+        "[api] Google injoignable (profil)",
+        error && error.name ? error.name : "erreur",
+      );
+      return fail("exchange");
+    }
+
+    if (!userinfo || typeof userinfo !== "object" || userinfo.email_verified !== true) {
+      return fail("unverified");
+    }
+    let email;
+    try {
+      email = normalizeEmail(userinfo.email);
+    } catch {
+      return fail("unverified");
+    }
+
+    const secret = await cookieSecret(blobs);
+    const hash = emailHash(email);
+    const verifiedCookie = verifiedCookieHeader(request, secret, hash, email);
+    return redirect("/carte?google=ok", [clearStateCookie(), verifiedCookie]);
+  }
+
   /* ---------- idées ---------- */
 
   async function newIdeaId(blobs) {
@@ -2013,6 +2267,21 @@ export function createApi(options = {}) {
       if (path === "/api/identity/confirm") {
         if (method === "POST") return await handleIdentityConfirm(request, context);
         throw new HttpError(405, "Méthode non autorisée.", { allow: "POST" });
+      }
+
+      if (path === "/api/auth/google/status") {
+        if (method === "GET") return await handleGoogleStatus(request, context);
+        throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
+      }
+
+      if (path === "/api/auth/google/start") {
+        if (method === "GET") return await handleGoogleStart(url, request, context);
+        throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
+      }
+
+      if (path === "/api/auth/google/callback") {
+        if (method === "GET") return await handleGoogleCallback(url, request, context);
+        throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
       }
 
       if (path === "/api/ideas") {

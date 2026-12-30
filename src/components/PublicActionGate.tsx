@@ -9,29 +9,36 @@ import {
   fetchCard,
   fetchVotes,
   isPublicApiError,
+  sendVote,
   supportIdea,
+  updatePseudo,
 } from "../lib/publicApi";
 import type { SupporterCardData, VoteCounts } from "../lib/publicApi";
 import {
   clearPendingIdeaSupport,
+  clearPendingVote,
   emitIdentity,
   emitRecoverRequest,
   emitResendRequest,
   emitVotes,
   markIdeaSubmitted,
   readPendingIdeaSupport,
+  readPendingVote,
 } from "../lib/publicEvents";
+import { validatePseudo } from "../lib/supporterCard";
 import "../pages/presentation.css";
 import "../pages/cinematic.css";
 
-type GateKind = "confirmation" | "recuperation" | "verification";
+type TokenGateKind = "confirmation" | "recuperation" | "verification";
+type GateKind = TokenGateKind | "google";
 
-const GATE_PARAMS: readonly GateKind[] = ["confirmation", "recuperation", "verification"];
+const GATE_PARAMS: readonly TokenGateKind[] = ["confirmation", "recuperation", "verification"];
 
 const KIND_EYEBROW: Record<GateKind, string> = {
   confirmation: "Soutien vérifié",
   recuperation: "Carte de soutien",
   verification: "Vérification e-mail",
+  google: "Vérification Google",
 };
 
 interface GateErrorInfo {
@@ -49,6 +56,8 @@ interface GateSuccess {
   alreadyConfirmed: boolean;
   ideaSubmitted: boolean;
   supportReplayed: boolean;
+  /** Vrai si le vote choisi avant Google vient d'être rejoué avec succès. */
+  votedNow: boolean;
 }
 
 type GateState =
@@ -56,11 +65,21 @@ type GateState =
   | { phase: "success"; kind: GateKind; success: GateSuccess }
   | { phase: "error"; kind: GateKind; error: GateErrorInfo; token: string };
 
-function parseGateParams(search: string): { kind: GateKind; token: string } | null {
+function parseGateParams(
+  search: string,
+): { kind: GateKind; token: string; reason: string } | null {
   const params = new URLSearchParams(search);
   for (const kind of GATE_PARAMS) {
     const token = params.get(kind);
-    if (token && token.trim()) return { kind, token: token.trim() };
+    if (token && token.trim()) return { kind, token: token.trim(), reason: "" };
+  }
+  const google = (params.get("google") || "").trim().toLowerCase();
+  if (google === "ok" || google === "error") {
+    return {
+      kind: "google",
+      token: google,
+      reason: (params.get("reason") || "").trim().toLowerCase(),
+    };
   }
   return null;
 }
@@ -70,6 +89,8 @@ function cleanGateUrl(): void {
   try {
     const url = new URL(window.location.href);
     for (const key of GATE_PARAMS) url.searchParams.delete(key);
+    url.searchParams.delete("google");
+    url.searchParams.delete("reason");
     const next = `${url.pathname}${url.search}${url.hash}`;
     window.history.replaceState(window.history.state, "", next || "/");
   } catch {
@@ -180,6 +201,45 @@ function describeError(kind: GateKind, error: unknown): GateErrorInfo {
   };
 }
 
+function describeGoogleError(reason: string): GateErrorInfo {
+  switch (reason) {
+    case "state":
+      return {
+        code: "state",
+        title: "Session Google expirée ou invalide",
+        message:
+          "La connexion avec Google a expiré ou a déjà été utilisée. Relancez « Continuer avec Google » depuis le site pour réessayer.",
+      };
+    case "denied":
+      return {
+        code: "denied",
+        title: "Connexion Google annulée",
+        message:
+          "Vous avez annulé la connexion Google. Vous pouvez réessayer ou choisir la vérification par e-mail.",
+      };
+    case "unverified":
+      return {
+        code: "unverified",
+        title: "Adresse Google non vérifiée",
+        message:
+          "L'adresse e-mail de ce compte Google n'est pas vérifiée. Utilisez un autre compte Google ou la vérification par e-mail.",
+      };
+    case "invalid":
+      return {
+        code: "invalid",
+        title: "Réponse Google incomplète",
+        message: "Google n'a pas renvoyé les informations nécessaires. Réessayez depuis le site.",
+      };
+    default:
+      return {
+        code: reason || "exchange",
+        title: "La vérification Google n'a pas abouti",
+        message:
+          "Google n'a pas pu confirmer votre adresse pour le moment. Réessayez dans un instant ou utilisez la vérification par e-mail.",
+      };
+  }
+}
+
 /**
  * Porte d'action globale du site public : les liens reçus par e-mail arrivent
  * sur /soutenir?confirmation=<token> (ou ?recuperation=, ?verification=).
@@ -191,7 +251,7 @@ export function PublicActionGate() {
   const [gate, setGate] = useState<GateState | null>(null);
   const processedRef = useRef(false);
 
-  const runGate = useCallback(async (kind: GateKind, token: string) => {
+  const runGate = useCallback(async (kind: TokenGateKind, token: string) => {
     setGate({ phase: "loading", kind });
     try {
       if (kind === "confirmation") {
@@ -215,6 +275,7 @@ export function PublicActionGate() {
             alreadyConfirmed: false,
             ideaSubmitted: false,
             supportReplayed: false,
+            votedNow: false,
           },
         });
         return;
@@ -241,6 +302,7 @@ export function PublicActionGate() {
             alreadyConfirmed: false,
             ideaSubmitted: false,
             supportReplayed: false,
+            votedNow: false,
           },
         });
         return;
@@ -284,6 +346,7 @@ export function PublicActionGate() {
           alreadyConfirmed: false,
           ideaSubmitted: Boolean(result.ideaSubmitted),
           supportReplayed,
+          votedNow: false,
         },
       });
     } catch (error) {
@@ -305,6 +368,7 @@ export function PublicActionGate() {
                   alreadyConfirmed: true,
                   ideaSubmitted: false,
                   supportReplayed: false,
+                  votedNow: false,
                 },
               });
               return;
@@ -330,6 +394,7 @@ export function PublicActionGate() {
                   alreadyConfirmed: true,
                   ideaSubmitted: false,
                   supportReplayed: false,
+                  votedNow: false,
                 },
               });
               return;
@@ -349,6 +414,7 @@ export function PublicActionGate() {
                   alreadyConfirmed: true,
                   ideaSubmitted: false,
                   supportReplayed: false,
+                  votedNow: false,
                 },
               });
               return;
@@ -362,6 +428,112 @@ export function PublicActionGate() {
     }
   }, []);
 
+  /**
+   * Retour du callback Google (/carte?google=ok ou ?google=error&reason=…).
+   * Le cookie `miles_verified` est déjà posé par le serveur ; on recharge
+   * l'état réel, on rejoue le vote ou le soutien d'idée mis en attente avant
+   * la redirection, puis la popup affiche le résultat.
+   */
+  const runGoogleGate = useCallback(async (status: string, reason: string) => {
+    if (status !== "ok") {
+      setGate({
+        phase: "error",
+        kind: "google",
+        error: describeGoogleError(reason),
+        token: "error",
+      });
+      return;
+    }
+    setGate({ phase: "loading", kind: "google" });
+    try {
+      let counts = await fetchVotes();
+      if (!counts.verified) {
+        setGate({
+          phase: "error",
+          kind: "google",
+          error: {
+            code: "unverified",
+            title: "Vérification Google non confirmée",
+            message:
+              "Votre adresse n'a pas pu être vérifiée sur cet appareil. Relancez « Continuer avec Google » depuis le site.",
+          },
+          token: "error",
+        });
+        return;
+      }
+
+      let votedNow = false;
+      let card = counts.card ?? null;
+      const pendingVote = readPendingVote();
+      if (pendingVote) {
+        clearPendingVote();
+        try {
+          const next = await sendVote(pendingVote.vote);
+          counts = next;
+          card = next.card ?? null;
+          votedNow = true;
+          if (pendingVote.pseudo) {
+            const pseudoCheck = validatePseudo(pendingVote.pseudo);
+            if (pseudoCheck.ok && pseudoCheck.value) {
+              try {
+                const renamed = await updatePseudo(pseudoCheck.value);
+                if (renamed.card) {
+                  card = renamed.card;
+                  counts = { ...counts, card: renamed.card };
+                }
+              } catch {
+                /* pseudo facultatif : le vote et la carte restent valides */
+              }
+            }
+          }
+        } catch {
+          /* l'identité reste vérifiée ; l'avis pourra être redonné d'un clic */
+        }
+      }
+
+      let supportReplayed = false;
+      const pendingSupport = readPendingIdeaSupport();
+      if (pendingSupport) {
+        try {
+          await supportIdea(pendingSupport.ideaId, pendingSupport.support);
+          supportReplayed = true;
+        } catch {
+          supportReplayed = false;
+        }
+        clearPendingIdeaSupport();
+      }
+
+      emitVotes(counts);
+      emitIdentity({
+        supportReplayed:
+          supportReplayed && pendingSupport
+            ? { ideaId: pendingSupport.ideaId, supported: pendingSupport.support }
+            : null,
+        focus: "support",
+      });
+      setGate({
+        phase: "success",
+        kind: "google",
+        success: {
+          kind: "google",
+          card,
+          counts,
+          alreadyConfirmed: false,
+          ideaSubmitted: false,
+          supportReplayed,
+          votedNow,
+        },
+      });
+    } catch {
+      setGate({
+        phase: "error",
+        kind: "google",
+        error: describeGoogleError("exchange"),
+        token: "error",
+      });
+    }
+  }, []);
+
   useEffect(() => {
     if (processedRef.current) return;
     const parsed = parseGateParams(window.location.search);
@@ -369,8 +541,12 @@ export function PublicActionGate() {
     processedRef.current = true;
     // Le paramètre reste dans l'URL pendant l'appel : en cas d'échec réseau,
     // un rechargement (F5) permet de réessayer sans perdre le jeton.
-    void runGate(parsed.kind, parsed.token);
-  }, [runGate]);
+    if (parsed.kind === "google") {
+      void runGoogleGate(parsed.token, parsed.reason);
+    } else {
+      void runGate(parsed.kind, parsed.token);
+    }
+  }, [runGate, runGoogleGate]);
 
   // URL nettoyée dès que le résultat est définitif (succès ou erreur non
   // réessayable) ; on la conserve uniquement pour une erreur réseau "retry".
@@ -401,6 +577,7 @@ export function PublicActionGate() {
   if (gate.phase === "error") {
     const { error, kind, token } = gate;
     const handleAction = () => {
+      if (kind === "google") return;
       if (error.action === "retry") {
         void runGate(kind, token);
         return;
@@ -482,6 +659,94 @@ export function PublicActionGate() {
       success: { ...success, card: next, counts: nextCounts },
     });
     if (nextCounts) emitVotes(nextCounts);
+  }
+
+  if (kind === "google") {
+    const voted = success.votedNow;
+    const title = voted
+      ? "Merci, votre voix est enregistrée."
+      : "Merci, votre adresse e-mail est vérifiée.";
+    const lead = voted
+      ? "Votre carte de soutien est prête. Elle porte votre numéro permanent ; gardez-la, téléchargez-la ou retrouvez-la plus tard avec votre e-mail."
+      : success.card
+        ? "Votre adresse est vérifiée. Votre carte de soutien reste disponible dans la section de soutien."
+        : "Vous pouvez maintenant voter, proposer une idée ou soutenir celles des autres. Aucun compte ni mot de passe n'est nécessaire.";
+    return (
+      <PublicModal
+        eyebrow={KIND_EYEBROW.google}
+        title={title}
+        onClose={close}
+        size={success.card ? "xl" : "md"}
+      >
+        <div className="mp-gate-success">
+          <p className="mp-modal-lead">{lead}</p>
+          {success.supportReplayed ? (
+            <p className="mp-form-note">Votre soutien à une idée a été enregistré.</p>
+          ) : null}
+          {success.card ? (
+            <SupporterCard card={success.card} onCardChange={updateCard} />
+          ) : null}
+          <div className="mp-modal-actions mp-gate-actions">
+            {voted ? (
+              <>
+                <button
+                  type="button"
+                  className="mp-btn mp-btn--primary"
+                  onClick={() => {
+                    close();
+                    if (window.location.pathname === "/carte") {
+                      scrollToId("avis");
+                    } else if (
+                      window.location.pathname === "/" ||
+                      window.location.pathname === "/soutenir"
+                    ) {
+                      scrollToId("soutenir-miles");
+                    }
+                  }}
+                >
+                  Continuer vers le site
+                </button>
+                <button
+                  type="button"
+                  className="mp-btn mp-btn--ghost"
+                  onClick={() => {
+                    close();
+                    if (window.location.pathname === "/carte") {
+                      emitResendRequest({ kind: "confirmation" });
+                      scrollToId("avis");
+                    } else {
+                      window.location.assign("/carte#avis");
+                    }
+                  }}
+                >
+                  Modifier ou retirer mon avis
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="mp-btn mp-btn--primary"
+                  onClick={() => {
+                    close();
+                    goToParticipation();
+                  }}
+                >
+                  Continuer vers la participation
+                </button>
+                <button type="button" className="mp-btn mp-btn--ghost" onClick={close}>
+                  Retour au site
+                </button>
+              </>
+            )}
+          </div>
+          <p className="mp-form-fine">
+            Vérification assurée par Google OpenID Connect. Votre adresse e-mail n'est jamais
+            affichée sur la carte ni publiquement.
+          </p>
+        </div>
+      </PublicModal>
+    );
   }
 
   if (kind === "verification") {

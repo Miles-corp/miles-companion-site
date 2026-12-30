@@ -39,6 +39,8 @@ export interface VoteCounts {
   email: string | null;
   /** Carte personnelle de l'identité vérifiée (ou null). */
   card: SupporterCardData | null;
+  /** Vrai si la vérification d'identité via Google est configurée côté serveur. */
+  googleAuth?: boolean;
 }
 
 export interface VoteConfirmationRequest {

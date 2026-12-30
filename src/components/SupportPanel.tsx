@@ -11,6 +11,7 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
+import { GoogleAuthLink } from "./GoogleAuthLink";
 import { PublicModal } from "./PublicModal";
 import { SupporterCard } from "./SupporterCard";
 import {
@@ -30,6 +31,7 @@ import {
   onRecoverRequest,
   onResendRequest,
   onVotes,
+  savePendingVote,
 } from "../lib/publicEvents";
 
 type LoadState = "loading" | "ready" | "error";
@@ -42,10 +44,12 @@ function VoteRequestModal({
   chosenVote,
   onClose,
   onConfirmed,
+  googleAuth,
 }: {
   chosenVote: VoteChoice;
   onClose: () => void;
   onConfirmed: (counts: VoteCounts) => void;
+  googleAuth: boolean;
 }) {
   const [email, setEmail] = useState("");
   const [pseudo, setPseudo] = useState("");
@@ -334,6 +338,21 @@ function VoteRequestModal({
             )}
             Recevoir le lien de confirmation
           </button>
+          {googleAuth ? (
+            <>
+              <div className="mp-auth-sep" role="separator" aria-label="ou">
+                <span>ou</span>
+              </div>
+              <GoogleAuthLink
+                next="vote"
+                onClick={() => savePendingVote(chosenVote, pseudo)}
+              />
+              <p className="mp-form-fine">
+                Vérification immédiate avec votre compte Google, sans lien à ouvrir. Votre avis
+                choisi sera enregistré à votre retour.
+              </p>
+            </>
+          ) : null}
           <p className="mp-form-fine">
             Votre adresse sert uniquement à vérifier votre avis et à récupérer votre carte sur un
             autre appareil. Service d'envoi : Brevo.
@@ -817,6 +836,7 @@ export function SupportPanel({
           chosenVote={voteModal.vote}
           onClose={() => setVoteModal(null)}
           onConfirmed={handleConfirmed}
+          googleAuth={Boolean(counts?.googleAuth)}
         />
       ) : null}
       {recoverOpen ? <RecoverCardModal onClose={() => setRecoverOpen(false)} /> : null}

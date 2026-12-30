@@ -23,8 +23,16 @@ import {
   validateIdeaDraft,
   type IdeaDraftErrors,
 } from "../lib/ideas";
+import { GoogleAuthLink } from "./GoogleAuthLink";
 import { isValidEmail } from "../lib/mailbox";
-import { markIdeaSubmitted, onIdentity, wasIdeaSubmittedSince } from "../lib/publicEvents";
+import {
+  clearIdeaDraft,
+  markIdeaSubmitted,
+  onIdentity,
+  readIdeaDraft,
+  saveIdeaDraft,
+  wasIdeaSubmittedSince,
+} from "../lib/publicEvents";
 import { PSEUDO_MAX } from "../lib/supporterCard";
 
 type FormErrors = IdeaDraftErrors & { email?: string };
@@ -42,9 +50,11 @@ const RESEND_DELAY_SECONDS = 30;
  */
 export function IdeaForm({
   verified,
+  googleAuth = false,
   onSubmitted,
 }: {
   verified: boolean;
+  googleAuth?: boolean;
   onSubmitted?: () => void;
 }) {
   const [title, setTitle] = useState("");
@@ -74,6 +84,16 @@ export function IdeaForm({
   const onSubmittedRef = useRef(onSubmitted);
   onSubmittedRef.current = onSubmitted;
 
+  // Brouillon conservé le temps d'une vérification Google (navigation plein page).
+  useEffect(() => {
+    const draft = readIdeaDraft();
+    if (!draft) return;
+    clearIdeaDraft();
+    setTitle((current) => current || draft.title);
+    setBody((current) => current || draft.body);
+    setPseudo((current) => current || draft.pseudo);
+  }, []);
+
   useEffect(() => {
     if (cooldown <= 0) return undefined;
     const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
@@ -96,6 +116,7 @@ export function IdeaForm({
       setBody("");
       setPseudo("");
       setEmail("");
+      clearIdeaDraft();
       onSubmittedRef.current?.();
     };
     if (verified && wasIdeaSubmittedSince(awaiting.at)) {
@@ -156,6 +177,7 @@ export function IdeaForm({
           setBody("");
           setPseudo("");
           setEmail("");
+          clearIdeaDraft();
           onSubmittedRef.current?.();
         }
       } catch (err) {
@@ -196,6 +218,7 @@ export function IdeaForm({
           setBody("");
           setPseudo("");
           setEmail("");
+          clearIdeaDraft();
           onSubmittedRef.current?.();
         }
       } catch {
@@ -455,6 +478,23 @@ export function IdeaForm({
         )}
         Envoyer pour relecture
       </button>
+
+      {!verified && googleAuth ? (
+        <>
+          <div className="mp-auth-sep" role="separator" aria-label="ou">
+            <span>ou</span>
+          </div>
+          <GoogleAuthLink
+            next="idea"
+            className="mp-idea-google"
+            onClick={() => saveIdeaDraft({ title, body, pseudo })}
+          />
+          <p className="mp-field-hint">
+            Vérification immédiate avec votre compte Google. Votre brouillon est conservé sur cet
+            appareil le temps de la vérification.
+          </p>
+        </>
+      ) : null}
       <p className="mp-form-fine">
         Chaque proposition est relue avant publication : elle n'apparaît jamais automatiquement.
         Les soutiens d'idées sont indépendants du soutien général à MILES. Envoi de l'e-mail de

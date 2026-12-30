@@ -504,3 +504,71 @@ test("Serveur local : comptes legacy conservés et jeton admin configurable par 
   assert.equal(contest.status, 200);
   assert.equal(contest.data.visits, 1);
 });
+
+test("Serveur local : Google OAuth inactif par défaut, actif avec variables et callback sans réseau", async (t) => {
+  const inactive = await startLocalServer(t, {
+    env: { GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", GOOGLE_REDIRECT_URI: "" },
+  });
+  const callInactive = client(inactive.baseUrl);
+  const voteInactive = await callInactive("/api/vote");
+  assert.equal(voteInactive.status, 200);
+  assert.equal(voteInactive.data.googleAuth, false);
+  const statusInactive = await callInactive("/api/auth/google/status");
+  assert.equal(statusInactive.status, 200);
+  assert.deepEqual(statusInactive.data, { googleAuth: false });
+  const startInactive = await callInactive("/api/auth/google/start?next=vote", { origin: null });
+  assert.equal(startInactive.status, 503);
+  assert.equal(startInactive.data.code, "google_unavailable");
+  assert.equal(startInactive.headers.get("location"), null);
+  assert.equal(startInactive.cookies || startInactive.setCookie, "");
+
+  const active = await startLocalServer(t, {
+    env: {
+      GOOGLE_CLIENT_ID: "client-local-test",
+      GOOGLE_CLIENT_SECRET: "secret-local-test",
+      GOOGLE_REDIRECT_URI: "http://127.0.0.1:4181/api/auth/google/callback",
+    },
+  });
+  const callActive = client(active.baseUrl);
+  const voteActive = await callActive("/api/vote");
+  assert.equal(voteActive.data.googleAuth, true);
+  const statusActive = await callActive("/api/auth/google/status");
+  assert.deepEqual(statusActive.data, { googleAuth: true });
+  assert.ok(!statusActive.text.includes("secret-local-test"));
+
+  const started = await callActive("/api/auth/google/start?next=idea", { origin: null });
+  assert.equal(started.status, 302);
+  const location = new URL(started.headers.get("location"));
+  assert.equal(location.origin + location.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
+  assert.equal(location.searchParams.get("client_id"), "client-local-test");
+  assert.equal(
+    location.searchParams.get("redirect_uri"),
+    "http://127.0.0.1:4181/api/auth/google/callback",
+  );
+  assert.equal(location.searchParams.get("scope"), "openid email profile");
+  const state = location.searchParams.get("state");
+  assert.match(state, /^[0-9a-f]{48}$/);
+  assert.match(started.setCookie, /^miles_oauth_state=/);
+  assert.match(started.setCookie, /HttpOnly/);
+  assert.match(started.setCookie, /SameSite=Lax/);
+  assert.match(started.setCookie, /Max-Age=600/);
+  assert.ok(!started.setCookie.includes("Secure"));
+  const stateCookie = started.cookie;
+
+  // Callback avec refus Google : aucun appel réseau, state consommé, redirection popup.
+  const denied = await callActive(
+    `/api/auth/google/callback?error=access_denied&state=${state}`,
+    { origin: null, cookie: stateCookie },
+  );
+  assert.equal(denied.status, 302);
+  assert.equal(denied.headers.get("location"), "/carte?google=error&reason=denied");
+  assert.match(denied.setCookie, /^miles_oauth_state=;/);
+  assert.match(denied.setCookie, /Max-Age=0/);
+  const replay = await callActive(
+    `/api/auth/google/callback?error=access_denied&state=${state}`,
+    { origin: null, cookie: stateCookie },
+  );
+  assert.equal(replay.status, 302);
+  assert.equal(replay.headers.get("location"), "/carte?google=error&reason=state");
+  assert.equal(active.logs.join("").includes("secret-local-test"), false);
+});
