@@ -29,18 +29,18 @@ const CARD_DESCRIPTION =
 const STEPS = [
   {
     n: "1",
-    title: "Exprimez votre avis",
-    text: "Choisissez « J'aime » ou « J'aime pas ». Les deux avis sont utiles, affichés séparément et comptés une seule fois par adresse e-mail vérifiée.",
+    title: "Choisissez votre avis",
+    text: "J'aime ou J'aime pas — les deux comptent.",
   },
   {
     n: "2",
-    title: "Confirmez votre e-mail",
-    text: "Un lien à usage unique valable 30 minutes vous est envoyé. Aucun compte, aucun mot de passe : votre adresse sert uniquement à vérifier votre avis et à retrouver votre carte.",
+    title: "Confirmez par e-mail",
+    text: "Un lien à usage unique, valable 30 minutes.",
   },
   {
     n: "3",
-    title: "Recevez votre carte",
-    text: "Votre carte personnelle numérotée s'affiche immédiatement. Téléchargez-la en PNG, ajoutez un pseudo facultatif et retrouvez-la plus tard sur un autre appareil.",
+    title: "Téléchargez votre carte",
+    text: "Numéro permanent, PNG immédiat, pseudo facultatif.",
   },
 ] as const;
 
@@ -106,27 +106,26 @@ export function CardPage() {
                 Votre voix compte. <span>Votre carte reste.</span>
               </h1>
               <p className="mp-lead">
-                Un avis vérifié sur MILES — positif ou négatif — et vous recevez gratuitement
-                votre carte personnelle numérotée. Elle garde la trace de votre soutien : à
-                télécharger en PNG, à retrouver sur n'importe quel appareil.
+                Un avis vérifié — « J'aime » ou « J'aime pas » — et vous recevez gratuitement
+                votre carte numérotée en PNG.
               </p>
               <ul className="mp-card-benefits" aria-label="Ce que comprend votre carte de soutien">
                 <li>
-                  <CheckCircle2 size={16} aria-hidden="true" /> Gratuite et sans engagement
+                  <CheckCircle2 size={16} aria-hidden="true" /> Gratuite, sans engagement
                 </li>
                 <li>
                   <ShieldCheck size={16} aria-hidden="true" /> Sans compte ni mot de passe
                 </li>
                 <li>
-                  <Mail size={16} aria-hidden="true" /> E-mail jamais affiché publiquement
+                  <Mail size={16} aria-hidden="true" /> E-mail jamais affiché
                 </li>
                 <li>
-                  <Sparkles size={16} aria-hidden="true" /> Numéro permanent et pseudo facultatif
+                  <Sparkles size={16} aria-hidden="true" /> Numéro permanent · pseudo facultatif
                 </li>
               </ul>
               <div className="mp-actions mp-actions--start">
                 <a className="mp-button mp-button--primary" href="#avis">
-                  Donner mon avis vérifié
+                  Donner mon avis
                   <ArrowDown size={16} aria-hidden="true" />
                 </a>
                 <Link className="mp-button mp-button--secondary" to="/soutenir">
@@ -135,75 +134,35 @@ export function CardPage() {
                 </Link>
               </div>
               <p className="mp-note">
-                Votre avis mesure l'intérêt pour MILES et nous aide à prioriser la suite. Ce
-                n'est pas un vote officiel du concours INNOVEZ.
+                Votre avis mesure l'intérêt pour MILES ; ce n'est pas un vote officiel du concours
+                INNOVEZ.
               </p>
             </div>
             <div className="mp-card-preview" data-reveal>
               <h2 className="mv-sr">Aperçu de la carte de soutien</h2>
-              <p className="mp-card-preview-label">
-                Aperçu — exemple de carte, votre numéro sera unique et permanent
-              </p>
+              <p className="mp-card-preview-label">Exemple de carte — votre numéro sera unique</p>
               <SupporterCard card={SAMPLE_CARD} variant="compact" showActions={false} />
               <p className="mp-card-preview-note">
-                <ShieldCheck size={14} aria-hidden="true" /> La carte n'affiche jamais votre choix
-                d'avis ni votre adresse e-mail.
+                <ShieldCheck size={14} aria-hidden="true" /> La carte n'affiche ni votre avis ni
+                votre e-mail.
               </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="mp-support-section" aria-labelledby="carte-pourquoi">
-          <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Pourquoi votre avis compte</p>
-            <h2 id="carte-pourquoi" data-split>Un petit geste, une trace qui reste.</h2>
-            <div className="mp-cards mp-cards--3">
-              <article className="mp-card" data-reveal>
-                <p className="mp-card-kicker">Utile</p>
-                <h3>Il guide la suite du projet</h3>
-                <p>
-                  Chaque avis vérifié est compté une seule fois, séparément pour « J'aime » et
-                  « J'aime pas ». Les deux nous disent ce qui compte pour vous et ce qu'il faut
-                  améliorer.
-                </p>
-              </article>
-              <article className="mp-card" data-reveal>
-                <p className="mp-card-kicker">Personnel</p>
-                <h3>Votre carte vous appartient</h3>
-                <p>
-                  Un numéro permanent, votre pseudo si vous le souhaitez, un téléchargement PNG
-                  immédiat. Vous pouvez la garder, la partager ou simplement l'avoir comme
-                  souvenir de votre soutien.
-                </p>
-              </article>
-              <article className="mp-card" data-reveal>
-                <p className="mp-card-kicker">Loyal</p>
-                <h3>Vous gardez la main</h3>
-                <p>
-                  Aucun compte, aucun mot de passe, aucune donnée revendue. Vous pouvez modifier
-                  votre avis, changer de pseudo ou retirer votre avis à tout moment, sans
-                  justification.
-                </p>
-              </article>
             </div>
           </div>
         </section>
 
         <section id="avis" className="mp-support-section mp-support-section--alt" aria-labelledby="carte-avis">
           <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Votre carte de soutien</p>
-            <h2 id="carte-avis" data-split>Exprimez votre avis, recevez votre carte.</h2>
+            <p className="mp-eyebrow" data-reveal>Votre carte</p>
+            <h2 id="carte-avis" data-split>Un avis, une carte.</h2>
             <p className="mp-prose" data-reveal>
-              Choisissez « J'aime » ou « J'aime pas » : un e-mail de confirmation vous est envoyé
-              avec un lien à usage unique. Dès que vous cliquez, votre carte s'affiche ici, avec
-              votre numéro définitif.
+              Choisissez ci-dessous. Confirmez par e-mail : votre carte s'affiche immédiatement.
             </p>
             <div className="mp-support-participation">
               <SupportPanel />
             </div>
             <div className="mp-participation-link" data-reveal>
               <Link className="mp-link" to="/#participer">
-                Voir les idées publiées et en proposer une
+                Proposer une idée ou voir les idées publiées
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
@@ -212,7 +171,7 @@ export function CardPage() {
 
         <section className="mp-support-section" aria-labelledby="carte-etapes">
           <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Simple et transparent</p>
+            <p className="mp-eyebrow" data-reveal>Comment ça marche</p>
             <h2 id="carte-etapes" data-split>Trois étapes, moins d'une minute.</h2>
             <ol className="mp-card-steps">
               {STEPS.map((step) => (
@@ -225,29 +184,20 @@ export function CardPage() {
                 </li>
               ))}
             </ol>
-            <p className="mp-note" data-reveal>
-              Le lien de confirmation est valable 30 minutes et à usage unique ; vous pouvez en
-              redemander un depuis le panneau ci-dessus. Service d'envoi des liens : Brevo.
-            </p>
           </div>
         </section>
 
         <section className="mp-support-section mp-support-section--alt" aria-labelledby="carte-apres">
           <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Après votre carte</p>
-            <h2 id="carte-apres" data-split>Envie d'aller un peu plus loin ?</h2>
-            <p className="mp-prose" data-reveal>
-              Rien n'est obligatoire : votre carte est déjà un vrai soutien. Si le cœur vous en
-              dit, trois gestes simples prolongent ce soutien, sans engagement ni contrepartie
-              promise.
-            </p>
+            <p className="mp-eyebrow" data-reveal>Pour aller plus loin</p>
+            <h2 id="carte-apres" data-split>Rien d'obligatoire.</h2>
             <div className="mp-cards mp-cards--3">
               <Link className="mp-card mp-card--link" data-reveal to="/#participer">
                 <p className="mp-card-kicker">
                   <Lightbulb size={13} aria-hidden="true" /> Idées
                 </p>
                 <h3>Proposer une idée</h3>
-                <p>Décrivez un usage, une amélioration ou un retour. Chaque idée est relue avant publication.</p>
+                <p>Une amélioration, un usage, un retour.</p>
                 <span className="mp-card-link">
                   Ouvrir les idées
                   <ArrowRight size={14} aria-hidden="true" />
@@ -258,7 +208,7 @@ export function CardPage() {
                   <HeartHandshake size={13} aria-hidden="true" /> Contribuer
                 </p>
                 <h3>Aider autrement</h3>
-                <p>Compétences, matériel, tests ou contact : chaque coup de main compte.</p>
+                <p>Compétences, matériel ou tests.</p>
                 <span className="mp-card-link">
                   Voir comment contribuer
                   <ArrowRight size={14} aria-hidden="true" />
@@ -267,10 +217,7 @@ export function CardPage() {
               <div className="mp-card mp-card--share" data-reveal>
                 <p className="mp-card-kicker">Partager</p>
                 <h3>Faire connaître MILES</h3>
-                <p>
-                  Partagez le projet autour de vous. Le bouton ouvre la feuille de partage du
-                  navigateur ou copie le lien, sans compteur ni réseau social.
-                </p>
+                <p>Partagez le projet autour de vous.</p>
                 <ShareButton />
               </div>
             </div>

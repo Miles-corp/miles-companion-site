@@ -310,9 +310,8 @@ export function SupportPage() {
           <p className="mp-eyebrow">Soutenir le projet</p>
           <h1 id="soutien-titre" className="mp-split-hero">Soutenir MILES.</h1>
           <p className="mp-lead">
-            MILES est porté par deux créateurs, Stan et Adam. Le projet avance avec celles et
-            ceux qui croient à un assistant personnel local, utile et maîtrisé par son
-            utilisateur. Voici comment contribuer.
+            MILES est porté par Stan et Adam. Voici comment aider : votre carte, une idée, un
+            coup de main ou un partenariat.
           </p>
           <div className="mp-actions mp-actions--start">
             <Link className="mp-button mp-button--primary" to="/carte">
@@ -323,14 +322,6 @@ export function SupportPage() {
               <ArrowDown size={16} aria-hidden="true" />
               Voir les façons de contribuer
             </a>
-            <a className="mp-button mp-button--secondary" href="#partenaires">
-              <Handshake size={16} aria-hidden="true" />
-              Devenir partenaire
-            </a>
-            <Link className="mp-link" to="/#recit">
-              Relire le récit
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
           </div>
         </div>
       </section>
@@ -338,19 +329,16 @@ export function SupportPage() {
       <section id="participer" className="mp-support-section" aria-labelledby="titre-participer">
         <div className="mp-wrap">
           <p className="mp-eyebrow" data-reveal>Votre voix, votre carte</p>
-          <h2 id="titre-participer" data-split>Une page dédiée pour votre carte de soutien.</h2>
+          <h2 id="titre-participer" data-split>Votre carte de soutien.</h2>
           <p className="mp-prose" data-reveal>
-            Nous avons regroupé le vote vérifié et la carte personnelle sur une page claire et
-            dédiée : avis positif ou négatif, sans compte ni mot de passe, carte numérotée
-            téléchargeable en PNG. Tout le reste du soutien (idées, compétences, matériel,
-            partenariats, contact) reste ici.
+            Un avis vérifié, une carte numérotée en PNG, sans compte ni mot de passe.
           </p>
           <div className="mp-support-participation">
             <SupportCta variant="support" />
           </div>
           <div className="mp-participation-link" data-reveal>
             <Link className="mp-link" to="/#participer">
-              Voir les idées publiées et en proposer une
+              Voir les idées publiées
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
           </div>
@@ -392,9 +380,8 @@ export function SupportPage() {
           <p className="mp-eyebrow" data-reveal>Participation financière</p>
           <h2 id="titre-financer" data-split>Aider à financer le prototype.</h2>
           <p className="mp-prose" data-reveal>
-            Le soutien financier sert à acheter les composants, l'outillage et le temps de
-            test nécessaires au prototype. Aucun paiement n'est traité par ce site : les
-            liens externes éventuels sont clairement signalés.
+            Le soutien financier achète composants, outillage et temps de test. Aucun paiement
+            n'est traité par ce site.
           </p>
           <div className="mp-support-grid">
             <article className="mp-audience" data-reveal>
@@ -420,10 +407,7 @@ export function SupportPage() {
               ) : (
                 <>
                   <p className="mp-contact-pending">Lien à venir</p>
-                  <p>
-                    Le lien officiel de cagnotte ou de don sera ajouté ici dès qu'il sera
-                    prêt. Aucun paiement n'est demandé pour l'instant.
-                  </p>
+                  <p>Lien officiel à venir. Aucun paiement demandé pour l'instant.</p>
                 </>
               )}
             </article>
@@ -435,10 +419,7 @@ export function SupportPage() {
                   {CONTACT_EMAIL}
                 </a>
               </p>
-              <p>
-                Écrivez-nous directement ou utilisez le formulaire ci-dessous : votre messagerie
-                s'ouvrira avec le message prérempli.
-              </p>
+              <p>Écrivez-nous ou utilisez le formulaire ci-dessous.</p>
               <a className="mp-link" href="#contact">
                 Aller au formulaire
                 <ChevronRight size={16} aria-hidden="true" />
@@ -453,9 +434,7 @@ export function SupportPage() {
           <p className="mp-eyebrow" data-reveal>Entreprises et partenaires</p>
           <h2 id="titre-partenaires" data-split>Offres de partenariat et sponsoring.</h2>
           <p className="mp-prose" data-reveal>
-            Aucune offre commerciale n'est encore proposée : les partenariats se construisent
-            au cas par cas, sans contrepartie promise d'avance. Voici les pistes de
-            collaboration que nous pouvons étudier ensemble.
+            Les partenariats se construisent au cas par cas, sans contrepartie promise d'avance.
           </p>
           <div className="mp-cards mp-cards--2">
             {PARTNER_OFFERS.map((offer) => (
@@ -490,8 +469,7 @@ export function SupportPage() {
             </Link>
           </div>
           <p className="mp-note" data-reveal>
-            Pour proposer un partenariat, utilisez la page dédiée ou le formulaire de contact ci-dessous en
-            choisissant « Entreprise » ou « Presse ou partenaire ».
+            Pour proposer un partenariat, utilisez le formulaire ci-dessous.
           </p>
         </div>
       </section>
@@ -502,9 +480,8 @@ export function SupportPage() {
             <p className="mp-eyebrow" data-reveal>Un soutien honnête</p>
             <h2 id="titre-honnete" data-split>Ce que nous ne proposons pas encore.</h2>
             <p className="mp-prose" data-reveal>
-              Le projet avance par étapes : le soutien financier reste encadré au cas par cas,
-              sans paiement en ligne ni contrepartie promise. Le contact officiel est ouvert à
-              milescorp.contact@gmail.com.
+              Soutien financier encadré, sans paiement en ligne ni contrepartie promise. Contact
+              officiel : milescorp.contact@gmail.com.
             </p>
           </div>
           <ul className="mp-checklist" data-reveal>
@@ -522,9 +499,8 @@ export function SupportPage() {
           <div className="mp-contact mp-contact--form">
             <div>
               <p className="mp-prose" data-reveal>
-                Une idée, une compétence à proposer, un partenariat ou une question ? Le formulaire
-                ci-dessous ouvre votre messagerie avec le message prérempli à destination de
-                milescorp.contact@gmail.com. Aucune donnée n'est stockée par ce site.
+                Une idée, une compétence, un partenariat ? Écrivez-nous via le formulaire ou par
+                e-mail. Aucune donnée n'est stockée par ce site.
               </p>
               <div className="mp-contact-card" data-reveal>
                 <p className="mp-card-kicker">Contact officiel</p>
@@ -533,10 +509,7 @@ export function SupportPage() {
                     {CONTACT_EMAIL}
                   </a>
                 </p>
-                <p>
-                  Contact officiel de Milescorp pour le soutien, les partenariats et la presse.
-                  Réponse dès que possible.
-                </p>
+                <p>Contact officiel pour le soutien, les partenariats et la presse.</p>
               </div>
             </div>
             <div data-reveal>
@@ -552,8 +525,7 @@ export function SupportPage() {
             <p className="mp-eyebrow" data-reveal>Partager</p>
             <h2 id="titre-partage" data-split>Faire connaître le projet.</h2>
             <p className="mp-prose" data-reveal>
-              Le partage ouvre la feuille de partage de votre navigateur s'il en propose
-              une, sinon il copie le lien de cette page. Aucun compteur n'est enregistré.
+              Ouvre la feuille de partage du navigateur ou copie le lien. Aucun compteur.
             </p>
           </div>
           <ShareButton />

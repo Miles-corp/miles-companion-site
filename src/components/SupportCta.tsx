@@ -71,13 +71,12 @@ export function SupportCta({ variant = "support" }: { variant?: "home" | "suppor
           Votre voix compte. <span>Votre carte reste.</span>
         </h3>
         <p className="mp-support-cta-lead">
-          Donnez un avis vérifié sur MILES et recevez gratuitement votre carte personnelle
-          numérotée, à télécharger en PNG et à retrouver sur n'importe quel appareil. Sans compte,
-          sans mot de passe, sans engagement.
+          Donnez un avis vérifié et recevez gratuitement votre carte numérotée en PNG, sans compte
+          ni mot de passe.
         </p>
         <ul className="mp-support-cta-points">
           <li>
-            <ShieldCheck size={14} aria-hidden="true" /> E-mail jamais affiché publiquement
+            <ShieldCheck size={14} aria-hidden="true" /> E-mail jamais affiché
           </li>
           <li>
             <ThumbsUp size={14} aria-hidden="true" /> J'aime ou J'aime pas : les deux comptent
@@ -99,8 +98,7 @@ export function SupportCta({ variant = "support" }: { variant?: "home" | "suppor
           </Link>
         </div>
         <p className="mp-support-cta-note">
-          Votre carte porte un numéro permanent. Elle garde la trace de votre soutien sans
-          afficher votre choix d'avis ni votre adresse e-mail.
+          Numéro permanent, sans afficher votre avis ni votre e-mail.
         </p>
       </div>
     </section>

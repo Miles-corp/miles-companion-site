@@ -194,8 +194,7 @@ function VoteRequestModal({
             Dernière étape : cliquez sur le lien reçu par e-mail
           </p>
           <p className="mp-modal-lead">
-            Un clic suffit : votre carte de soutien s'affiche directement dans le navigateur, et
-            cette fenêtre se met à jour toute seule.
+            Un clic suffit : votre carte s'affiche directement dans le navigateur.
           </p>
           <ol className="mp-like-steps">
             <li>
@@ -213,10 +212,7 @@ function VoteRequestModal({
             </li>
             <li>
               <span aria-hidden="true">3</span>
-              <span>
-                Votre carte personnelle s'affiche avec son numéro permanent ; revenez ici, votre
-                avis et votre carte sont déjà à jour.
-              </span>
+              <span>Votre carte s'affiche avec son numéro permanent.</span>
             </li>
           </ol>
           {awaiting.localConfirmUrl ? (
@@ -238,9 +234,7 @@ function VoteRequestModal({
             </a>
           ) : null}
           <p className="mp-awaiting-note">
-            Le lien est valable 30 minutes et ne fonctionne qu'une seule fois. Pensez à vérifier
-            les spams si vous ne voyez pas le message. En attente de confirmation… cette fenêtre
-            se met à jour automatiquement.
+            Lien valable 30 minutes, à usage unique. Vérifiez les spams si besoin.
           </p>
           {notice ? (
             <p className="mp-form-note" role="status" aria-live="polite">
@@ -284,9 +278,8 @@ function VoteRequestModal({
       ) : (
         <form className="mp-form-stack" onSubmit={handleSubmit} noValidate>
           <p className="mp-modal-lead">
-            Pour compter votre avis une seule fois, confirmez simplement votre adresse e-mail.
-            Aucun mot de passe, aucun compte à créer. Vous recevrez un lien à usage unique valable
-            30 minutes.
+            Confirmez votre e-mail pour compter votre avis une seule fois. Aucun compte, aucun
+            mot de passe. Lien à usage unique valable 30 minutes.
           </p>
           <label className="mp-field" htmlFor={emailId}>
             <span>Adresse e-mail</span>
@@ -317,8 +310,7 @@ function VoteRequestModal({
             />
           </label>
           <p className="mp-field-hint" id={pseudoHintId}>
-            2 à 24 caractères, ou laissez vide pour afficher «&nbsp;Soutien MILES&nbsp;». Votre
-            e-mail n'apparaît jamais sur la carte ni publiquement.
+            2 à 24 caractères. Vide : «&nbsp;Soutien MILES&nbsp;». Votre e-mail n'apparaît jamais.
           </p>
           {notice ? (
             <p className="mp-form-note" role="status" aria-live="polite">
@@ -348,14 +340,12 @@ function VoteRequestModal({
                 onClick={() => savePendingVote(chosenVote, pseudo)}
               />
               <p className="mp-form-fine">
-                Vérification immédiate avec votre compte Google, sans lien à ouvrir. Votre avis
-                choisi sera enregistré à votre retour.
+                Vérification immédiate, sans lien à ouvrir. Votre avis sera enregistré à votre retour.
               </p>
             </>
           ) : null}
           <p className="mp-form-fine">
-            Votre adresse sert uniquement à vérifier votre avis et à récupérer votre carte sur un
-            autre appareil. Service d'envoi : Brevo.
+            Votre e-mail sert uniquement à vérifier votre avis et récupérer votre carte. Envoi : Brevo.
           </p>
           <div className="mp-modal-actions">
             <button
@@ -666,28 +656,21 @@ export function SupportPanel({
       aria-labelledby={headingId}
     >
       <div className="mp-support-intro">
-        <p className="mp-eyebrow">Soutenir MILES</p>
+        <p className="mp-eyebrow">Votre carte de soutien</p>
         <h3 id={headingId} className="mp-support-heading">
-          Une voix vérifiée, une carte qui reste.
+          Un avis, une carte.
         </h3>
         <p className="mp-support-lead">
-          Un assistant personnel local, un boîtier qui prend forme, une aventure encore ouverte.
-          Votre avis vérifié mesure l'intérêt pour le projet et nous aide à savoir ce qui compte
-          pour vous.
+          Choisissez « J'aime » ou « J'aime pas » : un e-mail de confirmation vous est envoyé,
+          puis votre carte s'affiche ici.
         </p>
         <ul className="mp-support-benefits" aria-label="Ce que permet un avis vérifié">
-          <li>Une voix comptée une seule fois par adresse e-mail vérifiée, sans compte ni mot de passe.</li>
-          <li>
-            Une carte personnelle numérotée, téléchargeable en PNG et récupérable sur un autre
-            appareil.
-          </li>
-          <li>Un avis que vous pouvez modifier ou retirer à tout moment.</li>
-          <li>Avis positif ou négatif : les deux sont utiles et affichés séparément.</li>
+          <li>1 avis par e-mail vérifié</li>
+          <li>Carte numérotée en PNG</li>
+          <li>Modifiable ou retirable à tout moment</li>
         </ul>
         <p className="mp-support-fine">
-          Votre adresse e-mail n'est jamais affichée sur la carte ni publiquement. Elle sert
-          uniquement à vérifier votre avis et à récupérer votre carte. Envoi des liens par e-mail
-          via Brevo.
+          E-mail jamais affiché. Aucun compte ni mot de passe. Envoi des liens via Brevo.
         </p>
       </div>
 
@@ -809,17 +792,15 @@ export function SupportPanel({
               </button>
               {counts.card ? (
                 <p className="mp-support-recover-note">
-                  Un lien discret par e-mail permet de retrouver votre carte sur un autre
-                  appareil, sans compte.
+                  Retrouvez votre carte sur un autre appareil par e-mail.
                 </p>
               ) : null}
             </div>
           </div>
         ) : ready ? (
           <p className="mp-like-help">
-            Choisissez « J'aime » ou « J'aime pas » : un e-mail de confirmation vous est envoyé,
-            puis votre carte s'affiche directement. Aucun compte ni mot de passe. Cliquez à
-            nouveau sur le même bouton pour retirer votre avis, ou sur l'autre pour en changer.
+            Choisissez un avis : un lien de confirmation arrive par e-mail, puis votre carte
+            s'affiche. Cliquez à nouveau sur le même bouton pour retirer votre avis.
           </p>
         ) : null}
 
