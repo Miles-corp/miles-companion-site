@@ -5,13 +5,12 @@ import {
   ArrowRight,
   BadgeCheck,
   CheckCircle2,
-  HeartHandshake,
-  Lightbulb,
   Mail,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { PublicFooter, PublicHeader, ShareButton } from "../components/PublicChrome";
+import { PublicFooter, PublicHeader } from "../components/PublicChrome";
+import { CardTree } from "../components/CardTree";
 import { SupportPanel } from "../components/SupportPanel";
 import { SupporterCard } from "../components/SupporterCard";
 import { FilmAtmosphere } from "../components/cinematic/FilmAtmosphere";
@@ -25,24 +24,6 @@ import "./cinematic.css";
 const CARD_TITLE = "Ma carte de soutien MILES — Votre voix, votre carte";
 const CARD_DESCRIPTION =
   "Donnez un avis vérifié sur MILES — J'aime ou J'aime pas — et recevez gratuitement votre carte de soutien personnelle numérotée, en PNG. Sans compte, sans mot de passe.";
-
-const STEPS = [
-  {
-    n: "1",
-    title: "Choisissez votre avis",
-    text: "J'aime ou J'aime pas — les deux comptent.",
-  },
-  {
-    n: "2",
-    title: "Confirmez par e-mail",
-    text: "Un lien à usage unique, valable 30 minutes.",
-  },
-  {
-    n: "3",
-    title: "Téléchargez votre carte",
-    text: "Numéro permanent, PNG immédiat, pseudo facultatif.",
-  },
-] as const;
 
 const SAMPLE_CARD = {
   number: "M-EXEM-PLE0",
@@ -125,14 +106,19 @@ export function CardPage() {
               </ul>
               <div className="mp-actions mp-actions--start">
                 <a className="mp-button mp-button--primary" href="#avis">
-                  Donner mon avis
+                  Créer ma carte
                   <ArrowDown size={16} aria-hidden="true" />
                 </a>
-                <Link className="mp-button mp-button--secondary" to="/soutenir">
-                  <HeartHandshake size={16} aria-hidden="true" />
-                  Autres façons de soutenir
-                </Link>
+                <a className="mp-button mp-button--secondary" href="#arborescence">
+                  Voir l'arborescence
+                </a>
               </div>
+              <p className="mp-card-other-link">
+                <Link className="mp-link" to="/soutenir">
+                  Autres façons de soutenir
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </p>
               <p className="mp-note">
                 Votre avis mesure l'intérêt pour MILES ; ce n'est pas un vote officiel du concours
                 INNOVEZ.
@@ -150,9 +136,84 @@ export function CardPage() {
           </div>
         </section>
 
+        <section id="arborescence" className="mp-support-section mp-support-section--alt" aria-labelledby="arborescence-titre">
+          <div className="mp-wrap">
+            <p className="mp-eyebrow" data-reveal>L'arborescence des cartes</p>
+            <h2 id="arborescence-titre" data-split>Chaque carte compte.</h2>
+            <p className="mp-prose" data-reveal>
+              Les cartes de Stan et Adam sont les racines. Chaque avis vérifié ajoute une carte
+              réelle à l'arbre.
+            </p>
+            <CardTree />
+          </div>
+        </section>
+
+        <section id="fondements" className="mp-support-section" aria-labelledby="fondements-titre">
+          <div className="mp-wrap">
+            <p className="mp-eyebrow" data-reveal>Preuves &amp; transparence</p>
+            <h2 id="fondements-titre" data-split>Pourquoi ce système est différent.</h2>
+            <p className="mp-prose" data-reveal>
+              Des mécanismes documentés, un code ouvert, aucune manipulation.
+            </p>
+            <div className="mp-evidence-grid">
+              <article className="mp-evidence-card" data-reveal>
+                <p className="mp-card-kicker">Économie du don</p>
+                <h3>Donner fait du bien — pour de vrai</h3>
+                <p>
+                  L'effet « warm glow » : aider procure une satisfaction en soi, et donner aux
+                  autres améliore le bien-être.
+                </p>
+                <p className="mp-evidence-src">
+                  <a href="https://doi.org/10.2307/2234133" target="_blank" rel="noopener noreferrer">Andreoni, 1990 (DOI)</a>
+                  {" · "}
+                  <a href="https://doi.org/10.1126/science.1150952" target="_blank" rel="noopener noreferrer">Dunn et al., 2008 (DOI)</a>
+                </p>
+              </article>
+              <article className="mp-evidence-card" data-reveal>
+                <p className="mp-card-kicker">Psychologie de l'autonomie</p>
+                <h3>Un choix libre, sans pression</h3>
+                <p>
+                  Autonomie, compétence et lien social nourrissent une motivation durable — pas
+                  besoin de forcer.
+                </p>
+                <p className="mp-evidence-src">
+                  <a href="https://doi.org/10.1207/S15327965PLI1104_01" target="_blank" rel="noopener noreferrer">Deci &amp; Ryan, 2000 (DOI)</a>
+                </p>
+              </article>
+              <article className="mp-evidence-card" data-reveal>
+                <p className="mp-card-kicker">Appropriation &amp; progression</p>
+                <h3>Une carte à vous, des étapes claires</h3>
+                <p>
+                  Un numéro permanent et un pseudo : ce qu'on s'approprie compte davantage ; des
+                  étapes simples aident à avancer.
+                </p>
+                <p className="mp-evidence-src">
+                  <a href="https://doi.org/10.1016/j.jcps.2011.08.002" target="_blank" rel="noopener noreferrer">Norton et al., 2012 (DOI)</a>
+                  {" · "}
+                  <a href="https://doi.org/10.1509/jmkr.43.1.39" target="_blank" rel="noopener noreferrer">Kivetz et al., 2006 (DOI)</a>
+                </p>
+              </article>
+            </div>
+            <div className="mp-method" data-reveal>
+              <p>
+                <strong>Original et ouvert.</strong> Pas de faux témoignages, pas de compte à
+                rebours, pas de spam. Le code et la méthode sont publics :{" "}
+                <a href="https://github.com/Miles-corp/miles-companion-site" target="_blank" rel="noopener noreferrer">GitHub</a>
+                {" · "}
+                <a href="https://github.com/Miles-corp/miles-companion-site/blob/main/docs/refonte-soutien/PSYCHOLOGIE-SOUTIEN.md" target="_blank" rel="noopener noreferrer">sources et méthode</a>
+                .
+              </p>
+              <p>
+                <strong>Stan &amp; Adam.</strong> Deux créateurs identifiés, pas un compte anonyme —
+                leurs cartes sont les racines de l'arbre.
+              </p>
+            </div>
+          </div>
+        </section>
+
         <section id="avis" className="mp-support-section mp-support-section--alt" aria-labelledby="carte-avis">
           <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Votre carte</p>
+            <p className="mp-eyebrow" data-reveal>Créer ma carte</p>
             <h2 id="carte-avis" data-split>Un avis, une carte.</h2>
             <p className="mp-prose" data-reveal>
               Choisissez ci-dessous. Confirmez par e-mail : votre carte s'affiche immédiatement.
@@ -165,61 +226,6 @@ export function CardPage() {
                 Proposer une idée ou voir les idées publiées
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="mp-support-section" aria-labelledby="carte-etapes">
-          <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Comment ça marche</p>
-            <h2 id="carte-etapes" data-split>Trois étapes, moins d'une minute.</h2>
-            <ol className="mp-card-steps">
-              {STEPS.map((step) => (
-                <li key={step.n} className="mp-card-step" data-reveal>
-                  <span className="mp-card-step-n" aria-hidden="true">{step.n}</span>
-                  <div>
-                    <h3>{step.title}</h3>
-                    <p>{step.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="mp-support-section mp-support-section--alt" aria-labelledby="carte-apres">
-          <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Pour aller plus loin</p>
-            <h2 id="carte-apres" data-split>Rien d'obligatoire.</h2>
-            <div className="mp-cards mp-cards--3">
-              <Link className="mp-card mp-card--link" data-reveal to="/#participer">
-                <p className="mp-card-kicker">
-                  <Lightbulb size={13} aria-hidden="true" /> Idées
-                </p>
-                <h3>Proposer une idée</h3>
-                <p>Une amélioration, un usage, un retour.</p>
-                <span className="mp-card-link">
-                  Ouvrir les idées
-                  <ArrowRight size={14} aria-hidden="true" />
-                </span>
-              </Link>
-              <Link className="mp-card mp-card--link" data-reveal to="/soutenir#contribuer">
-                <p className="mp-card-kicker">
-                  <HeartHandshake size={13} aria-hidden="true" /> Contribuer
-                </p>
-                <h3>Aider autrement</h3>
-                <p>Compétences, matériel ou tests.</p>
-                <span className="mp-card-link">
-                  Voir comment contribuer
-                  <ArrowRight size={14} aria-hidden="true" />
-                </span>
-              </Link>
-              <div className="mp-card mp-card--share" data-reveal>
-                <p className="mp-card-kicker">Partager</p>
-                <h3>Faire connaître MILES</h3>
-                <p>Partagez le projet autour de vous.</p>
-                <ShareButton />
-              </div>
             </div>
           </div>
         </section>

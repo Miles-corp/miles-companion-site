@@ -1214,6 +1214,30 @@ export function createApi(options = {}) {
     return json({ card });
   }
 
+  /**
+   * Arborescence publique des cartes de soutien.
+   * Ne renvoie que des données déjà publiques sur la carte (numéro, pseudo
+   * facultatif, date de confirmation) : jamais d'e-mail, de hash ni de choix
+   * d'avis. Liste triée par date de confirmation croissante, plafonnée à 300.
+   */
+  async function handleCardsGet(request, context) {
+    const blobs = getBlobs();
+    await consumeRateLimit(blobs, "read", clientIp(request, context), RATE_LIMITS.read);
+    const keys = await listKeys(blobs, CARD_KEY_PREFIX);
+    const cards = [];
+    for (const key of keys) {
+      if (!key.startsWith(CARD_KEY_PREFIX)) continue;
+      const parsed = parseStoredJson(await blobs.get(key).catch(() => null));
+      if (!parsed || typeof parsed !== "object" || typeof parsed.number !== "string") continue;
+      const pub = publicCard(parsed);
+      if (pub && pub.active) cards.push(pub);
+    }
+    cards.sort((a, b) => (Number(a.confirmedAt) || 0) - (Number(b.confirmedAt) || 0));
+    const total = cards.length;
+    const capped = cards.slice(-300);
+    return json({ total, cards: capped });
+  }
+
   async function handleCardPseudoPost(request, context) {
     assertSameSite(request);
     const blobs = getBlobs();
@@ -2241,6 +2265,11 @@ export function createApi(options = {}) {
 
       if (path === "/api/card") {
         if (method === "GET") return await handleCardGet(request, context);
+        throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
+      }
+
+      if (path === "/api/cards") {
+        if (method === "GET") return await handleCardsGet(request, context);
         throw new HttpError(405, "Méthode non autorisée.", { allow: "GET" });
       }
 

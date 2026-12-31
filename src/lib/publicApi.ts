@@ -22,6 +22,11 @@ export interface SupporterCardData {
   active?: boolean;
 }
 
+export interface CardTreeData {
+  total: number;
+  cards: SupporterCardData[];
+}
+
 export interface VoteCounts {
   up: number;
   down: number;
@@ -319,6 +324,11 @@ function postJson<T>(url: string, body?: unknown): Promise<T> {
 
 export function fetchVotes(): Promise<VoteCounts> {
   return jsonRequest<VoteCounts>("/api/vote");
+}
+
+/** Arborescence publique des cartes de soutien (numéro, pseudo, date uniquement). */
+export function fetchCards(): Promise<CardTreeData> {
+  return jsonRequest<CardTreeData>("/api/cards");
 }
 
 /** Enregistre, modifie ou retire (« none ») l'avis de l'identité vérifiée. */
