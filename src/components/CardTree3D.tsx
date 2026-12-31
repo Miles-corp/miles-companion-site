@@ -47,11 +47,11 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   const BASE_H = 320;
   ctx.scale(CARD_W / BASE_W, CARD_H / BASE_H);
 
-  // fond
+  // fond translucide (effet verre/acrylique : la lumière et l'arrière-plan traversent)
   const bg = ctx.createLinearGradient(0, 0, BASE_W, BASE_H);
-  bg.addColorStop(0, "#12203d");
-  bg.addColorStop(0.55, "#0b1428");
-  bg.addColorStop(1, "#070b16");
+  bg.addColorStop(0, "rgba(20, 40, 78, 0.72)");
+  bg.addColorStop(0.55, "rgba(9, 18, 38, 0.68)");
+  bg.addColorStop(1, "rgba(5, 9, 20, 0.78)");
   ctx.fillStyle = bg;
   roundRect(ctx, 4, 4, BASE_W - 8, BASE_H - 8, 34);
   ctx.fill();
@@ -152,9 +152,10 @@ interface SceneCardProps {
   scale?: number;
   phase?: number;
   float?: boolean;
+  glass?: boolean;
 }
 
-function SceneCard({ texture, position, rotation = [0, 0, 0], scale = 1, phase = 0, float = false }: SceneCardProps) {
+function SceneCard({ texture, position, rotation = [0, 0, 0], scale = 1, phase = 0, float = false, glass = false }: SceneCardProps) {
   const ref = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (!float || !ref.current) return;
@@ -164,31 +165,39 @@ function SceneCard({ texture, position, rotation = [0, 0, 0], scale = 1, phase =
   });
   return (
     <group ref={ref} position={position} rotation={rotation} scale={scale}>
-      {/* Corps physique de la carte : composite sombre, vernis, reflets d'environnement */}
-      <RoundedBox args={[1.04, 0.69, 0.045]} radius={0.07} smoothness={4}>
+      {/* Corps acrylique/verre : épaisseur réelle, vernis, reflets d'environnement */}
+      <RoundedBox args={[1.04, 0.69, 0.055]} radius={0.07} smoothness={4}>
         <meshPhysicalMaterial
-          color="#0b1428"
-          metalness={0.72}
-          roughness={0.28}
+          color={glass ? "#6fa8f5" : "#1d3f73"}
+          metalness={0.08}
+          roughness={0.07}
           clearcoat={1}
-          clearcoatRoughness={0.18}
-          envMapIntensity={1.25}
+          clearcoatRoughness={0.05}
+          envMapIntensity={1.65}
+          transparent
+          opacity={glass ? 0.44 : 0.30}
+          transmission={glass ? 0.45 : 0}
+          thickness={glass ? 0.4 : 0}
+          ior={1.46}
+          depthWrite={false}
         />
       </RoundedBox>
-      {/* Face imprimée, légèrement lumineuse pour rester lisible */}
-      <mesh position={[0, 0, 0.0238]}>
+      {/* Face imprimée translucide, légèrement lumineuse pour rester lisible */}
+      <mesh position={[0, 0, 0.0292]}>
         <planeGeometry args={[1, CARD_H / CARD_W]} />
         <meshPhysicalMaterial
           map={texture}
           emissiveMap={texture}
           emissive="#ffffff"
-          emissiveIntensity={0.32}
-          roughness={0.36}
-          metalness={0.2}
-          clearcoat={0.55}
-          clearcoatRoughness={0.22}
-          envMapIntensity={0.9}
+          emissiveIntensity={0.3}
+          roughness={0.22}
+          metalness={0.08}
+          clearcoat={0.75}
+          clearcoatRoughness={0.12}
+          envMapIntensity={1.05}
           side={THREE.DoubleSide}
+          transparent
+          opacity={0.97}
           toneMapped={false}
         />
       </mesh>
@@ -208,67 +217,164 @@ function CameraRig() {
   return null;
 }
 
-const BRANCH_CURVES: ReadonlyArray<{ p0: [number, number, number]; p1: [number, number, number]; p2: [number, number, number] }> = [
-  { p0: [0, 0.35, 0], p1: [1.2, 0.9, 0.2], p2: [2.7, 1.7, 0.3] },
-  { p0: [0, 0.7, 0], p1: [-1.3, 1.1, 0.1], p2: [-2.6, 1.9, 0.25] },
-  { p0: [0, 1.15, 0], p1: [0.9, 1.9, -0.15], p2: [1.9, 2.8, -0.2] },
-  { p0: [0, 1.45, 0], p1: [-0.9, 2.1, -0.1], p2: [-1.8, 2.9, -0.15] },
-  { p0: [0, 0.1, 0], p1: [0.6, 0.4, -0.4], p2: [1.5, 0.65, -0.7] },
-];
+interface TreeBranch {
+  geo: THREE.TubeGeometry;
+  color: string;
+  emissive: string;
+  intensity: number;
+  roughness: number;
+}
 
-function Trunk({ founders }: { founders: Array<{ x: number; y: number; z: number; accent: string }> }) {
-  const geometries = useMemo(() => {
-    const trunkCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, -2.55, 0),
-      new THREE.Vector3(0.1, -1.7, 0),
-      new THREE.Vector3(-0.07, -0.7, 0),
-      new THREE.Vector3(0.06, 0.5, 0),
-      new THREE.Vector3(0, 1.7, 0),
-      new THREE.Vector3(0, 2.75, 0),
+interface TreeAnchor {
+  pos: [number, number, number];
+  base: [number, number, number];
+  accent: string;
+}
+
+interface OrganicTreeData {
+  branches: TreeBranch[];
+  anchors: TreeAnchor[];
+}
+
+function seededRandom(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** Arbre organique déterministe : tronc torsadé, racines, 12 branches et 36 rameaux (supports des cartes). */
+function buildOrganicTree(): OrganicTreeData {
+  const rnd = seededRandom(20261231);
+  const branches: TreeBranch[] = [];
+  const anchors: TreeAnchor[] = [];
+
+  const trunkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -2.6, 0),
+    new THREE.Vector3(0.14, -2.05, 0.04),
+    new THREE.Vector3(-0.1, -1.35, -0.03),
+    new THREE.Vector3(0.1, -0.65, 0.05),
+    new THREE.Vector3(-0.06, 0.05, 0),
+    new THREE.Vector3(0.08, 0.78, -0.04),
+    new THREE.Vector3(-0.03, 1.5, 0),
+    new THREE.Vector3(0.02, 2.2, 0),
+  ]);
+  branches.push({
+    geo: new THREE.TubeGeometry(trunkCurve, 80, 0.072, 12, false),
+    color: "#16305a",
+    emissive: "#1b4c9c",
+    intensity: 0.5,
+    roughness: 0.24,
+  });
+
+  // Racines organiques qui ancrent l'arbre
+  for (let i = 0; i < 7; i += 1) {
+    const angle = (i / 7) * Math.PI * 2 + rnd() * 0.5;
+    const dx = Math.sin(angle);
+    const dz = Math.cos(angle);
+    const length = 1.5 + rnd() * 0.8;
+    const rootCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(dx * 0.08, -2.28, dz * 0.08),
+      new THREE.Vector3(dx * length * 0.4, -2.48, dz * length * 0.4),
+      new THREE.Vector3(dx * length * 0.78, -2.63, dz * length * 0.78),
+      new THREE.Vector3(dx * length, -2.78, dz * length),
     ]);
-    const trunk = new THREE.TubeGeometry(trunkCurve, 64, 0.052, 10, false);
-    const branches = BRANCH_CURVES.map((b) => {
-      const curve = new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(...b.p0),
-        new THREE.Vector3(...b.p1),
-        new THREE.Vector3(...b.p2),
-      );
-      return new THREE.TubeGeometry(curve, 32, 0.024, 8, false);
+    branches.push({
+      geo: new THREE.TubeGeometry(rootCurve, 28, 0.028, 8, false),
+      color: "#112546",
+      emissive: ACCENTS[i % ACCENTS.length],
+      intensity: 0.22,
+      roughness: 0.32,
     });
-    return { trunk, branches };
-  }, []);
-  useEffect(
-    () => () => {
-      geometries.trunk.dispose();
-      geometries.branches.forEach((g) => g.dispose());
-    },
-    [geometries],
-  );
+  }
 
+  const limbCount = 12;
+  for (let i = 0; i < limbCount; i += 1) {
+    const t0 = 0.2 + (i / limbCount) * 0.7;
+    const origin = trunkCurve.getPoint(t0);
+    const az = i * 2.39996 + 0.35 + (rnd() - 0.5) * 0.35;
+    const dir = new THREE.Vector3(Math.sin(az), 0, Math.cos(az));
+    const length = 1.55 + rnd() * 0.8 + (1 - t0) * 0.35;
+    const lift = 0.55 + rnd() * 0.45 + t0 * 0.45;
+    const p1 = origin
+      .clone()
+      .addScaledVector(dir, length * 0.32)
+      .add(new THREE.Vector3(0, 0.18 + rnd() * 0.16, 0));
+    const p2 = origin
+      .clone()
+      .addScaledVector(dir, length * 0.68)
+      .add(new THREE.Vector3(0, lift * 0.58, 0));
+    const p3 = origin
+      .clone()
+      .addScaledVector(dir, length)
+      .add(new THREE.Vector3(0, lift, 0));
+    const limbCurve = new THREE.CatmullRomCurve3([origin, p1, p2, p3]);
+    const limbAccent = ACCENTS[i % ACCENTS.length];
+    branches.push({
+      geo: new THREE.TubeGeometry(limbCurve, 32, 0.036, 8, false),
+      color: "#14305c",
+      emissive: limbAccent,
+      intensity: 0.24,
+      roughness: 0.28,
+    });
+
+    // Trois rameaux par branche : chacun porte une carte (36 emplacements).
+    for (let j = 0; j < 3; j += 1) {
+      const tTwig = 0.56 + j * 0.16;
+      const start = limbCurve.getPoint(tTwig);
+      const sideAngle = az + (j - 1) * 0.72 + (rnd() - 0.5) * 0.35;
+      const sideDir = new THREE.Vector3(Math.sin(sideAngle), 0, Math.cos(sideAngle));
+      const twigLen = 0.42 + rnd() * 0.4;
+      const end = start
+        .clone()
+        .addScaledVector(sideDir, twigLen)
+        .add(new THREE.Vector3(0, 0.16 + rnd() * 0.24, 0));
+      const mid = start
+        .clone()
+        .lerp(end, 0.5)
+        .add(new THREE.Vector3((rnd() - 0.5) * 0.12, 0.08, (rnd() - 0.5) * 0.12));
+      const twigCurve = new THREE.CatmullRomCurve3([start, mid, end]);
+      const twigAccent = ACCENTS[(i + j) % ACCENTS.length];
+      branches.push({
+        geo: new THREE.TubeGeometry(twigCurve, 18, 0.016, 6, false),
+        color: "#12294e",
+        emissive: twigAccent,
+        intensity: 0.32,
+        roughness: 0.26,
+      });
+      anchors.push({
+        pos: [end.x, end.y, end.z],
+        base: [start.x, start.y, start.z],
+        accent: twigAccent,
+      });
+    }
+  }
+
+  // Trie par hauteur pour que la progression des cartes suive la canopée.
+  anchors.sort((a, b) => a.pos[1] - b.pos[1]);
+  return { branches, anchors };
+}
+
+function OrganicTree({
+  tree,
+  founders,
+}: {
+  tree: OrganicTreeData;
+  founders: Array<{ x: number; y: number; z: number; accent: string }>;
+}) {
   return (
     <group>
-      <mesh geometry={geometries.trunk}>
-        <meshPhysicalMaterial
-          color="#16305a"
-          metalness={0.72}
-          roughness={0.24}
-          clearcoat={1}
-          clearcoatRoughness={0.16}
-          emissive="#1b4c9c"
-          emissiveIntensity={0.55}
-          envMapIntensity={1.25}
-        />
-      </mesh>
-      {geometries.branches.map((geo, i) => (
-        <mesh key={`branch-${i}`} geometry={geo}>
+      {tree.branches.map((b, i) => (
+        <mesh key={`branch-${i}`} geometry={b.geo}>
           <meshPhysicalMaterial
-            color="#12294e"
-            metalness={0.72}
-            roughness={0.26}
+            color={b.color}
+            metalness={0.68}
+            roughness={b.roughness}
             clearcoat={1}
             clearcoatRoughness={0.18}
-            emissive={ACCENTS[i % ACCENTS.length]}
-            emissiveIntensity={0.42}
+            emissive={b.emissive}
+            emissiveIntensity={b.intensity}
             envMapIntensity={1.2}
           />
         </mesh>
@@ -299,7 +405,14 @@ function Trunk({ founders }: { founders: Array<{ x: number; y: number; z: number
 
 function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: number }) {
   const display = useMemo(() => cards.slice(-MAX_CARDS), [cards]);
+  const tree = useMemo(() => buildOrganicTree(), []);
   const canopyRef = useRef<THREE.Group>(null);
+  useEffect(
+    () => () => {
+      tree.branches.forEach((b) => b.geo.dispose());
+    },
+    [tree],
+  );
 
   const specs = useMemo<Array<{ spec: CardSpec; card?: SupporterCardData; index: number }>>(() => {
     const list: Array<{ spec: CardSpec; card?: SupporterCardData; index: number }> = [];
@@ -393,9 +506,9 @@ function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: num
         <ringGeometry args={[1.55, 1.57, 96]} />
         <meshBasicMaterial color="#7bb8ff" transparent opacity={0.22} />
       </mesh>
-      <Trunk founders={foundersPositions} />
+      <OrganicTree tree={tree} founders={foundersPositions} />
 
-      {/* Cartes fondatrices : racines de l'arbre */}
+      {/* Cartes fondatrices : racines de l'arbre (verre/acrylique) */}
       {FOUNDERS.map((founder, i) => {
         const pos = foundersPositions[i];
         return (
@@ -405,6 +518,7 @@ function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: num
             position={[pos.x, pos.y, pos.z]}
             rotation={[0, i === 0 ? 0.26 : -0.26, i === 0 ? 0.025 : -0.025]}
             scale={1.38}
+            glass
           />
         );
       })}
@@ -427,31 +541,30 @@ function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: num
           let position: [number, number, number];
           let rotation: [number, number, number];
           let scale: number;
+          let connectorFrom: [number, number, number] | null = null;
           if (n === 1) {
             position = [0, 0.35, 1.35];
             rotation = [0, 0, 0];
             scale = 1.15;
           } else {
-            const t = i / Math.max(1, n - 1);
-            const angle = i * 2.39996 + 0.55;
-            const radius = n <= 6 ? 2.05 : 2.25 + (i % 3) * 0.32;
-            const x = Math.sin(angle) * radius;
-            const y = -0.85 + t * 4.05;
-            const z = Math.cos(angle) * radius * 0.5 + 0.15;
-            position = [x, y, z];
-            rotation = [Math.sin(angle) * 0.05, x * 0.22, Math.sin(angle) * 0.045];
-            scale = n > 24 ? 0.62 : n > 12 ? 0.72 : 0.86;
+            const anchors = tree.anchors;
+            const anchorIndex = Math.min(
+              anchors.length - 1,
+              Math.floor(((i + 0.5) * anchors.length) / n),
+            );
+            const anchor = anchors[anchorIndex];
+            position = anchor.pos;
+            const outward = Math.atan2(anchor.pos[0], anchor.pos[2] + 2.8);
+            rotation = [Math.sin(i * 1.3) * 0.035, outward * 0.9, Math.sin(i * 0.9) * 0.03];
+            scale = n > 24 ? 0.62 : n > 12 ? 0.72 : 0.84;
+            connectorFrom = anchor.base;
           }
           const accent = ACCENTS[index % ACCENTS.length];
           return (
             <group key={spec.number}>
-              <GlowLine
-                from={[0, position[1] * 0.55 - 0.4, 0]}
-                mid={[position[0] * 0.55, position[1] * 0.78, position[2] * 0.55]}
-                to={position}
-                accent={accent}
-                opacity={0.24}
-              />
+              {connectorFrom ? (
+                <GlowLine from={connectorFrom} to={position} accent={accent} opacity={0.28} />
+              ) : null}
               <SceneCard
                 texture={textures.cardTextures[i]}
                 position={position}
