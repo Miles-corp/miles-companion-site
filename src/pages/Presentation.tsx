@@ -160,7 +160,7 @@ export function PresentationPage() {
       loaded,
       minDelay,
       preload("/assets/img/box-hero-transparent.png"),
-      preload("/assets/miles-logo.png"),
+      preload("/assets/miles-logo-64.png"),
     ])
       .then(
         () =>
@@ -363,7 +363,6 @@ export function PresentationPage() {
                 as="a"
                 href="#recit"
                 onClick={handleDiscover}
-                aria-pressed={guided}
                 color="#5aa7ff"
                 trailColor="#a78bfa"
                 backgroundColor="rgba(9,13,26,0.78)"
@@ -796,7 +795,7 @@ export function PresentationPage() {
       </div>
       {!ready ? (
         <div className="mp-preload" role="status" aria-label="Préparation de votre site">
-          <img src="/assets/miles-logo.png" alt="" width={36} height={36} />
+          <img src="/assets/miles-logo-64.png" alt="" width={36} height={36} />
           <span>Préparation de votre site et de ses animations…</span>
         </div>
       ) : null}

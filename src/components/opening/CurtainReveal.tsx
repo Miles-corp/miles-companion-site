@@ -81,6 +81,7 @@ export function CurtainReveal({
   inline?: boolean;
   start?: boolean;
 }) {
+  const [reducedMotion] = useState(prefersReducedMotion);
   const [ready, setReady] = useState(false);
   const [wordReady, setWordReady] = useState(false);
   const [bootTimedOut, setBootTimedOut] = useState(false);
@@ -486,7 +487,7 @@ export function CurtainReveal({
     [onSkip, onAlmostOpen, reveal, finish],
   );
 
-  const filmActive = filmMode !== "failed";
+  const filmActive = !reducedMotion && filmMode !== "failed";
 
   return (
     <>
@@ -494,21 +495,27 @@ export function CurtainReveal({
       ref={gateRef}
       className={`mc-gate${inline ? " mc-gate--inline" : ""}${filmActive ? " mc-gate--film" : ""}`}
       data-ready={ready ? "true" : undefined}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Ouverture MILES"
-      tabIndex={-1}
+      role={inline ? undefined : "dialog"}
+      aria-modal={inline ? undefined : true}
+      aria-label={inline ? undefined : "Ouverture MILES"}
+      tabIndex={inline ? undefined : -1}
     >
-      <a className="mc-skip" href="#mp-contenu" onClick={skip}>
-        Passer l'ouverture
-      </a>
+      {!inline ? (
+        <a className="mc-skip" href="#mp-contenu" onClick={skip}>
+          Passer l'ouverture
+        </a>
+      ) : null}
 
       <div className="mc-orbit" ref={orbitRef} aria-hidden="true">
         <span className="mc-orbit-disc" />
       </div>
       <div className="mc-word-glow" ref={wordGlowRef} aria-hidden="true" />
       <div className="mc-word-stage" ref={wordStageRef} aria-hidden="true">
-        {filmMode !== "failed" ? (
+        {reducedMotion ? (
+          <div className="mc-word-fallback">
+            <Word wordRef={wordRef} lRef={lRef} />
+          </div>
+        ) : filmMode !== "failed" ? (
           <video
             ref={videoRef}
             className="mc-word-video"

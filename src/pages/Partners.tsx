@@ -573,7 +573,7 @@ export function PartnersPage() {
             <div className="mp-press">
               <div className="mp-press-preview" data-reveal>
                 <figure>
-                  <img src="/assets/miles-logo.png" alt="Logo MILES" width={1024} height={1024} loading="lazy" />
+                  <img src="/icons/icon-192.png" alt="Logo MILES" width={192} height={192} loading="lazy" />
                   <figcaption>Logo officiel</figcaption>
                 </figure>
                 <figure>

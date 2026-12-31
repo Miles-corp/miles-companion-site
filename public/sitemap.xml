@@ -2,26 +2,26 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://miles-companion.netlify.app/</loc>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://miles-companion.netlify.app/assets/img/real-front-960.webp</image:loc>
+      <image:loc>https://miles-companion.netlify.app/assets/img/box-hero-light-960.webp</image:loc>
       <image:title>Prototype Miles Box en impression 3D</image:title>
       <image:caption>Photo réelle du prototype bleu Miles Box, avec son monogramme MILES et son ouverture avant.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://miles-companion.netlify.app/assets/img/real-top-960.webp</image:loc>
+      <image:loc>https://miles-companion.netlify.app/assets/img/box-lid-light-960.webp</image:loc>
       <image:title>Capot du prototype Miles Box</image:title>
       <image:caption>Photo réelle du capot : monogramme MILES en relief, deux fentes, passage rond et ouverture carrée.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://miles-companion.netlify.app/assets/img/real-open-960.webp</image:loc>
+      <image:loc>https://miles-companion.netlify.app/assets/img/box-inside-light-960.webp</image:loc>
       <image:title>Boîtier Miles Box ouvert</image:title>
       <image:caption>Photo réelle de la coque creuse et de son capot posés côte à côte.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://miles-companion.netlify.app/assets/img/box-angle-studio-960.webp</image:loc>
+      <image:loc>https://miles-companion.netlify.app/assets/img/box-detail-light-960.webp</image:loc>
       <image:title>Rendu studio du prototype Miles Box</image:title>
       <image:caption>Rendu studio du prototype bleu vu de trois quarts, capot refermé.</image:caption>
     </image:image>
@@ -43,6 +43,18 @@
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://miles-companion.netlify.app/soutenir</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://miles-companion.netlify.app/apercu</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://miles-companion.netlify.app/confidentialite</loc>

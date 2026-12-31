@@ -24,5 +24,7 @@ jobs:
         run: npm run build
         env:
           VITE_PUBLIC_COPY: "1"
-      - name: Audit dépendances (informatif)
+      - name: Audit dépendances de production (bloquant high/critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit dépendances de développement (informatif)
         run: npm audit --audit-level=high || true

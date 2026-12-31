@@ -46,7 +46,7 @@ export function PublicHeader({ variant }: { variant: "home" | "support" | "card"
     <header className={`mp-top${scrolled ? " is-scrolled" : ""}`} ref={headerRef}>
       <div className="mp-top-inner">
         <Link className="mp-brand" to="/" aria-label="MILES, accueil">
-          <img src="/assets/miles-logo.png" alt="" width={40} height={40} />
+          <img src="/assets/miles-logo-64.png" alt="" width={40} height={40} />
           <span>MILES</span>
         </Link>
         <nav className="mp-nav" aria-label="Navigation principale">
@@ -130,7 +130,7 @@ export function PublicFooter() {
     <footer className="mp-footer">
       <div className="mp-wrap mp-footer-inner">
         <div className="mp-footer-brand">
-          <img src="/assets/miles-logo.png" alt="" width={38} height={38} />
+          <img src="/assets/miles-logo-64.png" alt="" width={38} height={38} />
           <div>
             <strong>MILES</strong>
             <span>par Milescorp</span>

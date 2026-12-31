@@ -2541,6 +2541,7 @@ button.mp-partner-cta {
 .mp-chip {
   display: inline-flex;
   align-items: center;
+  min-height: 32px;
   gap: 8px;
   padding: 10px 16px;
   border-radius: 999px;
@@ -2563,7 +2564,17 @@ button.mp-partner-cta {
   transform: translateY(-2px);
   border-color: rgba(148, 180, 255, 0.5);
   color: #ffffff;
-  outline: none;
+}
+
+.mp-chip:focus-visible {
+  outline: 2px solid #7bb8ff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .mp-chip {
+    min-height: 44px;
+  }
 }
 
 .mp-chip.is-active {

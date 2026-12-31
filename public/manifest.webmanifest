@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Miles Companion — Miles Box",
-  "short_name": "Miles",
-  "description": "Miles Box, le prototype d'assistant IA local de Milescorp : visuels retouchés en studio, cockpit local, mémoire sur la box.",
+  "name": "MILES — assistant personnel local",
+  "short_name": "MILES",
+  "description": "MILES, assistant personnel local imaginé par Stan et Adam : la Miles Box, Miles Companion et le site public.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "/",

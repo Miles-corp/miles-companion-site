@@ -173,7 +173,7 @@ export function Soundtrack({
   /** Crée un élément audio (« deck ») avec son gestionnaire de fin de piste. */
   const makeDeck = useCallback(() => {
     const deck = new Audio();
-    deck.preload = "auto";
+    deck.preload = "metadata";
     deck.volume = 0;
     deck.setAttribute("playsinline", "true");
     deck.onended = () => {

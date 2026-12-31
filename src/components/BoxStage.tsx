@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MutableRefObject, PointerEvent as ReactPointerEvent } from "react";
 import type { BufferGeometry, Material, Mesh, Object3D, Vector3, WebGLRenderer } from "three";
 import { Pause, Play, RotateCcw } from "lucide-react";
@@ -147,6 +147,7 @@ export function BoxStage({
   autoRotate = false,
 }: BoxStageProps) {
   const isFilm = variant === "film";
+  const aideId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -1021,7 +1022,7 @@ export function BoxStage({
           role="group"
           tabIndex={interactive ? 0 : -1}
           aria-label="Boîtier Miles Box en 3D"
-          aria-describedby="mp-box-aide"
+          aria-describedby={aideId}
           onPointerDown={interactive ? onPointerDown : undefined}
           onPointerMove={interactive ? onPointerMove : undefined}
           onPointerUp={interactive ? endDrag : undefined}
@@ -1033,12 +1034,12 @@ export function BoxStage({
         </div>
       </div>
       {isFilm ? (
-        <p id="mp-box-aide" className="mv-sr">
+        <p id={aideId} className="mv-sr">
           {hint}
         </p>
       ) : (
         <div className="mp-box-meta">
-          <p id="mp-box-aide" className="mp-box-hint">
+          <p id={aideId} className="mp-box-hint">
             {hint}
           </p>
           {interactive ? (

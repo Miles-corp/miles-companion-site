@@ -170,7 +170,7 @@ export function ConnectBoxPage() {
                 autoComplete="off"
                 spellCheck={false}
                 inputMode="url"
-                className="min-w-0 flex-1 rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/10 dark:bg-white/[0.04]"
+                className="min-w-0 flex-1 rounded-2xl border border-slate-900/10 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/10 dark:bg-white/[0.04]"
               />
               <button
                 type="submit"
