@@ -30,7 +30,7 @@ type PlansData = {
   accounts?: Array<{ account_id: string; username: string; display_name: string; role: string; subscription: { plan_id: string; status: string } | null }>;
 };
 
-const PROVIDERS = ["groq", "gemini", "openai", "anthropic", "mistral"];
+const PROVIDERS = ["groq", "gemini", "openai", "anthropic", "mistral", "openai_compat"];
 
 function priceLabel(cents: number): string {
   return cents === 0 ? "Gratuit" : `${(cents / 100).toFixed(2).replace(".", ",")} €`;
@@ -164,7 +164,7 @@ export function PlansPage() {
         {data && data.providers_available.length > 0 ? (
           <p className="mt-3 text-xs text-ink-faint">Fournisseurs configurés sur la box : {data.providers_available.join(", ")}.</p>
         ) : (
-          <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">Aucune clé API configurée pour l'instant : un administrateur doit en ajouter une ci-dessous.</p>
+          <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">Aucun fournisseur configuré pour l'instant : activez l'IA locale (Ollama) ou ajoutez une clé API ci-dessous.</p>
         )}
       </section>
 
