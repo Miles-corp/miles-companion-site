@@ -1,4 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { FOUNDERS } from "../content/founders";
 import { fetchCards } from "../lib/publicApi";
 import type { CardTreeData, SupporterCardData } from "../lib/publicApi";
@@ -78,11 +79,34 @@ function canUseWebGL3D(): boolean {
   try {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
     const canvas = document.createElement("canvas");
-    return Boolean(
-      window.WebGLRenderingContext && (canvas.getContext("webgl2") || canvas.getContext("webgl")),
-    );
+    const gl = window.WebGLRenderingContext
+      ? (canvas.getContext("webgl2") || canvas.getContext("webgl"))
+      : null;
+    if (!gl) return false;
+    // Libère immédiatement le contexte de test (évite un contexte WebGL fantôme).
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
   } catch {
     return false;
+  }
+}
+
+class CardTreeErrorBoundary extends Component<
+  { fallback: ReactNode; onError?: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  componentDidCatch(): void {
+    this.props.onError?.();
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
 
@@ -190,7 +214,11 @@ export function useCardTreeData(): CardTreeState {
   const [is3D, setIs3D] = useState(false);
 
   useEffect(() => {
-    setIs3D(canUseWebGL3D());
+    const update = () => setIs3D(canUseWebGL3D());
+    update();
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    mq?.addEventListener?.("change", update);
+    return () => mq?.removeEventListener?.("change", update);
   }, []);
 
   const load = useCallback(async () => {
@@ -227,19 +255,32 @@ export function useCardTreeData(): CardTreeState {
  */
 export function CardTreeBackdrop({ data, day }: { data: CardTreeState; day: boolean }) {
   const leaves = useMemo(() => buildLeaves(data.cards), [data.cards]);
+  const [failed3D, setFailed3D] = useState(false);
+  useEffect(() => {
+    setFailed3D(false);
+  }, [data.is3D]);
+  const use3D = data.is3D && !failed3D;
+  const svgFallback = <CardTreeSvg leaves={leaves} total={data.total} />;
   return (
     <div
-      className={`mp-tree-backdrop${data.is3D ? " mp-tree-backdrop--3d" : " mp-tree-backdrop--svg"}`}
+      className={`mp-tree-backdrop${use3D ? " mp-tree-backdrop--3d" : " mp-tree-backdrop--svg"}`}
       data-day={day ? "true" : "false"}
       aria-hidden="true"
     >
       <div className="mp-tree-backdrop-scrim" />
-      {data.is3D ? (
-        <Suspense fallback={null}>
-          <CardTree3D cards={data.cards} total={data.total} day={day} />
-        </Suspense>
+      {use3D ? (
+        <CardTreeErrorBoundary fallback={svgFallback} onError={() => setFailed3D(true)}>
+          <Suspense fallback={null}>
+            <CardTree3D
+              cards={data.cards}
+              total={data.total}
+              day={day}
+              onFallback={() => setFailed3D(true)}
+            />
+          </Suspense>
+        </CardTreeErrorBoundary>
       ) : (
-        <CardTreeSvg leaves={leaves} total={data.total} />
+        svgFallback
       )}
     </div>
   );

@@ -54,6 +54,11 @@ export function CardPage() {
   const handleCardReady = useCallback(() => setDay(true), []);
 
   useEffect(() => {
+    document.body.classList.add("mp-card-page");
+    return () => document.body.classList.remove("mp-card-page");
+  }, []);
+
+  useEffect(() => {
     const base = siteBase();
     applySeo({
       title: CARD_TITLE,
@@ -85,7 +90,7 @@ export function CardPage() {
         <PublicHeader variant="card" />
 
         {/* ACTE 1 — HERO */}
-        <section id="mp-hero" className="mp-support-hero mp-card-hero mp-card-act mp-card-act--hero" aria-labelledby="carte-titre">
+        <section id="mp-hero" tabIndex={-1} className="mp-support-hero mp-card-hero mp-card-act mp-card-act--hero" aria-labelledby="carte-titre">
           <div className="mp-wrap mp-card-hero-grid">
             <div className="mp-card-hero-copy mp-card-glass">
               <p className="mp-eyebrow">

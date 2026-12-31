@@ -7367,7 +7367,7 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
 
 .mp-tree-backdrop[data-day="true"] .mp-tree-backdrop-scrim {
   background:
-    linear-gradient(180deg, rgba(6, 12, 22, 0.46) 0%, rgba(6, 12, 22, 0.05) 22%, rgba(6, 12, 22, 0.03) 58%, rgba(6, 12, 22, 0.4) 100%);
+    linear-gradient(180deg, rgba(6, 12, 22, 0.22) 0%, rgba(6, 12, 22, 0.03) 20%, rgba(6, 12, 22, 0.02) 58%, rgba(6, 12, 22, 0.34) 100%);
 }
 
 .mp-tree-backdrop--svg .mp-tree-svg {
@@ -7423,8 +7423,6 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
   box-shadow:
     0 30px 80px -42px rgba(0, 0, 0, 0.92),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
-  backdrop-filter: blur(12px) saturate(130%);
   transition: border-color 1.2s ease, background 1.2s ease;
 }
 
@@ -7443,23 +7441,39 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
 }
 
 .mp--card-immersive .mp-card-hero-grid {
-  grid-template-columns: minmax(0, 500px) minmax(0, 360px);
+  grid-template-columns: minmax(0, 460px) minmax(0, 340px);
   justify-content: space-between;
-  gap: clamp(24px, 6vw, 96px);
+  gap: clamp(24px, 5vw, 72px);
   align-items: center;
 }
 
 .mp--card-immersive .mp-card-hero-copy h1 {
-  font-size: clamp(2.35rem, 4.4vw, 4rem);
-  line-height: 1.02;
+  font-size: clamp(1.75rem, 2.5vw, 2.3rem);
+  line-height: 1.05;
+}
+
+.mp--card-immersive .mp-card-benefits {
+  margin: 12px 0 16px;
+}
+
+.mp--card-immersive .mp-card-hero-copy .mp-lead {
+  margin-bottom: 10px;
 }
 
 .mp--card-immersive .mp-card-hero-copy.mp-card-glass {
-  background: linear-gradient(155deg, rgba(6, 12, 24, 0.72), rgba(3, 7, 15, 0.52));
+  padding: clamp(20px, 2.4vw, 32px);
 }
 
 .mp--card-immersive .mp-card-preview.mp-card-glass {
-  background: linear-gradient(155deg, rgba(6, 12, 24, 0.62), rgba(3, 7, 15, 0.44));
+  padding: clamp(14px, 1.8vw, 22px);
+}
+
+.mp--card-immersive .mp-card-hero-copy.mp-card-glass {
+  background: linear-gradient(155deg, rgba(6, 12, 24, 0.88), rgba(3, 7, 15, 0.76));
+}
+
+.mp--card-immersive .mp-card-preview.mp-card-glass {
+  background: linear-gradient(155deg, rgba(6, 12, 24, 0.82), rgba(3, 7, 15, 0.68));
 }
 
 .mp-card-hero-copy.mp-card-glass {
@@ -7516,7 +7530,7 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
 
 .mp-card-tree-layout > .mp-card-act-head.mp-card-glass,
 .mp-card-create-layout > .mp-card-act-head.mp-card-glass {
-  max-width: min(600px, 100%);
+  max-width: min(520px, 100%);
 }
 
 .mp-card-act--tree .mp-card-act-head h2,
@@ -7735,5 +7749,63 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
 
   .mp-tree-info .mp-tree-list {
     max-height: 104px;
+  }
+}
+
+
+/* Bandeau son compact sur /carte pour ne pas concurrencer les CTA */
+body.mp-card-page .mp-sound-banner {
+  left: auto;
+  right: clamp(12px, 2vw, 24px);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: none;
+  width: auto;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 9px 14px;
+  border-radius: 999px;
+  gap: 9px;
+}
+
+body.mp-card-page .mp-sound-banner:hover,
+body.mp-card-page .mp-sound-banner:focus-visible {
+  transform: translateY(-2px);
+}
+
+body.mp-card-page .mp-sound-banner-text {
+  display: none;
+}
+
+body.mp-card-page .mp-sound-banner-cta {
+  display: inline;
+  white-space: nowrap;
+}
+
+body.mp-card-page .mp-sound-banner-icon {
+  width: 30px;
+  height: 30px;
+}
+
+@media (max-width: 768px) {
+  .mp-card-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(155deg, rgba(6, 12, 24, 0.9), rgba(3, 7, 15, 0.84));
+  }
+
+  .mp--card-immersive[data-day="true"] .mp-card-glass {
+    background: linear-gradient(155deg, rgba(8, 12, 20, 0.9), rgba(4, 8, 14, 0.84));
+  }
+
+  body.mp-card-page .mp-sound-banner {
+    max-width: calc(100vw - 20px);
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-tree-backdrop-scrim,
+  .mp-card-glass,
+  .mp-card-scroll-cue {
+    transition: none !important;
   }
 }

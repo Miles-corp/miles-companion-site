@@ -35,6 +35,13 @@
   to = "/404.html"
   status = 404
 
+# Textures et HDRIs de la forêt (/carte) : un fichier absent ne doit jamais
+# renvoyer index.html en 200 (sinon le chargeur HDR échoue).
+[[redirects]]
+  from = "/forest/*"
+  to = "/404.html"
+  status = 404
+
 # Page statique de politique de confidentialité (exigée par Google OAuth).
 [[redirects]]
   from = "/confidentialite"
@@ -67,6 +74,11 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/forest/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
 
 [[headers]]
   for = "/icons/*"
