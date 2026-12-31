@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SupporterCard } from "./SupporterCard";
 import { FOUNDERS } from "../content/founders";
+import { fetchVotes } from "../lib/publicApi";
 import type { SupporterCardData, VoteCounts } from "../lib/publicApi";
-import { onVotes } from "../lib/publicEvents";
+import { onIdentity, onRecoverRequest, onVotes } from "../lib/publicEvents";
 
 /**
  * Transition de la troisième carte : les deux cartes créateurs (Stan en bleu,
@@ -20,13 +21,32 @@ export function ThirdCardReveal() {
     setCard(next.card ?? null);
   }, []);
 
-  // La carte est alimentée par le panneau de soutien (événement miles:vote
-  // émis au chargement et après chaque confirmation) : pas de requête en double.
+  // La carte est alimentée par l'API (identité déjà vérifiée sur cet appareil)
+  // et par les événements émis par le panneau de soutien / la récupération de
+  // carte, y compris quand aucun panneau n'est monté sur la page (accueil).
   useEffect(() => {
+    let cancelled = false;
+    const refresh = () => {
+      void fetchVotes()
+        .then((next) => {
+          if (!cancelled) apply(next);
+        })
+        .catch(() => {
+          /* le placeholder honnête reste affiché si l'API est indisponible */
+        });
+    };
+    refresh();
     const offVotes = onVotes((next) => {
       if (next && typeof next.verified === "boolean") apply(next);
     });
-    return offVotes;
+    const offIdentity = onIdentity(() => refresh());
+    const offRecover = onRecoverRequest(() => refresh());
+    return () => {
+      cancelled = true;
+      offVotes();
+      offIdentity();
+      offRecover();
+    };
   }, [apply]);
 
   useEffect(() => {

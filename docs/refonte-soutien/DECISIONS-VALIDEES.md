@@ -6,7 +6,7 @@
 ## Réponses validées
 1. **Carte neutre pour les deux avis** : toute identité vérifiée qui vote « J’aime » ou « J’aime pas » reçoit sa carte personnelle. La carte n’affiche pas le choix (neutre : « Carte de soutien », « Votre voix dans le projet »).
 2. **Pseudo facultatif** : 2–24 caractères, jamais obligatoire ; modifiable après coup via une **popup** (« Modifier mon pseudo »), vide autorisé (affichage de repli « Soutien MILES »). L’e-mail n’est jamais affiché sur la carte ni publiquement.
-3. **Google OAuth** : non implémenté maintenant ; vérification par lien e-mail uniquement (architecture prête pour plus tard).
+3. **Google OAuth** : optionnel, implémenté (commit `877ae2b`) et configuré côté Google Cloud + Netlify le 30/12/2026 ; la vérification par lien e-mail reste le parcours par défaut. Actif en production après le déploiement validé du 12/01/2027.
 4. **Récupération de carte** : `POST /api/card/recover` répond toujours de façon générique ; n’envoie un e-mail que si un soutien/carte existe pour l’adresse (économie quota Brevo).
 5. **Anciens votes `vote/`** : laissés intacts, non comptés, non convertis. Seul `official/` compte. Aucune suppression/renommage des données existantes ; `account/`, `visit/`, `pending-vote/`, `meta/vote-secret` conservés.
 6. **Validation du vote dans une popup sur le site (pas sur une autre page)** : les liens e-mail arrivent sur le site avec un jeton en query et le frontend ouvre une **popup modale** :

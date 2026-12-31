@@ -157,8 +157,8 @@ const TIERS = [
     ],
   },
   {
-    id: "fondateur",
-    name: "Partenaire fondateur",
+    id: "lancement",
+    name: "Partenaire de lancement",
     tag: "Sur mesure",
     price: "Mécénat ou soutien structurant",
     topic: "Soutien financier / sponsoring",
