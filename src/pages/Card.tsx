@@ -35,11 +35,12 @@ const SAMPLE_CARD = {
 /**
  * Page dédiée aux cartes de soutien (/carte) — 3 actes sur une forêt 3D plein écran.
  *
- * L'arbre est un fond 3D permanent (nuit photo-réaliste) piloté par le scroll :
+ * L'arbre est un fond pré-rendu permanent (forêt photo-réaliste nuit/jour,
+ * 0 WebGL, parallaxe CSS au scroll, cartes en DOM) :
  * 1. Hero — la promesse et l'aperçu de la carte.
  * 2. Arbre + fondements — l'arborescence réelle et les preuves scientifiques.
  * 3. Créer ma carte — le formulaire ; dès que la carte du visiteur existe, la
- *    forêt passe du jour (transition lumières/ciel/brume) sans bloquer la lecture.
+ *    forêt passe du jour (fondu CSS nuit→jour) sans bloquer la lecture.
  *
  * Aucune fausse rareté, aucun faux chiffre, aucun dark pattern : les compteurs
  * viennent de l'API publique et l'état vide reste honnête.
@@ -165,7 +166,7 @@ export function CardPage() {
               </p>
               <CardTreeInfo data={tree} />
               <p className="mp-card-tree-hint" aria-hidden="true">
-                Faites défiler : la caméra suit l'arbre, du sol à la canopée.
+                Faites défiler : la forêt suit votre lecture, de la nuit au jour.
               </p>
             </header>
 
