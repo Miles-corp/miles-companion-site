@@ -17,6 +17,8 @@ export type BoxTarget = {
 };
 
 const PRIVATE_V4 = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+// Plage CGNAT Tailscale 100.64.0.0/10 : adresses privées du tailnet, jamais publiques.
+const TAILSCALE_V4 = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./;
 const HOSTNAME = /^[a-z0-9.-]+$/i;
 
 function isLoopback(host: string): boolean {
@@ -45,10 +47,10 @@ export function boxTarget(raw: string): BoxTarget {
   const host = url.hostname.toLowerCase();
   if (
     url.protocol === "http:" &&
-    !(isLoopback(host) || PRIVATE_V4.test(host) || host.endsWith(".local"))
+    !(isLoopback(host) || PRIVATE_V4.test(host) || TAILSCALE_V4.test(host) || host.endsWith(".local"))
   ) {
     throw new Error(
-      "En HTTP, utilisez l'adresse locale de la box (192.168.x.x, 10.x.x.x, 127.0.0.1 ou miles.local).",
+      "En HTTP, utilisez l'adresse locale ou Tailscale de la box (192.168.x.x, 10.x.x.x, 100.64–127.x.x.x, 127.0.0.1 ou miles.local).",
     );
   }
   if (url.protocol === "http:" && !url.port) {

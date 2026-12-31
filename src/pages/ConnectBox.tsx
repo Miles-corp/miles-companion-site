@@ -109,8 +109,10 @@ export function ConnectBoxPage() {
           Connecter votre box
         </h1>
         <p className="mt-2 text-sm text-ink-soft dark:text-slate-400">
-          Le compte est créé et vérifié sur la box. Commencez par la rejoindre : saisissez son
-          adresse locale, ou scannez le QR code fourni avec le boîtier.
+          Chaque utilisateur rejoint sa propre box : saisissez son adresse locale, Tailscale ou
+          HTTPS (ou scannez le QR code du boîtier), puis connectez-vous avec votre compte local.
+          Aucun compte public n'est créé sur ce site : le premier administrateur est créé au
+          premier démarrage de la box, les autres comptes sont créés depuis Réglages.
         </p>
 
         <ol className="mt-5 flex flex-wrap gap-2 text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-faint">
@@ -166,7 +168,7 @@ export function ConnectBoxPage() {
                   setTarget(null);
                   setError(null);
                 }}
-                placeholder="192.168.1.42:8787"
+                placeholder="192.168.1.42:8787 ou 100.x.x.x:8787"
                 autoComplete="off"
                 spellCheck={false}
                 inputMode="url"
@@ -199,7 +201,7 @@ export function ConnectBoxPage() {
               <span>
                 {target.kind === "pair"
                   ? "Ce QR code va associer cet appareil à la box, puis ouvrir sa page de connexion."
-                  : "La page de connexion de la box va s'ouvrir. Vous pourrez y créer le premier compte ou vous connecter."}
+                  : "La page de connexion de la box va s'ouvrir. Connectez-vous avec votre compte local (premier compte administrateur créé au premier démarrage ; autres comptes créés depuis Réglages par un administrateur)."}
               </span>
             </p>
             <p className="mt-2 break-all rounded-xl bg-white/60 px-3 py-2 font-mono text-[11px] text-ink-soft dark:bg-white/[0.04]">
@@ -249,7 +251,9 @@ export function ConnectBoxPage() {
           </p>
           <p className="mt-2">
             L'adresse est affichée par la box au démarrage, par exemple{" "}
-            <code className="font-mono">http://192.168.1.42:8787</code>. En HTTP local, la caméra du
+            <code className="font-mono">http://192.168.1.42:8787</code>,{" "}
+            <code className="font-mono">http://100.x.x.x:8787</code> (Tailscale) ou une URL{" "}
+            <code className="font-mono">https://…</code> de tunnel. En HTTP local, la caméra du
             navigateur peut être refusée : scannez alors le QR avec l'appareil photo du téléphone.
           </p>
         </div>
