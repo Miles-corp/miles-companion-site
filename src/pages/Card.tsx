@@ -142,8 +142,8 @@ export function CardPage() {
               </p>
             </div>
           </div>
-          <a className="mp-card-scroll-cue" href="#arborescence" aria-label="Descendre vers l'arbre">
-            <span aria-hidden="true">L'arbre vous attend</span>
+          <a className="mp-card-scroll-cue" href="#arborescence">
+            <span>L'arbre vous attend</span>
             <ArrowDown size={16} aria-hidden="true" />
           </a>
         </section>
@@ -223,7 +223,7 @@ export function CardPage() {
                   .
                 </p>
                 <div className="mp-method-signature">
-                  <div className="mp-method-founders" aria-label="Créateurs de MILES">
+                  <div className="mp-method-founders" role="group" aria-label="Créateurs de MILES">
                     {FOUNDERS.map((founder) => (
                       <span key={founder.id} className="mp-method-founder">
                         <span
@@ -250,7 +250,7 @@ export function CardPage() {
         </section>
 
         {/* ACTE 3 — CRÉER MA CARTE */}
-        <section id="avis" className="mp-support-section mp-card-act mp-card-act--create" aria-labelledby="carte-avis">
+        <section id="avis" className="mp-support-section mp-card-act mp-card-act--create" aria-label="Créer ma carte">
           <div className="mp-wrap mp-card-create-layout">
             <div className="mp-card-act-head mp-card-glass">
               <p className="mp-eyebrow">Créer ma carte</p>
