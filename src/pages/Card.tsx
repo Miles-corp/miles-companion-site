@@ -136,10 +136,10 @@ export function CardPage() {
           </div>
         </section>
 
-        <section id="arborescence" className="mp-support-section mp-support-section--alt" aria-labelledby="arborescence-titre">
+        <section id="arborescence" className="mp-support-section mp-support-section--alt mp-tree-section" aria-labelledby="arborescence-titre">
           <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>L'arborescence des cartes</p>
-            <h2 id="arborescence-titre" data-split>Chaque carte compte.</h2>
+            <p className="mp-eyebrow" data-reveal>Chaque carte compte</p>
+            <h2 id="arborescence-titre" data-split>L'arborescence des cartes.</h2>
             <p className="mp-prose" data-reveal>
               Les cartes de Stan et Adam sont les racines. Chaque avis vérifié ajoute une carte
               réelle à l'arbre.

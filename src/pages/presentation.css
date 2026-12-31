@@ -7140,3 +7140,124 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
     border-radius: 24px;
   }
 }
+
+/* ==========================================================================
+   Arborescence 3D imposante (/carte)
+   ========================================================================== */
+.mp--card .mp-tree-section {
+  padding-block: clamp(88px, 12vw, 168px);
+  overflow: hidden;
+}
+
+.mp--card .mp-tree-section h2 {
+  font-size: clamp(2.8rem, 6.4vw, 5.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  max-width: 18ch;
+}
+
+.mp--card .mp-tree-section .mp-prose {
+  max-width: 38rem;
+}
+
+.mp-tree-wrap--3d {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.mp-tree-3d-shell {
+  position: relative;
+  min-height: clamp(520px, 68vh, 760px);
+  border-radius: 34px;
+  border: 1px solid rgba(148, 180, 255, 0.24);
+  background:
+    radial-gradient(ellipse 70% 75% at 50% 100%, rgba(56, 130, 246, 0.28), transparent 65%),
+    radial-gradient(ellipse 55% 60% at 78% 12%, rgba(167, 139, 250, 0.18), transparent 65%),
+    linear-gradient(160deg, rgba(12, 20, 40, 0.92), rgba(5, 8, 16, 0.96));
+  box-shadow:
+    0 50px 120px -60px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.mp-tree-3d-shell::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(circle at 50% 45%, rgba(123, 184, 255, 0.16), transparent 55%);
+  pointer-events: none;
+}
+
+.mp-tree-3d-canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.mp-tree-3d-shell .mp-tree-head {
+  position: absolute;
+  z-index: 3;
+  top: 22px;
+  left: 24px;
+  right: 24px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.mp-tree-3d-shell .mp-tree-count {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 180, 255, 0.25);
+  background: rgba(5, 10, 22, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 0.88rem;
+}
+
+.mp-tree-3d-shell .mp-tree-cap {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(5, 10, 22, 0.5);
+}
+
+.mp-tree-hint {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  bottom: 20px;
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  color: rgba(190, 202, 222, 0.72);
+  pointer-events: none;
+}
+
+.mp-tree-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #cbd6ea;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 640px) {
+  .mp-tree-3d-shell {
+    min-height: 500px;
+    border-radius: 26px;
+  }
+
+  .mp-tree-3d-shell .mp-tree-head {
+    top: 14px;
+    left: 14px;
+    right: 14px;
+  }
+
+  .mp-tree-hint {
+    left: 16px;
+    bottom: 14px;
+  }
+}

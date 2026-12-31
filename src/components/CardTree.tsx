@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { FOUNDERS } from "../content/founders";
 import { fetchCards } from "../lib/publicApi";
 import type { CardTreeData, SupporterCardData } from "../lib/publicApi";
 import { onIdentity, onVotes } from "../lib/publicEvents";
+
+const CardTree3D = lazy(() => import("./CardTree3D"));
 
 const W = 960;
 const H = 570;
@@ -11,7 +13,6 @@ const MAX_LEGEND = 24;
 
 type Point = readonly [number, number];
 
-/** Cinq branches partant du tronc central vers la canopée. */
 const BRANCHES: ReadonlyArray<{ p0: Point; p1: Point; p2: Point }> = [
   { p0: [480, 432], p1: [280, 438], p2: [132, 318] },
   { p0: [480, 414], p1: [308, 304], p2: [218, 150] },
@@ -72,9 +73,116 @@ function pseudoOf(card: SupporterCardData): string {
   return card.pseudo?.trim() || "Soutien MILES";
 }
 
+function canUseWebGL3D(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      window.WebGLRenderingContext && (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function CardTreeSvg({ leaves, total }: { leaves: Leaf[]; total: number }) {
+  return (
+    <svg
+      className="mp-tree-svg"
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={`Arborescence des cartes de soutien MILES : ${total} carte${total > 1 ? "s" : ""} de soutien créée${total > 1 ? "s" : ""}, avec les cartes fondatrices de Stan et Adam.`}
+    >
+      <defs>
+        <linearGradient id="mpTreeTrunk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#8ab4ff" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#a78bfa" stopOpacity="0.45" />
+        </linearGradient>
+        <radialGradient id="mpTreeNodeGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <path
+        d="M480 536 C468 502 470 466 480 430"
+        fill="none"
+        stroke="url(#mpTreeTrunk)"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <path d="M480 534 L432 520" fill="none" stroke="url(#mpTreeTrunk)" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M480 534 L528 520" fill="none" stroke="url(#mpTreeTrunk)" strokeWidth="3.2" strokeLinecap="round" />
+
+      {BRANCHES.map((b, i) => (
+        <path
+          key={`branch-${i}`}
+          d={`M${b.p0[0]} ${b.p0[1]} Q${b.p1[0]} ${b.p1[1]} ${b.p2[0]} ${b.p2[1]}`}
+          fill="none"
+          stroke={LEAF_COLORS[i % LEAF_COLORS.length]}
+          strokeOpacity="0.34"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+      ))}
+
+      {FOUNDERS.map((founder, i) => {
+        const cx = i === 0 ? 432 : 528;
+        const cy = 520;
+        return (
+          <g key={founder.id} className="mp-tree-founder">
+            <circle cx={cx} cy={cy} r="30" fill="url(#mpTreeNodeGlow)" opacity="0.7" />
+            <circle
+              cx={cx}
+              cy={cy}
+              r="21"
+              fill={founder.accent === "blue" ? "#3b82f6" : "#8b5cf6"}
+              fillOpacity="0.9"
+              stroke="#ffffff"
+              strokeOpacity="0.55"
+              strokeWidth="1.5"
+            />
+            <text x={cx} y={cy + 5} textAnchor="middle" className="mp-tree-initial">
+              {founder.initial}
+            </text>
+            <text x={cx} y={cy + 48} textAnchor="middle" className="mp-tree-founder-label">
+              {founder.name} · {founder.cardNumber}
+            </text>
+            <title>{`Carte fondatrice ${founder.name} (${founder.cardNumber}) — ${founder.role}`}</title>
+          </g>
+        );
+      })}
+
+      {total === 0 ? (
+        <g className="mp-tree-slot">
+          <path d="M480 430 C470 370 478 300 480 236" fill="none" stroke="#8ab4ff" strokeOpacity="0.28" strokeWidth="2" strokeDasharray="4 7" />
+          <circle cx="480" cy="220" r="24" fill="rgba(90,167,255,0.08)" stroke="#8ab4ff" strokeOpacity="0.55" strokeWidth="1.6" strokeDasharray="4 6" />
+          <text x="480" y="226" textAnchor="middle" className="mp-tree-slot-mark">?</text>
+          <text x="480" y="270" textAnchor="middle" className="mp-tree-slot-label">Votre carte</text>
+        </g>
+      ) : null}
+
+      {leaves.map((leaf) => (
+        <g key={leaf.card.number} className="mp-tree-leaf">
+          <line x1={leaf.bx} y1={leaf.by} x2={leaf.x} y2={leaf.y} stroke={leaf.color} strokeOpacity="0.45" strokeWidth="1.4" />
+          <circle cx={leaf.x} cy={leaf.y} r="13" fill={leaf.color} fillOpacity="0.12" />
+          <circle cx={leaf.x} cy={leaf.y} r="8" fill={leaf.color} stroke="#0b1020" strokeWidth="1.4" />
+          <title>{`${pseudoOf(leaf.card)} — ${leaf.card.number}`}</title>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function CardTree() {
   const [data, setData] = useState<CardTreeData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [is3D, setIs3D] = useState(false);
+
+  useEffect(() => {
+    setIs3D(canUseWebGL3D());
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -108,107 +216,34 @@ export function CardTree() {
         ? "Cartes momentanément indisponibles"
         : `${total} carte${total > 1 ? "s" : ""} créée${total > 1 ? "s" : ""}`;
 
-  const ariaLabel =
-    state === "ready"
-      ? `Arborescence des cartes de soutien MILES : ${total} carte${total > 1 ? "s" : ""} de soutien créée${total > 1 ? "s" : ""}, avec les cartes fondatrices de Stan et Adam.`
-      : "Arborescence des cartes de soutien MILES.";
+  const head = (
+    <div className="mp-tree-head">
+      <p className="mp-tree-count" role="status" aria-live="polite">
+        <span className="mp-tree-count-dot" aria-hidden="true" />
+        {countLabel}
+      </p>
+      {total > MAX_DISPLAY ? (
+        <p className="mp-tree-cap">Les {MAX_DISPLAY} cartes les plus récentes sont affichées.</p>
+      ) : null}
+    </div>
+  );
 
   return (
-    <div className="mp-tree-wrap">
-      <div className="mp-tree-head">
-        <p className="mp-tree-count" role="status" aria-live="polite">
-          <span className="mp-tree-count-dot" aria-hidden="true" />
-          {countLabel}
-        </p>
-        {total > MAX_DISPLAY ? (
-          <p className="mp-tree-cap">Les {MAX_DISPLAY} cartes les plus récentes sont affichées.</p>
-        ) : null}
-      </div>
-
-      <svg className="mp-tree-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel}>
-        <defs>
-          <linearGradient id="mpTreeTrunk" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#8ab4ff" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#a78bfa" stopOpacity="0.45" />
-          </linearGradient>
-          <radialGradient id="mpTreeNodeGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.5" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        {/* tronc et racines */}
-        <path
-          d="M480 536 C468 502 470 466 480 430"
-          fill="none"
-          stroke="url(#mpTreeTrunk)"
-          strokeWidth="7"
-          strokeLinecap="round"
-        />
-        <path d="M480 534 L432 520" fill="none" stroke="url(#mpTreeTrunk)" strokeWidth="3.2" strokeLinecap="round" />
-        <path d="M480 534 L528 520" fill="none" stroke="url(#mpTreeTrunk)" strokeWidth="3.2" strokeLinecap="round" />
-
-        {/* branches */}
-        {BRANCHES.map((b, i) => (
-          <path
-            key={`branch-${i}`}
-            d={`M${b.p0[0]} ${b.p0[1]} Q${b.p1[0]} ${b.p1[1]} ${b.p2[0]} ${b.p2[1]}`}
-            fill="none"
-            stroke={LEAF_COLORS[i % LEAF_COLORS.length]}
-            strokeOpacity="0.34"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-        ))}
-
-        {/* racines : les deux cartes fondatrices */}
-        {FOUNDERS.map((founder, i) => {
-          const cx = i === 0 ? 432 : 528;
-          const cy = 520;
-          return (
-            <g key={founder.id} className="mp-tree-founder">
-              <circle cx={cx} cy={cy} r="30" fill="url(#mpTreeNodeGlow)" opacity="0.7" />
-              <circle
-                cx={cx}
-                cy={cy}
-                r="21"
-                fill={founder.accent === "blue" ? "#3b82f6" : "#8b5cf6"}
-                fillOpacity="0.9"
-                stroke="#ffffff"
-                strokeOpacity="0.55"
-                strokeWidth="1.5"
-              />
-              <text x={cx} y={cy + 5} textAnchor="middle" className="mp-tree-initial">
-                {founder.initial}
-              </text>
-              <text x={cx} y={cy + 48} textAnchor="middle" className="mp-tree-founder-label">
-                {founder.name} · {founder.cardNumber}
-              </text>
-              <title>{`Carte fondatrice ${founder.name} (${founder.cardNumber}) — ${founder.role}`}</title>
-            </g>
-          );
-        })}
-
-        {/* emplacement vide honnête quand aucune carte n'existe encore */}
-        {state === "ready" && total === 0 ? (
-          <g className="mp-tree-slot">
-            <path d="M480 430 C470 370 478 300 480 236" fill="none" stroke="#8ab4ff" strokeOpacity="0.28" strokeWidth="2" strokeDasharray="4 7" />
-            <circle cx="480" cy="220" r="24" fill="rgba(90,167,255,0.08)" stroke="#8ab4ff" strokeOpacity="0.55" strokeWidth="1.6" strokeDasharray="4 6" />
-            <text x="480" y="226" textAnchor="middle" className="mp-tree-slot-mark">?</text>
-            <text x="480" y="270" textAnchor="middle" className="mp-tree-slot-label">Votre carte</text>
-          </g>
-        ) : null}
-
-        {/* feuilles : cartes réelles */}
-        {leaves.map((leaf) => (
-          <g key={leaf.card.number} className="mp-tree-leaf">
-            <line x1={leaf.bx} y1={leaf.by} x2={leaf.x} y2={leaf.y} stroke={leaf.color} strokeOpacity="0.45" strokeWidth="1.4" />
-            <circle cx={leaf.x} cy={leaf.y} r="13" fill={leaf.color} fillOpacity="0.12" />
-            <circle cx={leaf.x} cy={leaf.y} r="8" fill={leaf.color} stroke="#0b1020" strokeWidth="1.4" />
-            <title>{`${pseudoOf(leaf.card)} — ${leaf.card.number}`}</title>
-          </g>
-        ))}
-      </svg>
+    <div className={`mp-tree-wrap${is3D ? " mp-tree-wrap--3d" : ""}`}>
+      {is3D ? (
+        <div className="mp-tree-3d-shell">
+          {head}
+          <Suspense fallback={<div className="mp-tree-loading">Chargement de l'arborescence 3D…</div>}>
+            <CardTree3D cards={cards} total={total} />
+          </Suspense>
+          <p className="mp-tree-hint">Glissez pour explorer l'arborescence 3D</p>
+        </div>
+      ) : (
+        <>
+          {head}
+          <CardTreeSvg leaves={leaves} total={total} />
+        </>
+      )}
 
       {state === "ready" && total === 0 ? (
         <div className="mp-tree-empty">
