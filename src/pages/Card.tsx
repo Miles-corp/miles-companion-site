@@ -35,8 +35,8 @@ const SAMPLE_CARD = {
 /**
  * Page dédiée aux cartes de soutien (/carte) — 3 actes sur une forêt 3D plein écran.
  *
- * L'arbre est un fond pré-rendu permanent (forêt photo-réaliste nuit/jour,
- * 0 WebGL, parallaxe CSS au scroll, cartes en DOM) :
+ * L'arbre est un fond photographique animé permanent (photo réelle forêt de pins
+ * brumeuse, étalonnage nuit/jour, 0 WebGL, animation CSS 2.5D, cartes en DOM) :
  * 1. Hero — la promesse et l'aperçu de la carte.
  * 2. Arbre + fondements — l'arborescence réelle et les preuves scientifiques.
  * 3. Créer ma carte — le formulaire ; dès que la carte du visiteur existe, la

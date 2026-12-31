@@ -1,5 +1,8 @@
-# Ressources forêt — /carte (hybride pré-rendu, 0 WebGL)
+# Ressources forêt — /carte (photo immersive animée, 0 WebGL)
 
-- `forest-night.webp` / `forest-night-sm.webp` : fond forêt de nuit 2400×1500 (déclinaison 1280 px), dérivé de la scène MILES (textures Poly Haven CC0 `bark_brown_02`, `forest_leaves_02`, HDRIs `moonlit_golf` / `misty_pines`).
-- `forest-day.webp` / `forest-day-sm.webp` : fond forêt de jour 2400×1500 (déclinaison 1280 px), chargé uniquement quand la carte du visiteur existe.
-- Textures sources : Poly Haven (https://polyhaven.com), licence CC0.
+- Photographie source : **`misty_pines`** — Poly Haven (https://polyhaven.com/a/misty_pines), licence **CC0**.
+  Photo panoramique réelle (forêt de pins brumeuse) recadrée en 16:10 puis déclinée :
+  - `forest-day.webp` / `forest-day-sm.webp` : version jour naturelle légèrement réchauffée (2400×1500 ; 1280×800).
+  - `forest-night.webp` / `forest-night-sm.webp` : étalonnage nuit lunaire bleue dérivé de la même photo (2400×1500 ; 1280×800).
+- L'animation est faite en CSS/DOM (Ken Burns lent, brume et rayons dérivants, poussières/lucioles, couche de profondeur floue en parallaxe inverse) : aucun WebGL, aucun Three.js.
+- La version jour n'est chargée qu'au moment où la carte du visiteur est créée.

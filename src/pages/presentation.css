@@ -7961,3 +7961,256 @@ body.mp-card-page .mp-sound-banner-icon {
     transition: none !important;
   }
 }
+
+
+/* ==========================================================================
+   /carte — photo immersive animée (2.5D photographique, 0 WebGL)
+   ========================================================================== */
+.mp-tree-backdrop--image {
+  background: #050a12;
+}
+
+.mp-tree-layer {
+  inset: -4%;
+  z-index: 0;
+  transform: translate3d(0, calc(var(--mp-tree-progress, 0) * -30px), 0) scale(1.05);
+}
+
+.mp-tree-layer img {
+  object-position: 50% 52%;
+  animation: mp-photo-kenburns 38s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.mp-tree-layer--day {
+  opacity: 0;
+  transition: opacity 2.8s ease;
+}
+
+.mp-tree-layer--day.is-ready {
+  opacity: 1;
+}
+
+@keyframes mp-photo-kenburns {
+  0% { transform: scale(1.015) translate3d(-0.8%, -0.4%, 0); }
+  100% { transform: scale(1.075) translate3d(0.9%, 0.5%, 0); }
+}
+
+/* Couche de profondeur : même photo floutée/assombrie, masquée au centre,
+   parallaxe inverse pour donner du relief sans 3D. */
+.mp-tree-fg {
+  position: absolute;
+  inset: -8%;
+  z-index: 2;
+  pointer-events: none;
+  transform: translate3d(0, calc(var(--mp-tree-progress, 0) * 48px), 0) scale(1.08);
+  opacity: 0.5;
+  -webkit-mask-image: radial-gradient(ellipse 58% 62% at 50% 48%, transparent 38%, rgba(0, 0, 0, 0.55) 68%, #000 100%);
+  mask-image: radial-gradient(ellipse 58% 62% at 50% 48%, transparent 38%, rgba(0, 0, 0, 0.55) 68%, #000 100%);
+}
+
+.mp-tree-fg img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 52%;
+  filter: blur(3px) brightness(0.5) saturate(0.85);
+  animation: mp-photo-kenburns-fg 46s ease-in-out infinite alternate;
+}
+
+.mp-tree-fg--day {
+  opacity: 0;
+  transition: opacity 2.8s ease;
+}
+
+.mp-tree-fg--day.is-ready {
+  opacity: 0.46;
+}
+
+.mp-tree-fg--day img {
+  filter: blur(3px) brightness(0.78) saturate(0.95);
+}
+
+@keyframes mp-photo-kenburns-fg {
+  0% { transform: scale(1.02) translate3d(0.6%, 0.3%, 0); }
+  100% { transform: scale(1.09) translate3d(-0.7%, -0.4%, 0); }
+}
+
+/* Brume dérivante */
+.mp-tree-mist {
+  position: absolute;
+  inset: -25%;
+  z-index: 2;
+  pointer-events: none;
+  filter: blur(38px);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.mp-tree-mist--1 {
+  background:
+    radial-gradient(ellipse 42% 26% at 30% 62%, rgba(150, 180, 235, 0.22), transparent 70%),
+    radial-gradient(ellipse 36% 22% at 72% 48%, rgba(130, 160, 220, 0.18), transparent 72%);
+  animation: mp-mist-drift-1 34s ease-in-out infinite alternate;
+}
+
+.mp-tree-mist--2 {
+  background:
+    radial-gradient(ellipse 38% 24% at 58% 72%, rgba(190, 210, 250, 0.16), transparent 72%),
+    radial-gradient(ellipse 30% 20% at 18% 40%, rgba(160, 190, 240, 0.12), transparent 74%);
+  animation: mp-mist-drift-2 48s ease-in-out infinite alternate;
+}
+
+@keyframes mp-mist-drift-1 {
+  0% { transform: translate3d(-4%, 1%, 0) scale(1); }
+  100% { transform: translate3d(5%, -2%, 0) scale(1.06); }
+}
+
+@keyframes mp-mist-drift-2 {
+  0% { transform: translate3d(3%, -1%, 0) scale(1.04); }
+  100% { transform: translate3d(-5%, 2%, 0) scale(1); }
+}
+
+.mp-tree-backdrop[data-day="true"] .mp-tree-mist--1 {
+  background:
+    radial-gradient(ellipse 44% 28% at 32% 60%, rgba(255, 244, 222, 0.34), transparent 70%),
+    radial-gradient(ellipse 38% 24% at 72% 46%, rgba(255, 232, 196, 0.26), transparent 72%);
+}
+
+.mp-tree-backdrop[data-day="true"] .mp-tree-mist--2 {
+  background:
+    radial-gradient(ellipse 40% 26% at 58% 72%, rgba(255, 248, 230, 0.26), transparent 72%),
+    radial-gradient(ellipse 30% 20% at 18% 40%, rgba(255, 240, 214, 0.2), transparent 74%);
+}
+
+/* Rayons de lumière traversant la brume */
+.mp-tree-rays {
+  position: absolute;
+  z-index: 2;
+  top: -25%;
+  right: 2%;
+  width: 64%;
+  height: 140%;
+  pointer-events: none;
+  background:
+    linear-gradient(104deg, transparent 16%, rgba(185, 212, 255, 0.11) 24%, transparent 31%, rgba(185, 212, 255, 0.08) 40%, transparent 48%, rgba(185, 212, 255, 0.1) 56%, transparent 64%);
+  filter: blur(9px);
+  mix-blend-mode: screen;
+  transform: rotate(7deg);
+  opacity: 0.62;
+  animation: mp-rays-breathe 13s ease-in-out infinite alternate;
+}
+
+.mp-tree-backdrop[data-day="true"] .mp-tree-rays {
+  background:
+    linear-gradient(104deg, transparent 16%, rgba(255, 232, 190, 0.16) 24%, transparent 31%, rgba(255, 232, 190, 0.12) 40%, transparent 48%, rgba(255, 232, 190, 0.14) 56%, transparent 64%);
+  opacity: 0.7;
+}
+
+@keyframes mp-rays-breathe {
+  0% { opacity: 0.38; transform: rotate(7deg) translate3d(-1%, 0, 0); }
+  100% { opacity: 0.72; transform: rotate(7.6deg) translate3d(1.2%, -0.6%, 0); }
+}
+
+/* Poussières / lucioles photographiques */
+.mp-photo-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mp-photo-particle {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  width: var(--ps);
+  height: var(--ps);
+  border-radius: 50%;
+  background: rgba(214, 238, 184, 0.82);
+  box-shadow: 0 0 10px 2px rgba(206, 236, 170, 0.55);
+  opacity: 0.55;
+  animation:
+    mp-particle-float var(--pd) ease-in-out var(--pdelay) infinite alternate,
+    mp-particle-flicker calc(var(--pd) * 0.42) ease-in-out var(--pdelay) infinite alternate;
+}
+
+.mp-tree-backdrop[data-day="true"] .mp-photo-particle {
+  background: rgba(255, 238, 190, 0.85);
+  box-shadow: 0 0 12px 3px rgba(255, 226, 160, 0.6);
+}
+
+@keyframes mp-particle-float {
+  0% { transform: translate3d(0, 0, 0) scale(0.85); }
+  100% { transform: translate3d(var(--pdx), var(--pdy), 0) scale(1.15); }
+}
+
+@keyframes mp-particle-flicker {
+  0% { opacity: 0.15; }
+  100% { opacity: 0.85; }
+}
+
+/* Voile de lisibilité plus léger : la photo reste le sujet */
+.mp-tree-backdrop--image .mp-tree-backdrop-scrim {
+  background:
+    linear-gradient(180deg, rgba(2, 5, 11, 0.42) 0%, rgba(2, 5, 11, 0.06) 22%, rgba(2, 5, 11, 0.02) 58%, rgba(2, 5, 11, 0.36) 100%);
+}
+
+.mp-tree-backdrop--image[data-day="true"] .mp-tree-backdrop-scrim {
+  background:
+    linear-gradient(180deg, rgba(6, 12, 22, 0.18) 0%, rgba(6, 12, 22, 0.02) 22%, rgba(6, 12, 22, 0.01) 58%, rgba(6, 12, 22, 0.28) 100%);
+}
+
+@media (max-width: 960px) {
+  .mp-tree-fg {
+    display: none;
+  }
+
+  .mp-tree-layer img {
+    object-position: 52% 50%;
+  }
+
+  .mp-tree-rays {
+    width: 80%;
+    right: -10%;
+  }
+}
+
+@media (max-width: 768px) {
+  .mp-tree-layer {
+    transform: translate3d(0, calc(var(--mp-tree-progress, 0) * -12px), 0) scale(1.03);
+  }
+
+  .mp-photo-particle:nth-child(n + 10) {
+    display: none;
+  }
+
+  .mp-tree-mist {
+    filter: blur(26px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-tree-layer,
+  .mp-tree-fg,
+  .mp-tree-layer img,
+  .mp-tree-fg img,
+  .mp-tree-mist,
+  .mp-tree-rays,
+  .mp-photo-particle {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .mp-tree-layer--day,
+  .mp-tree-fg--day,
+  .mp-tree-backdrop-scrim {
+    transition: none !important;
+  }
+
+  .mp-tree-layer img {
+    transform: scale(1.04);
+  }
+}

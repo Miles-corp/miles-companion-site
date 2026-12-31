@@ -17,8 +17,9 @@ Le site ne vend rien, ne revend aucune donnée et n'utilise aucun traceur public
 
 ## 2. Parcours en trois actes (`/carte`)
 
-L'arbre est un **fond pré-rendu plein écran permanent** (forêt photo-réaliste nuit/jour, **0 WebGL**,
-  hybride images + DOM) derrière les trois actes ; la parallaxe CSS suit le défilement.
+L'arbre est un **fond photographique animé plein écran permanent** (photo réelle de forêt de pins
+  brumeuse Poly Haven CC0, étalonnée nuit/jour, **0 WebGL**, animation CSS 2.5D + cartes DOM) derrière
+  les trois actes ; la parallaxe CSS suit le défilement.
 
 | Acte | Section | Rôle |
 |---|---|---|
@@ -39,7 +40,7 @@ Navigation : « Ma carte » dans l'en-tête et le pied de page ; `/soutenir` all
 ## 4. L'arborescence
 
 - **Source** : `GET /api/cards` renvoie `{ total, cards }` trié par date de confirmation croissante, plafonné à 300 cartes ; seuls `number`, `pseudo`, `confirmedAt`, `active` sont exposés — jamais l'e-mail, le hash ou le choix d'avis.
-- **Fond pré-rendu plein écran (hybride 0 WebGL)** : images WebP `public/forest/forest-night.webp` (2400×1500, 469 Ko ; déclinaison `-sm` 137 Ko pour mobile) et `forest-day.webp` (615 Ko ; `-sm` 197 Ko), dérivées de la scène forêt MILES (textures Poly Haven CC0, HDRIs nuit/jour). Aucun Three.js ni WebGL chargé sur `/carte` ; une seule image initiale, la version jour n'est téléchargée qu'au moment où la carte du visiteur existe. Parallaxe CSS légère au scroll (`--mp-tree-progress`, désactivée en `prefers-reduced-motion`), repli dégradé sombre si l'image échoue.
+- **Photo immersive animée (0 WebGL)** : photographie réelle Poly Haven CC0 `misty_pines` (forêt de pins brumeuse) recadrée 16:10 et étalonnée en deux WebP : `forest-night.webp` (237 Ko ; `-sm` 75 Ko) et `forest-day.webp` (691 Ko ; `-sm` 220 Ko). Aucun Three.js/WebGL sur `/carte` ; la version jour n'est chargée qu'au moment où la carte du visiteur existe. Animation photographique CSS/DOM : Ken Burns lent, brume et rayons lumineux dérivants, poussières/lucioles, couche de profondeur floue en parallaxe inverse, parallaxe de scroll (`--mp-tree-progress`), `prefers-reduced-motion` respecté (animations coupées), repli dégradé si l'image échoue.
 - **Cartes en DOM** : cartes fondatrices Stan/Adam + 5 dernières cartes réelles (ou emplacement « Votre carte ») en cartes de verre HTML positionnées autour de l'arbre quand l'acte 2 est visible (décoratives `aria-hidden`) ; compteur réel et légende complète restent en HTML accessible dans `CardTreeInfo`.
 - **Jour/nuit** : au chargement la forêt est de nuit ; dès que la carte personnelle de l'identité vérifiée existe (`onCardReady` du `SupportPanel`, y compris carte déjà créée), la couche jour se charge et se fond en CSS (~2,8 s, `data-day="true"`).
 - **Échelle** : le compteur affiche le total réel ; les 24 dernières cartes sont listées en HTML accessible ; 5 cartes flottantes décoratives + les 2 fondatrices.
@@ -68,7 +69,7 @@ Ce que le système refuse explicitement : faux témoignages, faux compteurs, fau
 
 ## 7. Performance et sécurité
 
-- `/carte` ne charge plus Three.js/WebGL : fond en 2 images WebP locales (≈ 0,14 Mo sur mobile + 0,2 Mo pour le jour seulement après création de carte), zéro CDN, zéro dépendance réseau tierce. `netlify.toml` sert `/forest/*` avec cache 30 jours et 404 HTML dédié ; CSP inchangée (`img-src 'self' data:`). Parallaxe CSS via `requestAnimationFrame` passif, désactivée en mouvement réduit ; aucun canvas animé en continu.
+- `/carte` ne charge plus Three.js/WebGL : photo en 2 WebP locaux (≈ 75 Ko sur mobile + 220 Ko pour le jour seulement après création de carte), zéro CDN, zéro dépendance réseau tierce. `netlify.toml` sert `/forest/*` avec cache 30 jours et 404 HTML dédié ; CSP inchangée (`img-src 'self' data:`). Parallaxe CSS via `requestAnimationFrame` passif, animations désactivées en mouvement réduit ; aucun canvas WebGL animé en continu.
 - API : rate-limit lecture, validation stricte, réponses sans secret ; tests front 90/90 et API 40/40 avant déploiement.
 - CSP Netlify : `worker-src 'self' blob:`, `script-src 'self' 'wasm-unsafe-eval'` (fallback WebGL Draco).
 

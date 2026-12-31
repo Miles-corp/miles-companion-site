@@ -119,10 +119,49 @@ function CardTreeFloatingCards({ data }: { data: CardTreeState }) {
   );
 }
 
+const PARTICLES = Array.from({ length: 16 }, (_, i) => {
+  const a = (i * 2.39996) % (Math.PI * 2);
+  return {
+    x: `${(12 + ((i * 37) % 76)).toFixed(1)}%`,
+    y: `${(18 + ((i * 53) % 66)).toFixed(1)}%`,
+    s: `${(3 + (i % 4) * 1.4).toFixed(1)}px`,
+    d: `${(9 + (i % 5) * 2.2).toFixed(1)}s`,
+    delay: `${(-(i % 7) * 1.3).toFixed(1)}s`,
+    dx: `${(Math.cos(a) * 18).toFixed(0)}px`,
+    dy: `${(-12 - (i % 3) * 8).toFixed(0)}px`,
+  };
+});
+
+function PhotoAtmosphere() {
+  return (
+    <div className="mp-photo-particles" aria-hidden="true">
+      {PARTICLES.map((p, i) => (
+        <span
+          key={i}
+          className="mp-photo-particle"
+          style={
+            {
+              "--px": p.x,
+              "--py": p.y,
+              "--ps": p.s,
+              "--pd": p.d,
+              "--pdelay": p.delay,
+              "--pdx": p.dx,
+              "--pdy": p.dy,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
 /**
- * Fond pré-rendu plein écran permanent (nuit + jour en fondu) : 0 WebGL,
- * une seule image initiale (~137–469 Ko), la version jour n'est chargée
- * qu'au moment où la carte du visiteur existe.
+ * Fond photographique animé plein écran permanent (nuit + jour en fondu) :
+ * photo réelle Poly Haven (forêt de pins brumeuse), 0 WebGL. Animation
+ * photographique : Ken Burns lent, brume et rayons lumineux dérivants,
+ * poussières/lucioles, couche de profondeur floue en parallaxe inverse.
+ * La version jour n'est chargée qu'au moment où la carte du visiteur existe.
  */
 export function CardTreeBackdrop({ data, day }: { data: CardTreeState; day: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -188,6 +227,32 @@ export function CardTreeBackdrop({ data, day }: { data: CardTreeState; day: bool
           />
         </div>
       ) : null}
+      <div className="mp-tree-fg mp-tree-fg--night" aria-hidden="true">
+        <img
+          src="/forest/forest-night.webp"
+          srcSet="/forest/forest-night-sm.webp 1280w, /forest/forest-night.webp 2400w"
+          sizes="100vw"
+          alt=""
+          draggable={false}
+          decoding="async"
+        />
+      </div>
+      {day && dayReady ? (
+        <div className="mp-tree-fg mp-tree-fg--day is-ready" aria-hidden="true">
+          <img
+            src="/forest/forest-day.webp"
+            srcSet="/forest/forest-day-sm.webp 1280w, /forest/forest-day.webp 2400w"
+            sizes="100vw"
+            alt=""
+            draggable={false}
+            decoding="async"
+          />
+        </div>
+      ) : null}
+      <div className="mp-tree-mist mp-tree-mist--1" aria-hidden="true" />
+      <div className="mp-tree-mist mp-tree-mist--2" aria-hidden="true" />
+      <div className="mp-tree-rays" aria-hidden="true" />
+      <PhotoAtmosphere />
       <div className="mp-tree-backdrop-scrim" />
       <CardTreeFloatingCards data={data} />
     </div>
