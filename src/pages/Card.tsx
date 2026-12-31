@@ -13,6 +13,7 @@ import { PublicFooter, PublicHeader } from "../components/PublicChrome";
 import { CardTree } from "../components/CardTree";
 import { SupportPanel } from "../components/SupportPanel";
 import { SupporterCard } from "../components/SupporterCard";
+import { FOUNDERS } from "../content/founders";
 import { FilmAtmosphere } from "../components/cinematic/FilmAtmosphere";
 import { useEntrance, useScrollReveal } from "../lib/motion";
 import { useFilmEffects, useFilmScroll } from "../lib/useFilm";
@@ -81,7 +82,7 @@ export function CardPage() {
           <div className="mp-wrap mp-card-hero-grid">
             <div className="mp-card-hero-copy">
               <p className="mp-eyebrow">
-                <BadgeCheck size={14} aria-hidden="true" /> Carte de soutien MILES
+                <BadgeCheck size={14} aria-hidden="true" /> Carte de soutien MILES · Stan &amp; Adam
               </p>
               <h1 id="carte-titre" className="mp-split-hero">
                 Votre voix compte. <span>Votre carte reste.</span>
@@ -203,10 +204,28 @@ export function CardPage() {
                 <a href="https://github.com/Miles-corp/miles-companion-site/blob/main/docs/refonte-soutien/PSYCHOLOGIE-SOUTIEN.md" target="_blank" rel="noopener noreferrer">sources et méthode</a>
                 .
               </p>
-              <p>
-                <strong>Stan &amp; Adam.</strong> Deux créateurs identifiés, pas un compte anonyme —
-                leurs cartes sont les racines de l'arbre.
-              </p>
+              <div className="mp-method-signature">
+                <div className="mp-method-founders" aria-label="Créateurs de MILES">
+                  {FOUNDERS.map((founder) => (
+                    <span key={founder.id} className="mp-method-founder">
+                      <span
+                        className={`mp-method-mono mp-method-mono--${founder.accent}`}
+                        aria-hidden="true"
+                      >
+                        {founder.initial}
+                      </span>
+                      <span>
+                        <strong>{founder.name}</strong>
+                        <small>{founder.role}</small>
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                <p>
+                  <strong>Stan &amp; Adam.</strong> Deux créateurs identifiés, pas un compte anonyme —
+                  leurs cartes sont les racines de l'arbre.
+                </p>
+              </div>
             </div>
           </div>
         </section>
