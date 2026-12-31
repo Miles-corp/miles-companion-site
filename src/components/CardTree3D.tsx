@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, OrbitControls, RoundedBox, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 import { FOUNDERS } from "../content/founders";
 import type { SupporterCardData } from "../lib/publicApi";
 
 const MAX_CARDS = 36;
 const ACCENTS = ["#7bb8ff", "#b79cff", "#6fe3ff", "#ffd27a", "#ff9bc3"];
-const CARD_W = 512;
-const CARD_H = 320;
+const CARD_W = 640;
+const CARD_H = 400;
 
 interface CardSpec {
   title: string;
@@ -42,22 +42,26 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   canvas.height = CARD_H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponible");
+  // Dessin en coordonnées 512×320 puis mise à l'échelle pour une texture plus nette.
+  const BASE_W = 512;
+  const BASE_H = 320;
+  ctx.scale(CARD_W / BASE_W, CARD_H / BASE_H);
 
   // fond
-  const bg = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
+  const bg = ctx.createLinearGradient(0, 0, BASE_W, BASE_H);
   bg.addColorStop(0, "#12203d");
   bg.addColorStop(0.55, "#0b1428");
   bg.addColorStop(1, "#070b16");
   ctx.fillStyle = bg;
-  roundRect(ctx, 4, 4, CARD_W - 8, CARD_H - 8, 34);
+  roundRect(ctx, 4, 4, BASE_W - 8, BASE_H - 8, 34);
   ctx.fill();
 
   // halo coloré
-  const glow = ctx.createRadialGradient(CARD_W * 0.8, 0, 0, CARD_W * 0.8, 0, CARD_W * 0.7);
+  const glow = ctx.createRadialGradient(BASE_W * 0.8, 0, 0, BASE_W * 0.8, 0, BASE_W * 0.7);
   glow.addColorStop(0, `${spec.accent}44`);
   glow.addColorStop(1, `${spec.accent}00`);
   ctx.fillStyle = glow;
-  roundRect(ctx, 4, 4, CARD_W - 8, CARD_H - 8, 34);
+  roundRect(ctx, 4, 4, BASE_W - 8, BASE_H - 8, 34);
   ctx.fill();
 
   // bordure
@@ -66,7 +70,7 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   ctx.strokeStyle = spec.accent;
   ctx.globalAlpha = spec.dashed ? 0.7 : 0.9;
   if (spec.dashed) ctx.setLineDash([12, 10]);
-  roundRect(ctx, 8, 8, CARD_W - 16, CARD_H - 16, 30);
+  roundRect(ctx, 8, 8, BASE_W - 16, BASE_H - 16, 30);
   ctx.stroke();
   ctx.restore();
 
@@ -81,34 +85,34 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   ctx.textAlign = "right";
   ctx.font = "600 21px ui-monospace, 'Cascadia Mono', Consolas, monospace";
   ctx.fillStyle = spec.accent;
-  ctx.fillText(spec.number || "M-— — —", CARD_W - 36, 46);
+  ctx.fillText(spec.number || "M-— — —", BASE_W - 36, 46);
 
   // titre (pseudo ou prénom)
   ctx.textAlign = "left";
   ctx.fillStyle = "#f5f3ee";
   const titleSize = spec.large ? 78 : 54;
   ctx.font = `700 ${titleSize}px 'Plus Jakarta Sans', system-ui, sans-serif`;
-  const title = fitText(ctx, spec.title, CARD_W - 76);
+  const title = fitText(ctx, spec.title, BASE_W - 76);
   ctx.fillText(title, 36, spec.large ? 168 : 154);
 
   // sous-titre
   ctx.font = "500 22px 'Plus Jakarta Sans', system-ui, sans-serif";
   ctx.fillStyle = "rgba(201, 214, 236, 0.82)";
-  const sub = fitText(ctx, spec.subtitle, CARD_W - 76);
+  const sub = fitText(ctx, spec.subtitle, BASE_W - 76);
   ctx.fillText(sub, 36, spec.large ? 228 : 208);
 
   // pied décoratif
   ctx.fillStyle = spec.accent;
   ctx.globalAlpha = 0.5;
-  ctx.fillRect(36, CARD_H - 48, 76, 4);
+  ctx.fillRect(36, BASE_H - 48, 76, 4);
   ctx.globalAlpha = 1;
   ctx.font = "600 17px 'Plus Jakarta Sans', system-ui, sans-serif";
   ctx.fillStyle = "rgba(201, 214, 236, 0.55)";
-  ctx.fillText(spec.large ? "CARTE FONDATRICE" : "VOTRE VOIX DANS LE PROJET", 128, CARD_H - 44);
+  ctx.fillText(spec.large ? "CARTE FONDATRICE" : "VOTRE VOIX DANS LE PROJET", 128, BASE_H - 44);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   texture.needsUpdate = true;
   return texture;
 }
@@ -151,7 +155,7 @@ interface SceneCardProps {
 }
 
 function SceneCard({ texture, position, rotation = [0, 0, 0], scale = 1, phase = 0, float = false }: SceneCardProps) {
-  const ref = useRef<THREE.Mesh>(null);
+  const ref = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (!float || !ref.current) return;
     const t = state.clock.elapsedTime;
@@ -159,10 +163,36 @@ function SceneCard({ texture, position, rotation = [0, 0, 0], scale = 1, phase =
     ref.current.rotation.z = rotation[2] + Math.sin(t * 0.35 + phase) * 0.025;
   });
   return (
-    <mesh ref={ref} position={position} rotation={rotation} scale={scale}>
-      <planeGeometry args={[1, CARD_H / CARD_W]} />
-      <meshBasicMaterial map={texture} transparent side={THREE.DoubleSide} toneMapped={false} />
-    </mesh>
+    <group ref={ref} position={position} rotation={rotation} scale={scale}>
+      {/* Corps physique de la carte : composite sombre, vernis, reflets d'environnement */}
+      <RoundedBox args={[1.04, 0.69, 0.045]} radius={0.07} smoothness={4}>
+        <meshPhysicalMaterial
+          color="#0b1428"
+          metalness={0.72}
+          roughness={0.28}
+          clearcoat={1}
+          clearcoatRoughness={0.18}
+          envMapIntensity={1.25}
+        />
+      </RoundedBox>
+      {/* Face imprimée, légèrement lumineuse pour rester lisible */}
+      <mesh position={[0, 0, 0.0238]}>
+        <planeGeometry args={[1, CARD_H / CARD_W]} />
+        <meshPhysicalMaterial
+          map={texture}
+          emissiveMap={texture}
+          emissive="#ffffff"
+          emissiveIntensity={0.32}
+          roughness={0.36}
+          metalness={0.2}
+          clearcoat={0.55}
+          clearcoatRoughness={0.22}
+          envMapIntensity={0.9}
+          side={THREE.DoubleSide}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
   );
 }
 
@@ -178,89 +208,89 @@ function CameraRig() {
   return null;
 }
 
-function Particles() {
-  const positions = useMemo(() => {
-    const arr = new Float32Array(260 * 3);
-    let seed = 42;
-    const rand = () => {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    };
-    for (let i = 0; i < 260; i += 1) {
-      const r = 2.6 + rand() * 5.2;
-      const theta = rand() * Math.PI * 2;
-      const phi = Math.acos(2 * rand() - 1);
-      arr[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      arr[i * 3 + 1] = (rand() - 0.5) * 7;
-      arr[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 1.5;
-    }
-    return arr;
-  }, []);
-  const ref = useRef<THREE.Points>(null);
-  useFrame((state) => {
-    if (ref.current) ref.current.rotation.y = state.clock.elapsedTime * 0.012;
-  });
-  return (
-    <points ref={ref} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial
-        size={0.036}
-        color="#9cc4ff"
-        transparent
-        opacity={0.55}
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        sizeAttenuation
-      />
-    </points>
-  );
-}
+const BRANCH_CURVES: ReadonlyArray<{ p0: [number, number, number]; p1: [number, number, number]; p2: [number, number, number] }> = [
+  { p0: [0, 0.35, 0], p1: [1.2, 0.9, 0.2], p2: [2.7, 1.7, 0.3] },
+  { p0: [0, 0.7, 0], p1: [-1.3, 1.1, 0.1], p2: [-2.6, 1.9, 0.25] },
+  { p0: [0, 1.15, 0], p1: [0.9, 1.9, -0.15], p2: [1.9, 2.8, -0.2] },
+  { p0: [0, 1.45, 0], p1: [-0.9, 2.1, -0.1], p2: [-1.8, 2.9, -0.15] },
+  { p0: [0, 0.1, 0], p1: [0.6, 0.4, -0.4], p2: [1.5, 0.65, -0.7] },
+];
 
 function Trunk({ founders }: { founders: Array<{ x: number; y: number; z: number; accent: string }> }) {
-  const trunkPoints = useMemo(
-    () => [
-      [0, -2.45, 0],
-      [0.08, -1.7, 0],
-      [-0.06, -0.7, 0],
-      [0.06, 0.5, 0],
-      [0, 1.7, 0],
-      [0, 2.65, 0],
-    ] as [number, number, number][],
-    [],
+  const geometries = useMemo(() => {
+    const trunkCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -2.55, 0),
+      new THREE.Vector3(0.1, -1.7, 0),
+      new THREE.Vector3(-0.07, -0.7, 0),
+      new THREE.Vector3(0.06, 0.5, 0),
+      new THREE.Vector3(0, 1.7, 0),
+      new THREE.Vector3(0, 2.75, 0),
+    ]);
+    const trunk = new THREE.TubeGeometry(trunkCurve, 64, 0.052, 10, false);
+    const branches = BRANCH_CURVES.map((b) => {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(...b.p0),
+        new THREE.Vector3(...b.p1),
+        new THREE.Vector3(...b.p2),
+      );
+      return new THREE.TubeGeometry(curve, 32, 0.024, 8, false);
+    });
+    return { trunk, branches };
+  }, []);
+  useEffect(
+    () => () => {
+      geometries.trunk.dispose();
+      geometries.branches.forEach((g) => g.dispose());
+    },
+    [geometries],
   );
-  const geometry = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setFromPoints(trunkPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-    return g;
-  }, [trunkPoints]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
 
   return (
     <group>
-      <line>
-        <primitive object={geometry} attach="geometry" />
-        <lineBasicMaterial color="#8ab4ff" transparent opacity={0.8} />
-      </line>
-      <mesh position={[0, -2.1, 0]}>
-        <sphereGeometry args={[0.14, 20, 20]} />
-        <meshBasicMaterial color="#a9c9ff" transparent opacity={0.9} />
+      <mesh geometry={geometries.trunk}>
+        <meshPhysicalMaterial
+          color="#16305a"
+          metalness={0.72}
+          roughness={0.24}
+          clearcoat={1}
+          clearcoatRoughness={0.16}
+          emissive="#1b4c9c"
+          emissiveIntensity={0.55}
+          envMapIntensity={1.25}
+        />
+      </mesh>
+      {geometries.branches.map((geo, i) => (
+        <mesh key={`branch-${i}`} geometry={geo}>
+          <meshPhysicalMaterial
+            color="#12294e"
+            metalness={0.72}
+            roughness={0.26}
+            clearcoat={1}
+            clearcoatRoughness={0.18}
+            emissive={ACCENTS[i % ACCENTS.length]}
+            emissiveIntensity={0.42}
+            envMapIntensity={1.2}
+          />
+        </mesh>
+      ))}
+      <mesh position={[0, -2.3, 0]}>
+        <sphereGeometry args={[0.16, 32, 32]} />
+        <meshPhysicalMaterial color="#0c1b36" metalness={0.5} roughness={0.2} clearcoat={1} emissive="#7bb8ff" emissiveIntensity={1.4} />
       </mesh>
       {[0.1, 0.85, 1.6].map((y, i) => (
         <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.62 + i * 0.16, 0.008, 8, 64]} />
-          <meshBasicMaterial color={i % 2 ? "#b79cff" : "#7bb8ff"} transparent opacity={0.35} />
+          <torusGeometry args={[0.62 + i * 0.16, 0.006, 8, 64]} />
+          <meshBasicMaterial color={i % 2 ? "#b79cff" : "#7bb8ff"} transparent opacity={0.32} />
         </mesh>
       ))}
       {founders.map((f, i) => (
         <GlowLine
           key={`root-${i}`}
-          from={[0, -2.1, 0]}
+          from={[0, -2.2, 0]}
           mid={[f.x * 0.5, f.y * 0.6 - 0.35, f.z * 0.5]}
           to={[f.x * 0.88, f.y, f.z * 0.85]}
           accent={f.accent}
-          opacity={0.55}
+          opacity={0.6}
         />
       ))}
     </group>
@@ -347,8 +377,22 @@ function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: num
   return (
     <>
       <CameraRig />
-      <ambientLight intensity={0.8} />
-      <Particles />
+      <ambientLight intensity={0.28} />
+      <directionalLight position={[4, 6, 6]} intensity={1.7} color="#e8f1ff" />
+      <pointLight position={[-5, 1.5, 4]} intensity={28} distance={16} color="#7bb8ff" />
+      <pointLight position={[5, 2.5, -1]} intensity={32} distance={16} color="#b79cff" />
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={3.2} color="#dbe8ff" position={[0, 5, 6]} scale={[8, 4, 1]} />
+        <Lightformer form="rect" intensity={2.1} color="#7bb8ff" position={[-6, 1, 2]} scale={[3, 6, 1]} rotation={[0, Math.PI / 2, 0]} />
+        <Lightformer form="rect" intensity={2.4} color="#b79cff" position={[6, 2, -2]} scale={[4, 5, 1]} rotation={[0, -Math.PI / 2, 0]} />
+        <Lightformer form="rect" intensity={0.8} color="#ffd9a0" position={[0, -4, 3]} scale={[6, 2, 1]} />
+      </Environment>
+      <Sparkles count={80} scale={[10, 7, 8]} size={2.2} speed={0.2} opacity={0.5} color="#c3dcff" noise={0.5} />
+      <ContactShadows position={[0, -2.95, 0]} opacity={0.45} scale={14} blur={2.6} far={4.5} color="#000714" frames={1} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.7, 0]}>
+        <ringGeometry args={[1.55, 1.57, 96]} />
+        <meshBasicMaterial color="#7bb8ff" transparent opacity={0.22} />
+      </mesh>
       <Trunk founders={foundersPositions} />
 
       {/* Cartes fondatrices : racines de l'arbre */}
@@ -448,7 +492,13 @@ export default function CardTree3D({
     <Canvas
       className="mp-tree-3d-canvas"
       dpr={[1, 1.75]}
-      gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+      gl={{
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance",
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.08,
+      }}
       camera={{ position: [0, 0.65, 9.4], fov: 42, near: 0.1, far: 100 }}
     >
       <SceneContent cards={cards} total={total} />
