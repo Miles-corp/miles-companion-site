@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDown,
@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PublicFooter, PublicHeader } from "../components/PublicChrome";
-import { CardTree } from "../components/CardTree";
+import { CardTreeBackdrop, CardTreeInfo, useCardTreeData } from "../components/CardTree";
 import { SupportPanel } from "../components/SupportPanel";
 import { SupporterCard } from "../components/SupporterCard";
 import { FOUNDERS } from "../content/founders";
@@ -33,21 +33,25 @@ const SAMPLE_CARD = {
 } as const;
 
 /**
- * Page dédiée aux cartes de soutien (/carte).
+ * Page dédiée aux cartes de soutien (/carte) — 3 actes sur une forêt 3D plein écran.
  *
- * Objectif : désencombrer /soutenir (devenu trop dense) et donner un lieu
- * clair, mémorable et désirable pour obtenir sa carte. Les leviers
- * psychologiques sont éthiques et vérifiables : réciprocité (carte offerte),
- * autonomie (choix libre, retrait possible), preuve sociale réelle (compteurs
- * de l'API, aucun faux chiffre), identité (numéro permanent, pseudo), pic de
- * fin positif (confirmation + carte), engagement par petits pas (partager /
- * proposer une idée après, jamais forcé). Aucune fausse rareté ni urgence.
+ * L'arbre est un fond 3D permanent (nuit photo-réaliste) piloté par le scroll :
+ * 1. Hero — la promesse et l'aperçu de la carte.
+ * 2. Arbre + fondements — l'arborescence réelle et les preuves scientifiques.
+ * 3. Créer ma carte — le formulaire ; dès que la carte du visiteur existe, la
+ *    forêt passe du jour (transition lumières/ciel/brume) sans bloquer la lecture.
+ *
+ * Aucune fausse rareté, aucun faux chiffre, aucun dark pattern : les compteurs
+ * viennent de l'API publique et l'état vide reste honnête.
  */
 export function CardPage() {
   const entered = useEntrance(true);
   useScrollReveal();
   useFilmScroll(true);
   useFilmEffects(true);
+  const tree = useCardTreeData();
+  const [day, setDay] = useState(false);
+  const handleCardReady = useCallback(() => setDay(true), []);
 
   useEffect(() => {
     const base = siteBase();
@@ -58,19 +62,21 @@ export function CardPage() {
     });
     const theme = document.querySelector('meta[name="theme-color"]');
     const previous = theme?.getAttribute("content") ?? null;
-    theme?.setAttribute("content", "#040506");
+    theme?.setAttribute("content", day ? "#d9e6ee" : "#040506");
     return () => {
       if (theme && previous !== null) theme.setAttribute("content", previous);
     };
-  }, []);
+  }, [day]);
 
   return (
     <>
-      <FilmAtmosphere variant="violet" />
+      <FilmAtmosphere variant="violet" liquid={false} />
+      <CardTreeBackdrop data={tree} day={day} />
       <main
         id="mp-contenu"
-        className="mp mp--support mp--card mp-film"
+        className="mp mp--support mp--card mp-film mp--card-immersive"
         data-entered={entered ? "true" : undefined}
+        data-day={day ? "true" : "false"}
         style={motionStyle()}
       >
         <a className="mp-skip" href="#mp-hero">
@@ -78,9 +84,10 @@ export function CardPage() {
         </a>
         <PublicHeader variant="card" />
 
-        <section id="mp-hero" className="mp-support-hero mp-card-hero" aria-labelledby="carte-titre">
+        {/* ACTE 1 — HERO */}
+        <section id="mp-hero" className="mp-support-hero mp-card-hero mp-card-act mp-card-act--hero" aria-labelledby="carte-titre">
           <div className="mp-wrap mp-card-hero-grid">
-            <div className="mp-card-hero-copy">
+            <div className="mp-card-hero-copy mp-card-glass">
               <p className="mp-eyebrow">
                 <BadgeCheck size={14} aria-hidden="true" /> Carte de soutien MILES · Stan &amp; Adam
               </p>
@@ -111,7 +118,7 @@ export function CardPage() {
                   <ArrowDown size={16} aria-hidden="true" />
                 </a>
                 <a className="mp-button mp-button--secondary" href="#arborescence">
-                  Voir l'arborescence
+                  Voir l'arbre
                 </a>
               </div>
               <p className="mp-card-other-link">
@@ -125,7 +132,7 @@ export function CardPage() {
                 INNOVEZ.
               </p>
             </div>
-            <div className="mp-card-preview" data-reveal>
+            <div className="mp-card-preview mp-card-glass">
               <h2 className="mv-sr">Aperçu de la carte de soutien</h2>
               <p className="mp-card-preview-label">Exemple de carte — votre numéro sera unique</p>
               <SupporterCard card={SAMPLE_CARD} variant="compact" showActions={false} />
@@ -135,112 +142,128 @@ export function CardPage() {
               </p>
             </div>
           </div>
+          <a className="mp-card-scroll-cue" href="#arborescence" aria-label="Descendre vers l'arbre">
+            <span aria-hidden="true">L'arbre vous attend</span>
+            <ArrowDown size={16} aria-hidden="true" />
+          </a>
         </section>
 
-        <section id="arborescence" className="mp-support-section mp-support-section--alt mp-tree-section" aria-labelledby="arborescence-titre">
-          <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Chaque carte compte</p>
-            <h2 id="arborescence-titre" data-split>L'arborescence des cartes.</h2>
-            <p className="mp-prose" data-reveal>
-              Les cartes de Stan et Adam sont les racines. Chaque avis vérifié ajoute une carte
-              réelle à l'arbre.
-            </p>
-            <CardTree />
-          </div>
-        </section>
-
-        <section id="fondements" className="mp-support-section" aria-labelledby="fondements-titre">
-          <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Preuves &amp; transparence</p>
-            <h2 id="fondements-titre" data-split>Pourquoi ce système est différent.</h2>
-            <p className="mp-prose" data-reveal>
-              Des mécanismes documentés, un code ouvert, aucune manipulation.
-            </p>
-            <div className="mp-evidence-grid">
-              <article className="mp-evidence-card" data-reveal>
-                <p className="mp-card-kicker">Économie du don</p>
-                <h3>Donner fait du bien — pour de vrai</h3>
-                <p>
-                  L'effet « warm glow » : aider procure une satisfaction en soi, et donner aux
-                  autres améliore le bien-être.
-                </p>
-                <p className="mp-evidence-src">
-                  <a href="https://doi.org/10.2307/2234133" target="_blank" rel="noopener noreferrer">Andreoni, 1990 (DOI)</a>
-                  {" · "}
-                  <a href="https://doi.org/10.1126/science.1150952" target="_blank" rel="noopener noreferrer">Dunn et al., 2008 (DOI)</a>
-                </p>
-              </article>
-              <article className="mp-evidence-card" data-reveal>
-                <p className="mp-card-kicker">Psychologie de l'autonomie</p>
-                <h3>Un choix libre, sans pression</h3>
-                <p>
-                  Autonomie, compétence et lien social nourrissent une motivation durable — pas
-                  besoin de forcer.
-                </p>
-                <p className="mp-evidence-src">
-                  <a href="https://doi.org/10.1207/S15327965PLI1104_01" target="_blank" rel="noopener noreferrer">Deci &amp; Ryan, 2000 (DOI)</a>
-                </p>
-              </article>
-              <article className="mp-evidence-card" data-reveal>
-                <p className="mp-card-kicker">Appropriation &amp; progression</p>
-                <h3>Une carte à vous, des étapes claires</h3>
-                <p>
-                  Un numéro permanent et un pseudo : ce qu'on s'approprie compte davantage ; des
-                  étapes simples aident à avancer.
-                </p>
-                <p className="mp-evidence-src">
-                  <a href="https://doi.org/10.1016/j.jcps.2011.08.002" target="_blank" rel="noopener noreferrer">Norton et al., 2012 (DOI)</a>
-                  {" · "}
-                  <a href="https://doi.org/10.1509/jmkr.43.1.39" target="_blank" rel="noopener noreferrer">Kivetz et al., 2006 (DOI)</a>
-                </p>
-              </article>
-            </div>
-            <div className="mp-method" data-reveal>
-              <p>
-                <strong>Original et ouvert.</strong> Pas de faux témoignages, pas de compte à
-                rebours, pas de spam. Le code et la méthode sont publics :{" "}
-                <a href="https://github.com/Miles-corp/miles-companion-site" target="_blank" rel="noopener noreferrer">GitHub</a>
-                {" · "}
-                <a href="https://github.com/Miles-corp/miles-companion-site/blob/main/docs/refonte-soutien/PSYCHOLOGIE-SOUTIEN.md" target="_blank" rel="noopener noreferrer">sources et méthode</a>
-                .
+        {/* ACTE 2 — ARBRE + FONDEMENTS */}
+        <section id="arborescence" className="mp-support-section mp-card-act mp-card-act--tree" aria-labelledby="arborescence-titre">
+          <div className="mp-wrap mp-card-tree-layout">
+            <header className="mp-card-act-head mp-card-glass">
+              <p className="mp-eyebrow">Chaque carte compte</p>
+              <h2 id="arborescence-titre">L'arborescence des cartes.</h2>
+              <p className="mp-prose">
+                Les cartes de Stan et Adam sont les racines. Chaque avis vérifié ajoute une carte
+                réelle à l'arbre — et fait vivre la forêt.
               </p>
-              <div className="mp-method-signature">
-                <div className="mp-method-founders" aria-label="Créateurs de MILES">
-                  {FOUNDERS.map((founder) => (
-                    <span key={founder.id} className="mp-method-founder">
-                      <span
-                        className={`mp-method-mono mp-method-mono--${founder.accent}`}
-                        aria-hidden="true"
-                      >
-                        {founder.initial}
-                      </span>
-                      <span>
-                        <strong>{founder.name}</strong>
-                        <small>{founder.role}</small>
-                      </span>
-                    </span>
-                  ))}
-                </div>
-                <p>
-                  <strong>Stan &amp; Adam.</strong> Deux créateurs identifiés, pas un compte anonyme —
-                  leurs cartes sont les racines de l'arbre.
+              <CardTreeInfo data={tree} />
+              <p className="mp-card-tree-hint" aria-hidden="true">
+                Faites défiler : la caméra suit l'arbre, du sol à la canopée.
+              </p>
+            </header>
+
+            <div className="mp-card-tree-stage" aria-hidden="true" />
+
+            <div id="fondements" className="mp-card-foundations">
+              <div className="mp-card-act-head mp-card-glass">
+                <p className="mp-eyebrow">Preuves &amp; transparence</p>
+                <h2 id="fondements-titre">Pourquoi ce système est différent.</h2>
+                <p className="mp-prose">
+                  Des mécanismes documentés, un code ouvert, aucune manipulation.
                 </p>
+              </div>
+              <div className="mp-evidence-grid">
+                <article className="mp-evidence-card mp-card-glass">
+                  <p className="mp-card-kicker">Économie du don</p>
+                  <h3>Donner fait du bien — pour de vrai</h3>
+                  <p>
+                    L'effet « warm glow » : aider procure une satisfaction en soi, et donner aux
+                    autres améliore le bien-être.
+                  </p>
+                  <p className="mp-evidence-src">
+                    <a href="https://doi.org/10.2307/2234133" target="_blank" rel="noopener noreferrer">Andreoni, 1990 (DOI)</a>
+                    {" · "}
+                    <a href="https://doi.org/10.1126/science.1150952" target="_blank" rel="noopener noreferrer">Dunn et al., 2008 (DOI)</a>
+                  </p>
+                </article>
+                <article className="mp-evidence-card mp-card-glass">
+                  <p className="mp-card-kicker">Psychologie de l'autonomie</p>
+                  <h3>Un choix libre, sans pression</h3>
+                  <p>
+                    Autonomie, compétence et lien social nourrissent une motivation durable — pas
+                    besoin de forcer.
+                  </p>
+                  <p className="mp-evidence-src">
+                    <a href="https://doi.org/10.1207/S15327965PLI1104_01" target="_blank" rel="noopener noreferrer">Deci &amp; Ryan, 2000 (DOI)</a>
+                  </p>
+                </article>
+                <article className="mp-evidence-card mp-card-glass">
+                  <p className="mp-card-kicker">Appropriation &amp; progression</p>
+                  <h3>Une carte à vous, des étapes claires</h3>
+                  <p>
+                    Un numéro permanent et un pseudo : ce qu'on s'approprie compte davantage ; des
+                    étapes simples aident à avancer.
+                  </p>
+                  <p className="mp-evidence-src">
+                    <a href="https://doi.org/10.1016/j.jcps.2011.08.002" target="_blank" rel="noopener noreferrer">Norton et al., 2012 (DOI)</a>
+                    {" · "}
+                    <a href="https://doi.org/10.1509/jmkr.43.1.39" target="_blank" rel="noopener noreferrer">Kivetz et al., 2006 (DOI)</a>
+                  </p>
+                </article>
+              </div>
+              <div className="mp-method mp-card-glass">
+                <p>
+                  <strong>Original et ouvert.</strong> Pas de faux témoignages, pas de compte à
+                  rebours, pas de spam. Le code et la méthode sont publics :{" "}
+                  <a href="https://github.com/Miles-corp/miles-companion-site" target="_blank" rel="noopener noreferrer">GitHub</a>
+                  {" · "}
+                  <a href="https://github.com/Miles-corp/miles-companion-site/blob/main/docs/refonte-soutien/PSYCHOLOGIE-SOUTIEN.md" target="_blank" rel="noopener noreferrer">sources et méthode</a>
+                  .
+                </p>
+                <div className="mp-method-signature">
+                  <div className="mp-method-founders" aria-label="Créateurs de MILES">
+                    {FOUNDERS.map((founder) => (
+                      <span key={founder.id} className="mp-method-founder">
+                        <span
+                          className={`mp-method-mono mp-method-mono--${founder.accent}`}
+                          aria-hidden="true"
+                        >
+                          {founder.initial}
+                        </span>
+                        <span>
+                          <strong>{founder.name}</strong>
+                          <small>{founder.role}</small>
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                  <p>
+                    <strong>Stan &amp; Adam.</strong> Deux créateurs identifiés, pas un compte anonyme —
+                    leurs cartes sont les racines de l'arbre.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="avis" className="mp-support-section mp-support-section--alt" aria-labelledby="carte-avis">
-          <div className="mp-wrap">
-            <p className="mp-eyebrow" data-reveal>Créer ma carte</p>
-            <h2 id="carte-avis" data-split>Un avis, une carte.</h2>
-            <p className="mp-prose" data-reveal>
-              Choisissez ci-dessous. Confirmez par e-mail : votre carte s'affiche immédiatement.
-            </p>
-            <div className="mp-support-participation">
-              <SupportPanel />
+        {/* ACTE 3 — CRÉER MA CARTE */}
+        <section id="avis" className="mp-support-section mp-card-act mp-card-act--create" aria-labelledby="carte-avis">
+          <div className="mp-wrap mp-card-create-layout">
+            <div className="mp-card-act-head mp-card-glass">
+              <p className="mp-eyebrow">Créer ma carte</p>
+              <h2 id="carte-avis">Un avis, une carte.</h2>
+              <p className="mp-prose">
+                Choisissez ci-dessous. Confirmez par e-mail : votre carte s'affiche immédiatement
+                et la forêt passe au jour.
+              </p>
             </div>
-            <div className="mp-participation-link" data-reveal>
+            <div className="mp-support-participation mp-card-glass">
+              <SupportPanel onCardReady={handleCardReady} />
+            </div>
+            <div className="mp-participation-link mp-card-glass mp-card-ideas-link">
               <Link className="mp-link" to="/#participer">
                 Proposer une idée ou voir les idées publiées
                 <ArrowRight size={15} aria-hidden="true" />

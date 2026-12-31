@@ -7325,3 +7325,415 @@ html[data-motion="reduce"] .mp-supporter-copy h3 {
   line-height: 1.25;
   color: #9fb3d3;
 }
+
+
+/* ==========================================================================
+   /carte immersive — forêt 3D plein écran, 3 actes, jour/nuit
+   ========================================================================== */
+.mp-tree-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(22, 42, 74, 0.55), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 75% 10%, rgba(52, 70, 120, 0.32), transparent 65%),
+    #04070d;
+}
+
+.mp-tree-backdrop--3d {
+  background: #04070d;
+}
+
+.mp-tree-backdrop .mp-tree-3d-canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  touch-action: pan-y !important;
+}
+
+.mp-tree-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(2, 5, 11, 0.58) 0%, rgba(2, 5, 11, 0.12) 20%, rgba(2, 5, 11, 0.04) 55%, rgba(2, 5, 11, 0.46) 100%);
+  transition: background 1.2s ease;
+}
+
+.mp-tree-backdrop[data-day="true"] .mp-tree-backdrop-scrim {
+  background:
+    linear-gradient(180deg, rgba(6, 12, 22, 0.46) 0%, rgba(6, 12, 22, 0.05) 22%, rgba(6, 12, 22, 0.03) 58%, rgba(6, 12, 22, 0.4) 100%);
+}
+
+.mp-tree-backdrop--svg .mp-tree-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.58;
+  filter: drop-shadow(0 30px 80px rgba(0, 0, 0, 0.55));
+}
+
+.mp--card-immersive {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+
+.mp--card-immersive .mp-support-hero,
+.mp--card-immersive .mp-support-section {
+  background: transparent !important;
+  border-top-color: transparent !important;
+}
+
+.mp--card-immersive .mp-support-section::before,
+.mp--card-immersive .mp-support-section::after,
+.mp--card-immersive .mp-support-hero::after {
+  display: none !important;
+}
+
+.mp--card-immersive .mp-top {
+  background: rgba(4, 7, 14, 0.5);
+  border-bottom-color: rgba(148, 180, 255, 0.14);
+}
+
+.mp--card-immersive .mp-top.is-scrolled {
+  background: rgba(4, 7, 14, 0.78);
+}
+
+.mp--card-immersive .mp-footer {
+  background: linear-gradient(180deg, rgba(3, 6, 12, 0) 0%, rgba(3, 6, 12, 0.86) 28%, rgba(3, 6, 12, 0.94) 100%);
+  border-top-color: rgba(148, 180, 255, 0.12);
+}
+
+.mp--card-immersive[data-day="true"] .mp-footer {
+  background: linear-gradient(180deg, rgba(10, 18, 28, 0) 0%, rgba(10, 18, 28, 0.82) 28%, rgba(8, 14, 22, 0.94) 100%);
+}
+
+.mp-card-glass {
+  position: relative;
+  border: 1px solid rgba(168, 196, 255, 0.18);
+  border-radius: 26px;
+  background: linear-gradient(155deg, rgba(8, 14, 28, 0.6), rgba(4, 8, 18, 0.44));
+  box-shadow:
+    0 30px 80px -42px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+  transition: border-color 1.2s ease, background 1.2s ease;
+}
+
+.mp--card-immersive[data-day="true"] .mp-card-glass {
+  border-color: rgba(255, 226, 180, 0.26);
+  background: linear-gradient(155deg, rgba(8, 12, 20, 0.84), rgba(4, 8, 14, 0.7));
+}
+
+.mp--card-immersive .mp-card-hero {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: clamp(96px, 12vh, 148px);
+  padding-bottom: clamp(84px, 10vh, 128px);
+}
+
+.mp--card-immersive .mp-card-hero-grid {
+  grid-template-columns: minmax(0, 500px) minmax(0, 360px);
+  justify-content: space-between;
+  gap: clamp(24px, 6vw, 96px);
+  align-items: center;
+}
+
+.mp--card-immersive .mp-card-hero-copy h1 {
+  font-size: clamp(2.35rem, 4.4vw, 4rem);
+  line-height: 1.02;
+}
+
+.mp--card-immersive .mp-card-hero-copy.mp-card-glass {
+  background: linear-gradient(155deg, rgba(6, 12, 24, 0.72), rgba(3, 7, 15, 0.52));
+}
+
+.mp--card-immersive .mp-card-preview.mp-card-glass {
+  background: linear-gradient(155deg, rgba(6, 12, 24, 0.62), rgba(3, 7, 15, 0.44));
+}
+
+.mp-card-hero-copy.mp-card-glass {
+  padding: clamp(24px, 3.2vw, 44px);
+}
+
+.mp-card-preview.mp-card-glass {
+  padding: clamp(18px, 2.2vw, 28px);
+}
+
+.mp-card-scroll-cue {
+  position: absolute;
+  right: clamp(16px, 3vw, 36px);
+  bottom: clamp(18px, 3vh, 32px);
+  transform: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 180, 255, 0.2);
+  background: rgba(5, 10, 20, 0.46);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: rgba(220, 232, 250, 0.84);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+
+.mp-card-scroll-cue:hover,
+.mp-card-scroll-cue:focus-visible {
+  color: #ffffff;
+  border-color: rgba(156, 196, 255, 0.5);
+  transform: translateY(2px);
+}
+
+.mp--card-immersive .mp-card-act--tree {
+  padding-block: clamp(84px, 11vh, 152px);
+}
+
+.mp-card-tree-layout {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(22px, 3.4vh, 42px);
+}
+
+.mp-card-act-head.mp-card-glass {
+  max-width: min(780px, 100%);
+  padding: clamp(22px, 3vw, 38px);
+}
+
+.mp-card-tree-layout > .mp-card-act-head.mp-card-glass,
+.mp-card-create-layout > .mp-card-act-head.mp-card-glass {
+  max-width: min(600px, 100%);
+}
+
+.mp-card-act--tree .mp-card-act-head h2,
+.mp-card-act--create .mp-card-act-head h2 {
+  margin: 6px 0 12px;
+  font-size: clamp(2.5rem, 5.6vw, 4.9rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.mp-card-act-head .mp-prose {
+  max-width: 44rem;
+  margin-bottom: 0;
+}
+
+.mp-card-tree-hint {
+  margin: 14px 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  color: rgba(190, 202, 222, 0.68);
+}
+
+.mp-card-tree-stage {
+  height: clamp(190px, 32vh, 400px);
+}
+
+.mp-card-foundations {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.5vw, 28px);
+}
+
+.mp-card-foundations .mp-card-act-head {
+  max-width: min(740px, 100%);
+}
+
+.mp-card-foundations .mp-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 0;
+}
+
+.mp-card-foundations .mp-evidence-card {
+  padding: clamp(20px, 2.3vw, 30px);
+}
+
+.mp-card-foundations .mp-method {
+  max-width: 940px;
+  padding: clamp(22px, 2.6vw, 34px);
+}
+
+.mp-tree-info {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.mp-tree-info .mp-tree-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.mp-tree-info .mp-tree-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 180, 255, 0.25);
+  background: rgba(5, 10, 22, 0.58);
+  font-size: 0.86rem;
+}
+
+.mp-tree-info .mp-tree-cap {
+  margin: 0;
+  font-size: 0.78rem;
+  color: rgba(190, 202, 222, 0.72);
+}
+
+.mp-tree-info .mp-tree-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px dashed rgba(148, 180, 255, 0.3);
+  background: rgba(5, 10, 22, 0.36);
+}
+
+.mp-tree-info .mp-tree-empty p {
+  margin: 0;
+}
+
+.mp-tree-info .mp-tree-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 126px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.mp-tree-info .mp-tree-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 180, 255, 0.16);
+  background: rgba(5, 10, 22, 0.44);
+  font-size: 0.76rem;
+}
+
+.mp--card-immersive .mp-card-act--create {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding-block: clamp(96px, 12vh, 154px);
+}
+
+.mp-card-create-layout {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.6vw, 28px);
+  align-items: stretch;
+}
+
+.mp-card-create-layout .mp-support-participation {
+  padding: clamp(18px, 2.6vw, 34px);
+}
+
+.mp-card-ideas-link {
+  align-self: flex-start;
+  padding: 12px 16px;
+}
+
+.mp--card-immersive[data-day="true"] .mp-card-hero-copy h1 span {
+  background: linear-gradient(100deg, #ffe0a8 0%, #fff6e6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mp--card-immersive[data-day="true"] .mp-card-benefits svg,
+.mp--card-immersive[data-day="true"] .mp-card-preview-note svg,
+.mp--card-immersive[data-day="true"] .mp-card-other-link .mp-link {
+  color: #ffd9a0;
+}
+
+.mp--card-immersive[data-day="true"] .mp-tree-count-dot {
+  background: #ffd27a;
+  box-shadow: 0 0 12px rgba(255, 210, 122, 0.85);
+}
+
+@media (max-width: 960px) {
+  .mp--card-immersive .mp-card-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(20px, 4vw, 32px);
+  }
+
+  .mp--card-immersive .mp-card-hero {
+    min-height: auto;
+    padding-top: clamp(92px, 12vh, 128px);
+    padding-bottom: clamp(64px, 9vh, 96px);
+  }
+
+  .mp-card-tree-stage {
+    height: clamp(130px, 22vh, 240px);
+  }
+
+  .mp-card-foundations .mp-evidence-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mp-card-scroll-cue {
+    display: none;
+  }
+
+  .mp-card-act-head.mp-card-glass,
+  .mp-card-hero-copy.mp-card-glass,
+  .mp-card-preview.mp-card-glass {
+    border-radius: 22px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mp--card-immersive .mp-card-act-head h2,
+  .mp--card-immersive .mp-card-act--tree .mp-card-act-head h2,
+  .mp--card-immersive .mp-card-act--create .mp-card-act-head h2 {
+    font-size: clamp(2.1rem, 9vw, 2.9rem);
+  }
+
+  .mp-card-tree-stage {
+    height: 120px;
+  }
+
+  .mp-card-hero-copy.mp-card-glass,
+  .mp-card-preview.mp-card-glass,
+  .mp-card-act-head.mp-card-glass,
+  .mp-card-foundations .mp-evidence-card,
+  .mp-card-foundations .mp-method,
+  .mp-card-create-layout .mp-support-participation {
+    padding: 18px;
+  }
+
+  .mp-tree-info .mp-tree-list {
+    max-height: 104px;
+  }
+}

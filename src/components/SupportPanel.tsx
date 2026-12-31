@@ -22,7 +22,7 @@ import {
   requestVoteConfirmation,
   sendVote,
 } from "../lib/publicApi";
-import type { VoteChoice, VoteCounts, VoteValue } from "../lib/publicApi";
+import type { SupporterCardData, VoteChoice, VoteCounts, VoteValue } from "../lib/publicApi";
 import { isValidEmail, mailboxFor } from "../lib/mailbox";
 import { PSEUDO_MAX, validatePseudo } from "../lib/supporterCard";
 import {
@@ -504,9 +504,12 @@ function RecoverCardModal({ onClose }: { onClose: () => void }) {
 export function SupportPanel({
   className = "",
   onCountsChange,
+  onCardReady,
 }: {
   className?: string;
   onCountsChange?: (counts: VoteCounts) => void;
+  /** Appelé dès que la carte personnelle de l'identité vérifiée existe (ex. transition jour de /carte). */
+  onCardReady?: (card: SupporterCardData) => void;
 }) {
   const reduceMotion = useReducedMotion();
   const [counts, setCounts] = useState<VoteCounts | null>(null);
@@ -519,6 +522,17 @@ export function SupportPanel({
   const headingId = useId();
   const onCountsChangeRef = useRef(onCountsChange);
   onCountsChangeRef.current = onCountsChange;
+  const onCardReadyRef = useRef(onCardReady);
+  onCardReadyRef.current = onCardReady;
+  const notifiedCardRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const card = counts?.card;
+    if (counts?.verified && card?.number && notifiedCardRef.current !== card.number) {
+      notifiedCardRef.current = card.number;
+      onCardReadyRef.current?.(card);
+    }
+  }, [counts]);
 
   const applyCounts = useCallback((next: VoteCounts, broadcast = true) => {
     setCounts(next);

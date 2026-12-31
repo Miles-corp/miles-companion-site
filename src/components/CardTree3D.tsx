@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import type { MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, OrbitControls, RoundedBox, Sparkles } from "@react-three/drei";
+import { ContactShadows, RoundedBox, useEnvironment, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { FOUNDERS } from "../content/founders";
 import type { SupporterCardData } from "../lib/publicApi";
@@ -9,6 +10,19 @@ const MAX_CARDS = 36;
 const ACCENTS = ["#7bb8ff", "#b79cff", "#6fe3ff", "#ffd27a", "#ff9bc3"];
 const CARD_W = 640;
 const CARD_H = 400;
+const LEAF_COUNT = 260;
+const BG_TREE_COUNT = 44;
+
+const lerp = THREE.MathUtils.lerp;
+
+function damp(current: number, target: number, lambda: number, delta: number): number {
+  return THREE.MathUtils.damp(current, target, lambda, delta);
+}
+
+function smoothstep(t: number): number {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+}
 
 interface CardSpec {
   title: string;
@@ -42,12 +56,10 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   canvas.height = CARD_H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponible");
-  // Dessin en coordonnées 512×320 puis mise à l'échelle pour une texture plus nette.
   const BASE_W = 512;
   const BASE_H = 320;
   ctx.scale(CARD_W / BASE_W, CARD_H / BASE_H);
 
-  // fond translucide (effet verre/acrylique : la lumière et l'arrière-plan traversent)
   const bg = ctx.createLinearGradient(0, 0, BASE_W, BASE_H);
   bg.addColorStop(0, "rgba(20, 40, 78, 0.72)");
   bg.addColorStop(0.55, "rgba(9, 18, 38, 0.68)");
@@ -56,7 +68,6 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   roundRect(ctx, 4, 4, BASE_W - 8, BASE_H - 8, 34);
   ctx.fill();
 
-  // halo coloré
   const glow = ctx.createRadialGradient(BASE_W * 0.8, 0, 0, BASE_W * 0.8, 0, BASE_W * 0.7);
   glow.addColorStop(0, `${spec.accent}44`);
   glow.addColorStop(1, `${spec.accent}00`);
@@ -64,7 +75,6 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   roundRect(ctx, 4, 4, BASE_W - 8, BASE_H - 8, 34);
   ctx.fill();
 
-  // bordure
   ctx.save();
   ctx.lineWidth = spec.dashed ? 3 : 4;
   ctx.strokeStyle = spec.accent;
@@ -74,20 +84,17 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   ctx.stroke();
   ctx.restore();
 
-  // en-tête
   ctx.fillStyle = "rgba(214, 228, 250, 0.78)";
   ctx.font = "600 20px 'Plus Jakarta Sans', system-ui, sans-serif";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillText("MILES · CARTE DE SOUTIEN", 36, 46);
 
-  // numéro
   ctx.textAlign = "right";
   ctx.font = "600 21px ui-monospace, 'Cascadia Mono', Consolas, monospace";
   ctx.fillStyle = spec.accent;
   ctx.fillText(spec.number || "M-— — —", BASE_W - 36, 46);
 
-  // titre (pseudo ou prénom)
   ctx.textAlign = "left";
   ctx.fillStyle = "#f5f3ee";
   const titleSize = spec.large ? 78 : 54;
@@ -95,13 +102,11 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   const title = fitText(ctx, spec.title, BASE_W - 76);
   ctx.fillText(title, 36, spec.large ? 168 : 154);
 
-  // sous-titre
   ctx.font = "500 22px 'Plus Jakarta Sans', system-ui, sans-serif";
   ctx.fillStyle = "rgba(201, 214, 236, 0.82)";
   const sub = fitText(ctx, spec.subtitle, BASE_W - 76);
   ctx.fillText(sub, 36, spec.large ? 228 : 208);
 
-  // pied décoratif
   ctx.fillStyle = spec.accent;
   ctx.globalAlpha = 0.5;
   ctx.fillRect(36, BASE_H - 48, 76, 4);
@@ -115,6 +120,68 @@ function makeCardTexture(spec: CardSpec): THREE.CanvasTexture {
   texture.anisotropy = 8;
   texture.needsUpdate = true;
   return texture;
+}
+
+function makeSoftCircleTexture(inner = "rgba(255,255,255,1)", outer = "rgba(255,255,255,0)"): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, inner);
+    g.addColorStop(0.35, inner);
+    g.addColorStop(1, outer);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeLeafClusterTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 256);
+    const rnd = seededRandom(777);
+    for (let i = 0; i < 46; i += 1) {
+      const cx = 128 + (rnd() - 0.5) * 224;
+      const cy = 128 + (rnd() - 0.5) * 224;
+      const angle = rnd() * Math.PI * 2;
+      const len = 8 + rnd() * 9;
+      const wid = len * (0.48 + rnd() * 0.22);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      const grad = ctx.createLinearGradient(-len, 0, len, 0);
+      const tone = 48 + Math.floor(rnd() * 30);
+      grad.addColorStop(0, `rgb(${tone - 16}, ${tone + 18}, ${tone - 22})`);
+      grad.addColorStop(0.55, `rgb(${tone + 6}, ${tone + 34}, ${tone - 8})`);
+      grad.addColorStop(1, `rgb(${tone - 20}, ${tone + 2}, ${tone - 24})`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-len, 0);
+      ctx.bezierCurveTo(-len * 0.45, -wid, len * 0.45, -wid, len, 0);
+      ctx.bezierCurveTo(len * 0.45, wid, -len * 0.45, wid, -len, 0);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(170, 195, 130, 0.24)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.8, 0);
+      ctx.lineTo(len * 0.78, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function GlowLine({
@@ -153,19 +220,34 @@ interface SceneCardProps {
   phase?: number;
   float?: boolean;
   glass?: boolean;
+  dayRef: MutableRefObject<number>;
 }
 
-function SceneCard({ texture, position, rotation = [0, 0, 0], scale = 1, phase = 0, float = false, glass = false }: SceneCardProps) {
+function SceneCard({
+  texture,
+  position,
+  rotation = [0, 0, 0],
+  scale = 1,
+  phase = 0,
+  float = false,
+  glass = false,
+  dayRef,
+}: SceneCardProps) {
   const ref = useRef<THREE.Group>(null);
-  useFrame((state) => {
-    if (!float || !ref.current) return;
-    const t = state.clock.elapsedTime;
-    ref.current.position.y = position[1] + Math.sin(t * 0.55 + phase) * 0.07;
-    ref.current.rotation.z = rotation[2] + Math.sin(t * 0.35 + phase) * 0.025;
+  const faceMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  useFrame((state, delta) => {
+    if (ref.current && float) {
+      const t = state.clock.elapsedTime;
+      ref.current.position.y = position[1] + Math.sin(t * 0.55 + phase) * 0.06;
+      ref.current.rotation.z = rotation[2] + Math.sin(t * 0.35 + phase) * 0.022;
+    }
+    if (faceMatRef.current) {
+      const target = lerp(0.34, 0.05, dayRef.current);
+      faceMatRef.current.emissiveIntensity = damp(faceMatRef.current.emissiveIntensity, target, 1.4, delta);
+    }
   });
   return (
     <group ref={ref} position={position} rotation={rotation} scale={scale}>
-      {/* Corps acrylique/verre : épaisseur réelle, vernis, reflets d'environnement */}
       <RoundedBox args={[1.04, 0.69, 0.055]} radius={0.07} smoothness={4}>
         <meshPhysicalMaterial
           color={glass ? "#6fa8f5" : "#1d3f73"}
@@ -175,21 +257,21 @@ function SceneCard({ texture, position, rotation = [0, 0, 0], scale = 1, phase =
           clearcoatRoughness={0.05}
           envMapIntensity={1.65}
           transparent
-          opacity={glass ? 0.44 : 0.30}
+          opacity={glass ? 0.44 : 0.3}
           transmission={glass ? 0.45 : 0}
           thickness={glass ? 0.4 : 0}
           ior={1.46}
           depthWrite={false}
         />
       </RoundedBox>
-      {/* Face imprimée translucide, légèrement lumineuse pour rester lisible */}
       <mesh position={[0, 0, 0.0292]}>
         <planeGeometry args={[1, CARD_H / CARD_W]} />
         <meshPhysicalMaterial
+          ref={faceMatRef}
           map={texture}
           emissiveMap={texture}
           emissive="#ffffff"
-          emissiveIntensity={0.3}
+          emissiveIntensity={0.34}
           roughness={0.22}
           metalness={0.08}
           clearcoat={0.75}
@@ -205,24 +287,12 @@ function SceneCard({ texture, position, rotation = [0, 0, 0], scale = 1, phase =
   );
 }
 
-function CameraRig() {
-  const { size, camera } = useThree();
-  useEffect(() => {
-    const aspect = size.width / Math.max(1, size.height);
-    const z = aspect < 0.8 ? 12.6 : aspect < 1.15 ? 11 : aspect < 1.5 ? 10 : 9.4;
-    camera.position.set(0, 0.65, z);
-    camera.lookAt(0, 0.25, 0);
-    camera.updateProjectionMatrix();
-  }, [size, camera]);
-  return null;
-}
-
-interface TreeBranch {
-  geo: THREE.TubeGeometry;
-  color: string;
-  emissive: string;
-  intensity: number;
-  roughness: number;
+function seededRandom(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
 }
 
 interface TreeAnchor {
@@ -232,61 +302,43 @@ interface TreeAnchor {
 }
 
 interface OrganicTreeData {
-  branches: TreeBranch[];
+  trunk: THREE.TubeGeometry;
+  branches: THREE.TubeGeometry[];
+  roots: THREE.TubeGeometry[];
   anchors: TreeAnchor[];
-}
-
-function seededRandom(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
 }
 
 /** Arbre organique déterministe : tronc torsadé, racines, 12 branches et 36 rameaux (supports des cartes). */
 function buildOrganicTree(): OrganicTreeData {
   const rnd = seededRandom(20261231);
-  const branches: TreeBranch[] = [];
+  const branches: THREE.TubeGeometry[] = [];
+  const roots: THREE.TubeGeometry[] = [];
   const anchors: TreeAnchor[] = [];
 
   const trunkCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, -2.6, 0),
-    new THREE.Vector3(0.14, -2.05, 0.04),
-    new THREE.Vector3(-0.1, -1.35, -0.03),
-    new THREE.Vector3(0.1, -0.65, 0.05),
-    new THREE.Vector3(-0.06, 0.05, 0),
-    new THREE.Vector3(0.08, 0.78, -0.04),
-    new THREE.Vector3(-0.03, 1.5, 0),
+    new THREE.Vector3(0, -2.65, 0),
+    new THREE.Vector3(0.16, -2.05, 0.05),
+    new THREE.Vector3(-0.12, -1.35, -0.04),
+    new THREE.Vector3(0.12, -0.65, 0.06),
+    new THREE.Vector3(-0.07, 0.05, 0),
+    new THREE.Vector3(0.09, 0.78, -0.05),
+    new THREE.Vector3(-0.04, 1.5, 0),
     new THREE.Vector3(0.02, 2.2, 0),
   ]);
-  branches.push({
-    geo: new THREE.TubeGeometry(trunkCurve, 80, 0.072, 12, false),
-    color: "#16305a",
-    emissive: "#1b4c9c",
-    intensity: 0.5,
-    roughness: 0.24,
-  });
+  const trunk = new THREE.TubeGeometry(trunkCurve, 96, 0.105, 16, false);
 
-  // Racines organiques qui ancrent l'arbre
-  for (let i = 0; i < 7; i += 1) {
-    const angle = (i / 7) * Math.PI * 2 + rnd() * 0.5;
+  for (let i = 0; i < 6; i += 1) {
+    const angle = (i / 6) * Math.PI * 2 + 0.3 + rnd() * 0.45;
     const dx = Math.sin(angle);
     const dz = Math.cos(angle);
-    const length = 1.5 + rnd() * 0.8;
+    const length = 1.25 + rnd() * 0.75;
     const rootCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(dx * 0.08, -2.28, dz * 0.08),
-      new THREE.Vector3(dx * length * 0.4, -2.48, dz * length * 0.4),
-      new THREE.Vector3(dx * length * 0.78, -2.63, dz * length * 0.78),
-      new THREE.Vector3(dx * length, -2.78, dz * length),
+      new THREE.Vector3(dx * 0.09, -2.42, dz * 0.09),
+      new THREE.Vector3(dx * length * 0.35, -2.53, dz * length * 0.35),
+      new THREE.Vector3(dx * length * 0.72, -2.69, dz * length * 0.72),
+      new THREE.Vector3(dx * length, -2.85, dz * length),
     ]);
-    branches.push({
-      geo: new THREE.TubeGeometry(rootCurve, 28, 0.028, 8, false),
-      color: "#112546",
-      emissive: ACCENTS[i % ACCENTS.length],
-      intensity: 0.22,
-      roughness: 0.32,
-    });
+    roots.push(new THREE.TubeGeometry(rootCurve, 30, 0.032, 10, false));
   }
 
   const limbCount = 12;
@@ -295,7 +347,7 @@ function buildOrganicTree(): OrganicTreeData {
     const origin = trunkCurve.getPoint(t0);
     const az = i * 2.39996 + 0.35 + (rnd() - 0.5) * 0.35;
     const dir = new THREE.Vector3(Math.sin(az), 0, Math.cos(az));
-    const length = 1.55 + rnd() * 0.8 + (1 - t0) * 0.35;
+    const length = 1.6 + rnd() * 0.85 + (1 - t0) * 0.35;
     const lift = 0.55 + rnd() * 0.45 + t0 * 0.45;
     const p1 = origin
       .clone()
@@ -310,22 +362,14 @@ function buildOrganicTree(): OrganicTreeData {
       .addScaledVector(dir, length)
       .add(new THREE.Vector3(0, lift, 0));
     const limbCurve = new THREE.CatmullRomCurve3([origin, p1, p2, p3]);
-    const limbAccent = ACCENTS[i % ACCENTS.length];
-    branches.push({
-      geo: new THREE.TubeGeometry(limbCurve, 32, 0.036, 8, false),
-      color: "#14305c",
-      emissive: limbAccent,
-      intensity: 0.24,
-      roughness: 0.28,
-    });
+    branches.push(new THREE.TubeGeometry(limbCurve, 36, 0.048, 10, false));
 
-    // Trois rameaux par branche : chacun porte une carte (36 emplacements).
     for (let j = 0; j < 3; j += 1) {
       const tTwig = 0.56 + j * 0.16;
       const start = limbCurve.getPoint(tTwig);
       const sideAngle = az + (j - 1) * 0.72 + (rnd() - 0.5) * 0.35;
       const sideDir = new THREE.Vector3(Math.sin(sideAngle), 0, Math.cos(sideAngle));
-      const twigLen = 0.42 + rnd() * 0.4;
+      const twigLen = 0.44 + rnd() * 0.42;
       const end = start
         .clone()
         .addScaledVector(sideDir, twigLen)
@@ -335,59 +379,39 @@ function buildOrganicTree(): OrganicTreeData {
         .lerp(end, 0.5)
         .add(new THREE.Vector3((rnd() - 0.5) * 0.12, 0.08, (rnd() - 0.5) * 0.12));
       const twigCurve = new THREE.CatmullRomCurve3([start, mid, end]);
-      const twigAccent = ACCENTS[(i + j) % ACCENTS.length];
-      branches.push({
-        geo: new THREE.TubeGeometry(twigCurve, 18, 0.016, 6, false),
-        color: "#12294e",
-        emissive: twigAccent,
-        intensity: 0.32,
-        roughness: 0.26,
-      });
+      branches.push(new THREE.TubeGeometry(twigCurve, 20, 0.022, 8, false));
       anchors.push({
         pos: [end.x, end.y, end.z],
         base: [start.x, start.y, start.z],
-        accent: twigAccent,
+        accent: ACCENTS[(i + j) % ACCENTS.length],
       });
     }
   }
 
-  // Trie par hauteur pour que la progression des cartes suive la canopée.
   anchors.sort((a, b) => a.pos[1] - b.pos[1]);
-  return { branches, anchors };
+  return { trunk, branches, roots, anchors };
 }
 
 function OrganicTree({
   tree,
   founders,
+  barkMaterial,
 }: {
   tree: OrganicTreeData;
   founders: Array<{ x: number; y: number; z: number; accent: string }>;
+  barkMaterial: THREE.Material;
 }) {
   return (
     <group>
-      {tree.branches.map((b, i) => (
-        <mesh key={`branch-${i}`} geometry={b.geo}>
-          <meshPhysicalMaterial
-            color={b.color}
-            metalness={0.68}
-            roughness={b.roughness}
-            clearcoat={1}
-            clearcoatRoughness={0.18}
-            emissive={b.emissive}
-            emissiveIntensity={b.intensity}
-            envMapIntensity={1.2}
-          />
-        </mesh>
-      ))}
-      <mesh position={[0, -2.3, 0]}>
-        <sphereGeometry args={[0.16, 32, 32]} />
-        <meshPhysicalMaterial color="#0c1b36" metalness={0.5} roughness={0.2} clearcoat={1} emissive="#7bb8ff" emissiveIntensity={1.4} />
+      <mesh geometry={tree.trunk} material={barkMaterial} castShadow />
+      <mesh position={[0, -2.58, 0]} material={barkMaterial} castShadow>
+        <cylinderGeometry args={[0.105, 0.23, 0.66, 28, 4, true]} />
       </mesh>
-      {[0.1, 0.85, 1.6].map((y, i) => (
-        <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.62 + i * 0.16, 0.006, 8, 64]} />
-          <meshBasicMaterial color={i % 2 ? "#b79cff" : "#7bb8ff"} transparent opacity={0.32} />
-        </mesh>
+      {tree.branches.map((geo, i) => (
+        <mesh key={`branch-${i}`} geometry={geo} material={barkMaterial} castShadow />
+      ))}
+      {tree.roots.map((geo, i) => (
+        <mesh key={`root-${i}`} geometry={geo} material={barkMaterial} castShadow />
       ))}
       {founders.map((f, i) => (
         <GlowLine
@@ -396,24 +420,387 @@ function OrganicTree({
           mid={[f.x * 0.5, f.y * 0.6 - 0.35, f.z * 0.5]}
           to={[f.x * 0.88, f.y, f.z * 0.85]}
           accent={f.accent}
-          opacity={0.6}
+          opacity={0.42}
         />
       ))}
     </group>
   );
 }
 
-function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: number }) {
-  const display = useMemo(() => cards.slice(-MAX_CARDS), [cards]);
-  const tree = useMemo(() => buildOrganicTree(), []);
-  const canopyRef = useRef<THREE.Group>(null);
-  useEffect(
-    () => () => {
-      tree.branches.forEach((b) => b.geo.dispose());
-    },
-    [tree],
-  );
+function CanopyLeaves({ anchors, leafMaterial }: { anchors: TreeAnchor[]; leafMaterial: THREE.Material }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const data = useMemo(() => {
+    const rnd = seededRandom(4242);
+    const items: Array<{ pos: [number, number, number]; scale: number; rot: [number, number, number]; color: THREE.Color }> = [];
+    for (const anchor of anchors) {
+      for (let k = 0; k < 4; k += 1) {
+        const ox = (rnd() - 0.5) * 1.25;
+        const oy = (rnd() - 0.15) * 1.05;
+        const oz = (rnd() - 0.5) * 1.25;
+        items.push({
+          pos: [anchor.pos[0] + ox, anchor.pos[1] + oy, anchor.pos[2] + oz],
+          scale: 1.35 + rnd() * 0.75,
+          rot: [rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI],
+          color: new THREE.Color().setHSL(0.27 + rnd() * 0.06, 0.26 + rnd() * 0.16, 0.14 + rnd() * 0.09),
+        });
+      }
+    }
+    for (let i = 0; i < 116; i += 1) {
+      const angle = rnd() * Math.PI * 2;
+      const radius = 0.5 + rnd() * 2.55;
+      items.push({
+        pos: [Math.sin(angle) * radius, 1.25 + rnd() * 2.8, Math.cos(angle) * radius * 0.85],
+        scale: 1.4 + rnd() * 0.85,
+        rot: [rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI],
+        color: new THREE.Color().setHSL(0.28 + rnd() * 0.05, 0.24 + rnd() * 0.14, 0.14 + rnd() * 0.08),
+      });
+    }
+    return items.slice(0, LEAF_COUNT);
+  }, [anchors]);
 
+  const geometry = useMemo(() => new THREE.PlaneGeometry(0.86, 0.86), []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    data.forEach((item, i) => {
+      dummy.position.set(...item.pos);
+      dummy.rotation.set(...item.rot);
+      dummy.scale.setScalar(item.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, item.color);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [data]);
+
+  return <instancedMesh ref={meshRef} args={[geometry, leafMaterial, data.length]} frustumCulled={false} />;
+}
+
+function BackgroundForest({ barkMaterial, leafMaterial }: { barkMaterial: THREE.Material; leafMaterial: THREE.Material }) {
+  const trunksRef = useRef<THREE.InstancedMesh>(null);
+  const leavesRef = useRef<THREE.InstancedMesh>(null);
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.7, 1, 1, 10, 1, true), []);
+  const leafGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
+  const items = useMemo(() => {
+    const rnd = seededRandom(9090);
+    const out: Array<{ x: number; z: number; r: number; h: number; tilt: number }> = [];
+    for (let i = 0; i < BG_TREE_COUNT; i += 1) {
+      const angle = (i / BG_TREE_COUNT) * Math.PI * 2 + rnd() * 0.3;
+      const radius = 6.8 + rnd() * 10.5;
+      out.push({
+        x: Math.sin(angle) * radius,
+        z: Math.cos(angle) * radius,
+        r: 0.11 + rnd() * 0.22,
+        h: 5.5 + rnd() * 6.5,
+        tilt: (rnd() - 0.5) * 0.09,
+      });
+    }
+    return out;
+  }, []);
+  const leafItems = useMemo(() => {
+    const rnd = seededRandom(1212);
+    const arr: Array<{ pos: [number, number, number]; scale: number; rot: [number, number, number]; color: THREE.Color }> = [];
+    for (const it of items) {
+      for (let k = 0; k < 7; k += 1) {
+        const a = rnd() * Math.PI * 2;
+        const rr = 0.4 + rnd() * 2.5;
+        arr.push({
+          pos: [it.x + Math.sin(a) * rr, -2.82 + it.h + (rnd() - 0.45) * 3.2, it.z + Math.cos(a) * rr],
+          scale: 2.6 + rnd() * 2.2,
+          rot: [rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI],
+          color: new THREE.Color().setHSL(0.27 + rnd() * 0.06, 0.24 + rnd() * 0.14, 0.1 + rnd() * 0.08),
+        });
+      }
+    }
+    return arr;
+  }, [items]);
+  useEffect(() => () => {
+    trunkGeo.dispose();
+    leafGeo.dispose();
+  }, [trunkGeo, leafGeo]);
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    if (trunksRef.current) {
+      items.forEach((it, i) => {
+        dummy.position.set(it.x, -2.82 + it.h / 2, it.z);
+        dummy.rotation.set(it.tilt, 0, it.tilt * 0.6);
+        dummy.scale.set(it.r, it.h, it.r);
+        dummy.updateMatrix();
+        trunksRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      trunksRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (leavesRef.current) {
+      const dummy3 = new THREE.Object3D();
+      leafItems.forEach((item, i) => {
+        dummy3.position.set(...item.pos);
+        dummy3.rotation.set(...item.rot);
+        dummy3.scale.setScalar(item.scale);
+        dummy3.updateMatrix();
+        leavesRef.current!.setMatrixAt(i, dummy3.matrix);
+        leavesRef.current!.setColorAt(i, item.color);
+      });
+      leavesRef.current.instanceMatrix.needsUpdate = true;
+      if (leavesRef.current.instanceColor) leavesRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [items, leafItems]);
+  return (
+    <group>
+      <instancedMesh ref={trunksRef} args={[trunkGeo, barkMaterial, items.length]} frustumCulled={false} />
+      <instancedMesh ref={leavesRef} args={[leafGeo, leafMaterial, leafItems.length]} frustumCulled={false} />
+    </group>
+  );
+}
+
+function Ground({
+  textures,
+}: {
+  textures: { diff: THREE.Texture; normal: THREE.Texture; rough: THREE.Texture };
+}) {
+  const geometry = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(160, 160, 80, 80);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const dist = Math.hypot(x, z);
+      const falloff = Math.min(1, Math.max(0, (dist - 1.2) / 5));
+      const y = Math.sin(x * 0.5) * Math.cos(z * 0.45) * 0.09 * falloff + Math.sin((x + z) * 0.21) * 0.05 * falloff;
+      pos.setY(i, y);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh geometry={geometry} position={[0, -2.84, 0]} receiveShadow>
+      <meshStandardMaterial
+        map={textures.diff}
+        normalMap={textures.normal}
+        roughnessMap={textures.rough}
+        normalScale={new THREE.Vector2(1.35, 1.35)}
+        roughness={0.94}
+        metalness={0}
+        envMapIntensity={0.38}
+      />
+    </mesh>
+  );
+}
+
+function Mist({
+  dayRef,
+  mistTexture,
+}: {
+  dayRef: MutableRefObject<number>;
+  mistTexture: THREE.Texture;
+}) {
+  const refs = useRef<Array<THREE.Sprite | null>>([]);
+  const items = useMemo(
+    () => [
+      { pos: [-4.5, -1.6, -2.2], scale: [10, 4.2, 1], phase: 0.2 },
+      { pos: [4.8, -1.5, -3.0], scale: [11, 4.5, 1], phase: 1.4 },
+      { pos: [0, -2.05, 1.2], scale: [12, 3.4, 1], phase: 2.3 },
+      { pos: [-2.8, -0.8, -5.0], scale: [13, 5.5, 1], phase: 3.1 },
+      { pos: [3.2, -0.6, -5.5], scale: [14, 5.8, 1], phase: 4.0 },
+      { pos: [0, 1.2, -7.0], scale: [16, 6.2, 1], phase: 5.2 },
+    ],
+    [],
+  );
+  const night = useMemo(() => new THREE.Color("#5f7396"), []);
+  const day = useMemo(() => new THREE.Color("#f1e6d4"), []);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    const m = dayRef.current;
+    refs.current.forEach((sprite, i) => {
+      if (!sprite) return;
+      const item = items[i];
+      sprite.position.x = item.pos[0] + Math.sin(t * 0.045 + item.phase) * 0.9;
+      sprite.position.y = item.pos[1] + Math.sin(t * 0.06 + item.phase) * 0.18;
+      const mat = sprite.material as THREE.SpriteMaterial;
+      mat.color.lerpColors(night, day, m);
+      mat.opacity = lerp(0.11, 0.16, m);
+    });
+  });
+  return (
+    <group>
+      {items.map((item, i) => (
+        <sprite
+          key={`mist-${i}`}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          position={item.pos as [number, number, number]}
+          scale={item.scale as [number, number, number]}
+        >
+          <spriteMaterial map={mistTexture} transparent opacity={0.12} depthWrite={false} color="#5f7396" />
+        </sprite>
+      ))}
+    </group>
+  );
+}
+
+function Fireflies({ dayRef }: { dayRef: MutableRefObject<number> }) {
+  const ref = useRef<THREE.Points>(null);
+  const materialRef = useRef<THREE.PointsMaterial>(null);
+  const positions = useMemo(() => {
+    const rnd = seededRandom(1313);
+    const arr = new Float32Array(130 * 3);
+    for (let i = 0; i < 130; i += 1) {
+      const angle = rnd() * Math.PI * 2;
+      const radius = 0.6 + rnd() * 4.6;
+      arr[i * 3] = Math.sin(angle) * radius;
+      arr[i * 3 + 1] = -2.1 + rnd() * 4.6;
+      arr[i * 3 + 2] = Math.cos(angle) * radius * 0.8;
+    }
+    return arr;
+  }, []);
+  const sprite = useMemo(() => makeSoftCircleTexture("rgba(255,255,255,0.95)", "rgba(255,255,255,0)"), []);
+  useEffect(() => () => sprite.dispose(), [sprite]);
+  useFrame((state, delta) => {
+    if (ref.current) ref.current.rotation.y = state.clock.elapsedTime * 0.018;
+    if (materialRef.current) {
+      const target = 0.72 * (1 - dayRef.current);
+      materialRef.current.opacity = damp(materialRef.current.opacity, target, 1.6, delta);
+    }
+  });
+  return (
+    <points ref={ref} frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        ref={materialRef}
+        size={0.075}
+        map={sprite}
+        color="#e1f6b5"
+        transparent
+        opacity={0.72}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        sizeAttenuation
+      />
+    </points>
+  );
+}
+
+function SkyDome({ dayRef }: { dayRef: MutableRefObject<number> }) {
+  const material = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: {
+        uTop: { value: new THREE.Color("#061126") },
+        uHorizon: { value: new THREE.Color("#182e54") },
+        uGlow: { value: new THREE.Color("#b8caff") },
+        uGlowDir: { value: new THREE.Vector3(-0.35, 0.32, -0.88).normalize() },
+        uStars: { value: 1.0 },
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vDir = normalize(wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vDir;
+        uniform vec3 uTop;
+        uniform vec3 uHorizon;
+        uniform vec3 uGlow;
+        uniform vec3 uGlowDir;
+        uniform float uStars;
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        void main() {
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+          vec3 col = mix(uHorizon, uTop, smoothstep(0.42, 0.95, h));
+          float g = max(dot(d, normalize(uGlowDir)), 0.0);
+          col += uGlow * (pow(g, 18.0) * 0.55 + pow(g, 90.0) * 0.75);
+          if (uStars > 0.01 && d.y > -0.02) {
+            vec2 uv = vec2(atan(d.z, d.x) * 18.0, asin(clamp(d.y, -1.0, 1.0)) * 26.0);
+            vec2 cell = floor(uv);
+            float rnd = hash21(cell);
+            float star = step(0.992, rnd) * (0.5 + 0.5 * hash21(cell + 7.3));
+            vec2 f = fract(uv) - 0.5;
+            float spark = smoothstep(0.16, 0.02, length(f));
+            col += vec3(0.82, 0.9, 1.0) * star * spark * uStars * smoothstep(-0.02, 0.12, d.y);
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+  }, []);
+  const nightTop = useMemo(() => new THREE.Color("#061126"), []);
+  const dayTop = useMemo(() => new THREE.Color("#5e9bd2"), []);
+  const nightHorizon = useMemo(() => new THREE.Color("#182e54"), []);
+  const dayHorizon = useMemo(() => new THREE.Color("#ffe2bf"), []);
+  const nightGlow = useMemo(() => new THREE.Color("#b8caff"), []);
+  const dayGlow = useMemo(() => new THREE.Color("#ffd38f"), []);
+  const nightDir = useMemo(() => new THREE.Vector3(-0.35, 0.32, -0.88).normalize(), []);
+  const dayDir = useMemo(() => new THREE.Vector3(0.42, 0.22, -0.88).normalize(), []);
+  useEffect(() => () => material.dispose(), [material]);
+  useFrame(() => {
+    const m = dayRef.current;
+    const u = material.uniforms;
+    (u.uTop.value as THREE.Color).lerpColors(nightTop, dayTop, m);
+    (u.uHorizon.value as THREE.Color).lerpColors(nightHorizon, dayHorizon, m);
+    (u.uGlow.value as THREE.Color).lerpColors(nightGlow, dayGlow, m);
+    (u.uGlowDir.value as THREE.Vector3).lerpVectors(nightDir, dayDir, m).normalize();
+    u.uStars.value = 1 - m;
+  });
+  return (
+    <mesh frustumCulled={false}>
+      <sphereGeometry args={[58, 32, 20]} />
+      <primitive object={material} attach="material" />
+    </mesh>
+  );
+}
+
+function CelestialOrb({ dayRef }: { dayRef: MutableRefObject<number> }) {
+  const ref = useRef<THREE.Mesh>(null);
+  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+  const nightPos = useMemo(() => new THREE.Vector3(-11, 9.5, -24), []);
+  const dayPos = useMemo(() => new THREE.Vector3(12, 6.5, -24), []);
+  const nightCol = useMemo(() => new THREE.Color("#e7eeff"), []);
+  const dayCol = useMemo(() => new THREE.Color("#fff2d2"), []);
+  useFrame(() => {
+    const m = dayRef.current;
+    if (ref.current) ref.current.position.lerpVectors(nightPos, dayPos, m);
+    if (matRef.current) matRef.current.color.lerpColors(nightCol, dayCol, m);
+  });
+  return (
+    <mesh ref={ref} position={[-11, 9.5, -24]}>
+      <sphereGeometry args={[0.95, 24, 24]} />
+      <meshBasicMaterial ref={matRef} color="#e7eeff" fog={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function SceneCardList({
+  cards,
+  total,
+  tree,
+  textures,
+  dayRef,
+}: {
+  cards: SupporterCardData[];
+  total: number;
+  tree: OrganicTreeData;
+  textures: { founderTextures: THREE.CanvasTexture[]; emptyTexture: THREE.CanvasTexture | null; cardTextures: THREE.CanvasTexture[] };
+  dayRef: MutableRefObject<number>;
+}) {
+  const display = useMemo(() => cards.slice(-MAX_CARDS), [cards]);
   const specs = useMemo<Array<{ spec: CardSpec; card?: SupporterCardData; index: number }>>(() => {
     const list: Array<{ spec: CardSpec; card?: SupporterCardData; index: number }> = [];
     display.forEach((card, index) => {
@@ -430,6 +817,227 @@ function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: num
     });
     return list;
   }, [display]);
+
+  const foundersPositions = useMemo(
+    () => [
+      { x: -2.55, y: -1.62, z: 1.05, accent: "#7bb8ff" },
+      { x: 2.55, y: -1.62, z: 1.05, accent: "#b79cff" },
+    ],
+    [],
+  );
+  const canopyRef = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    if (canopyRef.current) canopyRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.1) * 0.055;
+  });
+  const n = display.length;
+  return (
+    <>
+      {FOUNDERS.map((founder, i) => {
+        const pos = foundersPositions[i];
+        return (
+          <SceneCard
+            key={founder.id}
+            texture={textures.founderTextures[i]}
+            position={[pos.x, pos.y, pos.z]}
+            rotation={[0, i === 0 ? 0.26 : -0.26, i === 0 ? 0.025 : -0.025]}
+            scale={1.32}
+            glass
+            dayRef={dayRef}
+          />
+        );
+      })}
+      {total === 0 && textures.emptyTexture ? (
+        <SceneCard
+          texture={textures.emptyTexture}
+          position={[0, 0.35, 1.25]}
+          rotation={[0, 0, 0]}
+          scale={1.24}
+          phase={0.4}
+          float
+          dayRef={dayRef}
+        />
+      ) : null}
+      <group ref={canopyRef}>
+        {specs.map(({ spec, index }, i) => {
+          let position: [number, number, number];
+          let rotation: [number, number, number];
+          let scale: number;
+          let connectorFrom: [number, number, number] | null = null;
+          if (n === 1) {
+            position = [0, 0.35, 1.35];
+            rotation = [0, 0, 0];
+            scale = 1.12;
+          } else {
+            const anchors = tree.anchors;
+            const anchorIndex = Math.min(anchors.length - 1, Math.floor(((i + 0.5) * anchors.length) / n));
+            const anchor = anchors[anchorIndex];
+            position = anchor.pos;
+            const outward = Math.atan2(anchor.pos[0], anchor.pos[2] + 2.8);
+            rotation = [Math.sin(i * 1.3) * 0.035, outward * 0.9, Math.sin(i * 0.9) * 0.03];
+            scale = n > 24 ? 0.7 : n > 12 ? 0.82 : 0.92;
+            connectorFrom = anchor.base;
+          }
+          const accent = ACCENTS[index % ACCENTS.length];
+          return (
+            <group key={spec.number}>
+              {connectorFrom ? <GlowLine from={connectorFrom} to={position} accent={accent} opacity={0.24} /> : null}
+              <SceneCard
+                texture={textures.cardTextures[i]}
+                position={position}
+                rotation={rotation}
+                scale={scale}
+                phase={i * 0.7}
+                float={n <= 18}
+                dayRef={dayRef}
+              />
+            </group>
+          );
+        })}
+      </group>
+    </>
+  );
+}
+
+const CAMERA_KEYS = [
+  { p: 0, pos: [0, 0.95, 10.8], look: [0, 0.35, 0] },
+  { p: 0.26, pos: [1.5, 0.75, 8.6], look: [0, 0.3, 0] },
+  { p: 0.5, pos: [-1.6, 0.5, 7.4], look: [0, 0.35, 0] },
+  { p: 0.76, pos: [1.0, 0.85, 9.6], look: [0, 0.2, 0] },
+  { p: 1, pos: [0, 1.2, 11.8], look: [0, 0.1, 0] },
+] as const;
+
+function CameraRig() {
+  const { size, camera } = useThree();
+  const pointer = useRef({ x: 0, y: 0 });
+  const currentPos = useRef(new THREE.Vector3(0, 1.05, 12));
+  const currentLook = useRef(new THREE.Vector3(0, 0.15, 0));
+  const tmpPos = useMemo(() => new THREE.Vector3(), []);
+  const tmpLook = useMemo(() => new THREE.Vector3(), []);
+  const posA = useMemo(() => new THREE.Vector3(), []);
+  const posB = useMemo(() => new THREE.Vector3(), []);
+  const lookA = useMemo(() => new THREE.Vector3(), []);
+  const lookB = useMemo(() => new THREE.Vector3(), []);
+
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      pointer.current.x = (event.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      pointer.current.y = (event.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
+  useFrame((_, delta) => {
+    const doc = document.documentElement;
+    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    let k0: (typeof CAMERA_KEYS)[number] = CAMERA_KEYS[0];
+    let k1: (typeof CAMERA_KEYS)[number] = CAMERA_KEYS[CAMERA_KEYS.length - 1];
+    for (let i = 0; i < CAMERA_KEYS.length - 1; i += 1) {
+      if (p >= CAMERA_KEYS[i].p && p <= CAMERA_KEYS[i + 1].p) {
+        k0 = CAMERA_KEYS[i];
+        k1 = CAMERA_KEYS[i + 1];
+        break;
+      }
+    }
+    const span = Math.max(0.0001, k1.p - k0.p);
+    const t = smoothstep((p - k0.p) / span);
+    const mobile = size.width / Math.max(1, size.height) < 0.85;
+    posA.set(k0.pos[0], k0.pos[1], k0.pos[2]);
+    posB.set(k1.pos[0], k1.pos[1], k1.pos[2]);
+    tmpPos.lerpVectors(posA, posB, t);
+    tmpPos.x += pointer.current.x * (mobile ? 0.14 : 0.34);
+    tmpPos.y += -pointer.current.y * (mobile ? 0.08 : 0.17);
+    if (mobile) tmpPos.z *= 1.22;
+    lookA.set(k0.look[0], k0.look[1], k0.look[2]);
+    lookB.set(k1.look[0], k1.look[1], k1.look[2]);
+    tmpLook.lerpVectors(lookA, lookB, t);
+    tmpLook.x += pointer.current.x * (mobile ? 0.05 : 0.12);
+
+    currentPos.current.x = damp(currentPos.current.x, tmpPos.x, 2.1, delta);
+    currentPos.current.y = damp(currentPos.current.y, tmpPos.y, 2.1, delta);
+    currentPos.current.z = damp(currentPos.current.z, tmpPos.z, 2.1, delta);
+    currentLook.current.x = damp(currentLook.current.x, tmpLook.x, 2.1, delta);
+    currentLook.current.y = damp(currentLook.current.y, tmpLook.y, 2.1, delta);
+    currentLook.current.z = damp(currentLook.current.z, tmpLook.z, 2.1, delta);
+    camera.position.copy(currentPos.current);
+    camera.lookAt(currentLook.current);
+  });
+  return null;
+}
+
+function SceneContent({ cards, total, day }: { cards: SupporterCardData[]; total: number; day: boolean }) {
+  const dayRef = useRef(0);
+  const tree = useMemo(() => buildOrganicTree(), []);
+  const envNight = useEnvironment({ files: "/forest/env-night.hdr" });
+  const envDay = useEnvironment({ files: "/forest/env-day.hdr" });
+  const [barkDiff, barkNormal, barkRough, groundDiff, groundNormal, groundRough] = useTexture([
+    "/forest/bark-diff.webp",
+    "/forest/bark-normal.webp",
+    "/forest/bark-rough.webp",
+    "/forest/ground-diff.webp",
+    "/forest/ground-normal.webp",
+    "/forest/ground-rough.webp",
+  ]) as THREE.Texture[];
+
+  const barkMaterial = useMemo(() => {
+    barkDiff.colorSpace = THREE.SRGBColorSpace;
+    barkNormal.colorSpace = THREE.NoColorSpace;
+    barkRough.colorSpace = THREE.NoColorSpace;
+    for (const tex of [barkDiff, barkNormal, barkRough]) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+    }
+    barkDiff.repeat.set(2.2, 5.5);
+    barkNormal.repeat.set(2.2, 5.5);
+    barkRough.repeat.set(2.2, 5.5);
+    barkDiff.needsUpdate = true;
+    barkNormal.needsUpdate = true;
+    barkRough.needsUpdate = true;
+    return new THREE.MeshPhysicalMaterial({
+      map: barkDiff,
+      normalMap: barkNormal,
+      roughnessMap: barkRough,
+      normalScale: new THREE.Vector2(1.45, 1.45),
+      roughness: 0.82,
+      metalness: 0,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.38,
+      envMapIntensity: 0.62,
+      color: "#e7ddd0",
+    });
+  }, [barkDiff, barkNormal, barkRough]);
+
+  const groundTextures = useMemo(() => {
+    groundDiff.colorSpace = THREE.SRGBColorSpace;
+    groundNormal.colorSpace = THREE.NoColorSpace;
+    groundRough.colorSpace = THREE.NoColorSpace;
+    for (const tex of [groundDiff, groundNormal, groundRough]) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(26, 26);
+      tex.anisotropy = 8;
+      tex.needsUpdate = true;
+    }
+    return { diff: groundDiff, normal: groundNormal, rough: groundRough };
+  }, [groundDiff, groundNormal, groundRough]);
+
+  const leafTexture = useMemo(() => makeLeafClusterTexture(), []);
+  const leafMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: leafTexture,
+        transparent: false,
+        alphaTest: 0.35,
+        side: THREE.DoubleSide,
+        roughness: 0.86,
+        metalness: 0,
+        depthWrite: true,
+        envMapIntensity: 0.45,
+      }),
+    [leafTexture],
+  );
 
   const textures = useMemo(() => {
     const created: THREE.CanvasTexture[] = [];
@@ -456,20 +1064,58 @@ function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: num
           })
         : null;
     if (emptyTexture) created.push(emptyTexture);
-    const cardTextures = specs.map(({ spec }) => {
-      const tex = makeCardTexture(spec);
+    const display = cards.slice(-MAX_CARDS);
+    const cardTextures = display.map((card, index) => {
+      const tex = makeCardTexture({
+        title: card.pseudo?.trim() || "Soutien MILES",
+        subtitle: "Carte de soutien MILES",
+        number: card.number,
+        accent: ACCENTS[index % ACCENTS.length],
+      });
       created.push(tex);
       return tex;
     });
     return { founderTextures, emptyTexture, cardTextures, created };
-  }, [specs, total]);
+  }, [cards, total]);
 
-  useEffect(
-    () => () => {
-      textures.created.forEach((tex) => tex.dispose());
-    },
-    [textures],
-  );
+  const mistTexture = useMemo(() => makeSoftCircleTexture("rgba(255,255,255,0.55)", "rgba(255,255,255,0)"), []);
+
+  useEffect(() => () => {
+    tree.trunk.dispose();
+    tree.branches.forEach((g) => g.dispose());
+    tree.roots.forEach((g) => g.dispose());
+    textures.created.forEach((t) => t.dispose());
+    mistTexture.dispose();
+    barkMaterial.dispose();
+    leafTexture.dispose();
+    leafMaterial.dispose();
+  }, [tree, textures, mistTexture, barkMaterial, leafTexture, leafMaterial]);
+
+  const { scene, gl } = useThree();
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const moonRef = useRef<THREE.DirectionalLight>(null);
+  const sunRef = useRef<THREE.DirectionalLight>(null);
+  const rimRef = useRef<THREE.DirectionalLight>(null);
+  const fillRef = useRef<THREE.PointLight>(null);
+  const nightFog = useMemo(() => new THREE.Color("#16294c"), []);
+  const dayFog = useMemo(() => new THREE.Color("#ffe2bf"), []);
+  const nightAmbient = useMemo(() => new THREE.Color("#a9c0ee"), []);
+  const dayAmbient = useMemo(() => new THREE.Color("#fff1dc"), []);
+  const nightFill = useMemo(() => new THREE.Color("#86acec"), []);
+  const dayFill = useMemo(() => new THREE.Color("#ffd7a6"), []);
+
+  useEffect(() => {
+    scene.environment = envNight;
+    scene.environmentIntensity = 0.55;
+    return () => {
+      if (scene.environment === envNight || scene.environment === envDay) scene.environment = null;
+    };
+  }, [scene, envNight, envDay]);
+
+  useEffect(() => () => {
+    scene.fog = null;
+  }, [scene]);
 
   const foundersPositions = useMemo(
     () => [
@@ -479,117 +1125,54 @@ function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: num
     [],
   );
 
-  useFrame((state) => {
-    if (canopyRef.current) {
-      canopyRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.12) * 0.07;
+  useFrame((_, delta) => {
+    const target = day ? 1 : 0;
+    dayRef.current = damp(dayRef.current, target, 1.25, delta);
+    const m = dayRef.current;
+    const fog = scene.fog as THREE.FogExp2 | null;
+    if (fog) {
+      fog.color.lerpColors(nightFog, dayFog, m);
+      fog.density = lerp(0.048, 0.055, m);
+    }
+    scene.environment = m > 0.5 ? envDay : envNight;
+    scene.environmentIntensity = lerp(0.7, 0.78, m);
+    gl.toneMappingExposure = lerp(1.04, 0.9, m);
+    if (ambientRef.current) {
+      ambientRef.current.intensity = lerp(0.34, 0.36, m);
+      ambientRef.current.color.lerpColors(nightAmbient, dayAmbient, m);
+    }
+    if (hemiRef.current) {
+      hemiRef.current.intensity = lerp(0.58, 0.68, m);
+    }
+    if (moonRef.current) moonRef.current.intensity = lerp(2.7, 0.1, m);
+    if (sunRef.current) sunRef.current.intensity = lerp(0.04, 1.55, m);
+    if (rimRef.current) rimRef.current.intensity = lerp(1.35, 0.35, m);
+    if (fillRef.current) {
+      fillRef.current.intensity = lerp(9.5, 2.0, m);
+      fillRef.current.color.lerpColors(nightFill, dayFill, m);
     }
   });
-
-  const n = display.length;
 
   return (
     <>
       <CameraRig />
-      <ambientLight intensity={0.28} />
-      <directionalLight position={[4, 6, 6]} intensity={1.7} color="#e8f1ff" />
-      <pointLight position={[-5, 1.5, 4]} intensity={28} distance={16} color="#7bb8ff" />
-      <pointLight position={[5, 2.5, -1]} intensity={32} distance={16} color="#b79cff" />
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={3.2} color="#dbe8ff" position={[0, 5, 6]} scale={[8, 4, 1]} />
-        <Lightformer form="rect" intensity={2.1} color="#7bb8ff" position={[-6, 1, 2]} scale={[3, 6, 1]} rotation={[0, Math.PI / 2, 0]} />
-        <Lightformer form="rect" intensity={2.4} color="#b79cff" position={[6, 2, -2]} scale={[4, 5, 1]} rotation={[0, -Math.PI / 2, 0]} />
-        <Lightformer form="rect" intensity={0.8} color="#ffd9a0" position={[0, -4, 3]} scale={[6, 2, 1]} />
-      </Environment>
-      <Sparkles count={80} scale={[10, 7, 8]} size={2.2} speed={0.2} opacity={0.5} color="#c3dcff" noise={0.5} />
-      <ContactShadows position={[0, -2.95, 0]} opacity={0.45} scale={14} blur={2.6} far={4.5} color="#000714" frames={1} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.7, 0]}>
-        <ringGeometry args={[1.55, 1.57, 96]} />
-        <meshBasicMaterial color="#7bb8ff" transparent opacity={0.22} />
-      </mesh>
-      <OrganicTree tree={tree} founders={foundersPositions} />
-
-      {/* Cartes fondatrices : racines de l'arbre (verre/acrylique) */}
-      {FOUNDERS.map((founder, i) => {
-        const pos = foundersPositions[i];
-        return (
-          <SceneCard
-            key={founder.id}
-            texture={textures.founderTextures[i]}
-            position={[pos.x, pos.y, pos.z]}
-            rotation={[0, i === 0 ? 0.26 : -0.26, i === 0 ? 0.025 : -0.025]}
-            scale={1.38}
-            glass
-          />
-        );
-      })}
-
-      {/* Aucune carte : emplacement honnête au centre */}
-      {total === 0 && textures.emptyTexture ? (
-        <SceneCard
-          texture={textures.emptyTexture}
-          position={[0, 0.35, 1.25]}
-          rotation={[0, 0, 0]}
-          scale={1.28}
-          phase={0.4}
-          float
-        />
-      ) : null}
-
-      {/* Cartes de soutien réelles */}
-      <group ref={canopyRef}>
-        {specs.map(({ spec, index }, i) => {
-          let position: [number, number, number];
-          let rotation: [number, number, number];
-          let scale: number;
-          let connectorFrom: [number, number, number] | null = null;
-          if (n === 1) {
-            position = [0, 0.35, 1.35];
-            rotation = [0, 0, 0];
-            scale = 1.15;
-          } else {
-            const anchors = tree.anchors;
-            const anchorIndex = Math.min(
-              anchors.length - 1,
-              Math.floor(((i + 0.5) * anchors.length) / n),
-            );
-            const anchor = anchors[anchorIndex];
-            position = anchor.pos;
-            const outward = Math.atan2(anchor.pos[0], anchor.pos[2] + 2.8);
-            rotation = [Math.sin(i * 1.3) * 0.035, outward * 0.9, Math.sin(i * 0.9) * 0.03];
-            scale = n > 24 ? 0.62 : n > 12 ? 0.72 : 0.84;
-            connectorFrom = anchor.base;
-          }
-          const accent = ACCENTS[index % ACCENTS.length];
-          return (
-            <group key={spec.number}>
-              {connectorFrom ? (
-                <GlowLine from={connectorFrom} to={position} accent={accent} opacity={0.28} />
-              ) : null}
-              <SceneCard
-                texture={textures.cardTextures[i]}
-                position={position}
-                rotation={rotation}
-                scale={scale}
-                phase={i * 0.7}
-                float={n <= 18}
-              />
-            </group>
-          );
-        })}
-      </group>
-
-      <OrbitControls
-        makeDefault
-        target={[0, 0.1, 0]}
-        enablePan={false}
-        enableZoom={false}
-        autoRotate
-        autoRotateSpeed={0.55}
-        enableDamping
-        dampingFactor={0.06}
-        minPolarAngle={Math.PI * 0.32}
-        maxPolarAngle={Math.PI * 0.62}
-      />
+      <fogExp2 attach="fog" args={["#16294c", 0.048]} />
+      <SkyDome dayRef={dayRef} />
+      <CelestialOrb dayRef={dayRef} />
+      <ambientLight ref={ambientRef} intensity={0.34} color="#a9c0ee" />
+      <hemisphereLight ref={hemiRef} args={["#8298c8", "#0b0d12", 0.58]} />
+      <directionalLight ref={moonRef} position={[-5, 7, 4]} intensity={2.7} color="#b6c8ff" />
+      <directionalLight ref={rimRef} position={[-2.5, 4.5, -6]} intensity={1.35} color="#8fb0ff" />
+      <directionalLight ref={sunRef} position={[5.5, 4.8, 5]} intensity={0.04} color="#ffd2a0" />
+      <pointLight ref={fillRef} position={[0, 0.8, 2.6]} intensity={9.5} distance={13} color="#86acec" />
+      <Ground textures={groundTextures} />
+      <BackgroundForest barkMaterial={barkMaterial} leafMaterial={leafMaterial} />
+      <OrganicTree tree={tree} founders={foundersPositions} barkMaterial={barkMaterial} />
+      <CanopyLeaves anchors={tree.anchors} leafMaterial={leafMaterial} />
+      <Mist dayRef={dayRef} mistTexture={mistTexture} />
+      <Fireflies dayRef={dayRef} />
+      <ContactShadows position={[0, -2.82, 0]} opacity={0.45} scale={18} blur={2.8} far={4.8} color="#00040c" frames={1} />
+      <SceneCardList cards={cards} total={total} tree={tree} textures={textures} dayRef={dayRef} />
     </>
   );
 }
@@ -597,24 +1180,28 @@ function SceneContent({ cards, total }: { cards: SupporterCardData[]; total: num
 export default function CardTree3D({
   cards,
   total,
+  day = false,
 }: {
   cards: SupporterCardData[];
   total: number;
+  day?: boolean;
 }) {
   return (
     <Canvas
       className="mp-tree-3d-canvas"
-      dpr={[1, 1.75]}
+      dpr={[1, 1.6]}
       gl={{
         alpha: true,
         antialias: true,
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.08,
+        toneMappingExposure: 1.0,
       }}
-      camera={{ position: [0, 0.65, 9.4], fov: 42, near: 0.1, far: 100 }}
+      camera={{ position: [0, 1.05, 12], fov: 42, near: 0.1, far: 140 }}
     >
-      <SceneContent cards={cards} total={total} />
+      <Suspense fallback={null}>
+        <SceneContent cards={cards} total={total} day={day} />
+      </Suspense>
     </Canvas>
   );
 }

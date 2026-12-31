@@ -15,14 +15,16 @@ Faire de chaque avis vérifié un **geste visible et durable** :
 
 Le site ne vend rien, ne revend aucune donnée et n'utilise aucun traceur publicitaire.
 
-## 2. Parcours en quatre actes (`/carte`)
+## 2. Parcours en trois actes (`/carte`)
+
+L'arbre 3D est un **fond plein écran permanent** (forêt de nuit photo-réaliste) derrière les trois actes ;
+la caméra est guidée par le défilement (zoom/panoramique doux, parallaxe souris légère, aucun tremblement).
 
 | Acte | Section | Rôle |
 |---|---|---|
-| 1. Promesse | Hero | En une phrase : un avis vérifié → une carte numérotée en PNG. Aperçu de carte, garanties courtes, CTA « Créer ma carte » et « Voir l'arborescence ». |
-| 2. Monument | `#arborescence` | Scène 3D imposante : tronc lumineux, cartes fondatrices Stan (01) et Adam (02) en racines, cartes de soutien réelles en feuilles. Compteur réel. Si aucune carte : emplacement honnête « Votre carte ». |
-| 3. Preuve | `#fondements` | Pourquoi le système est différent : sources scientifiques DOI, code GitHub, méthode publique, signature Stan & Adam. |
-| 4. Passage à l'acte | `#avis` | Panneau de vote/carte (J'aime / J'aime pas), confirmation e-mail ou Google, carte immédiate, pseudo facultatif, récupération, modification/retrait. |
+| 1. Promesse | Hero `#mp-hero` | Un avis vérifié → une carte numérotée en PNG. Aperçu de carte, garanties courtes, CTA « Créer ma carte » et « Voir l'arbre ». L'arbre et la forêt sont visibles derrière les panneaux en verre. |
+| 2. Arbre + preuves | `#arborescence` (+ ancre `#fondements`) | Arborescence réelle (tronc/racines photographiques, cartes fondatrices Stan 01 et Adam 02, cartes de soutien en feuilles), compteur réel, état vide honnête, sources scientifiques DOI, code GitHub, méthode publique, signature Stan & Adam. |
+| 3. Passage à l'acte | `#avis` | Panneau de vote/carte (J'aime / J'aime pas), confirmation e-mail ou Google, carte immédiate, pseudo facultatif, récupération, modification/retrait. **Dès que la carte du visiteur existe, la forêt passe de la nuit au jour** (transition lumières/ciel/brume ~4 s). |
 
 Navigation : « Ma carte » dans l'en-tête et le pied de page ; `/soutenir` allégé renvoie vers `/carte`.
 
@@ -37,11 +39,12 @@ Navigation : « Ma carte » dans l'en-tête et le pied de page ; `/soutenir` all
 ## 4. L'arborescence
 
 - **Source** : `GET /api/cards` renvoie `{ total, cards }` trié par date de confirmation croissante, plafonné à 300 cartes ; seuls `number`, `pseudo`, `confirmedAt`, `active` sont exposés — jamais l'e-mail, le hash ou le choix d'avis.
-- **3D** : React Three Fiber / Three.js, chargée à la demande. Tronc et racines lumineux, particules, cartes texturées dynamiquement (CanvasTexture), canopée spiralée, rotation orbitale douce, glisser pour explorer.
+- **3D plein écran** : React Three Fiber / Three.js, chargée à la demande en `import()` paresseux. Canvas fixe `inset: 0` derrière tout le contenu (`pointer-events: none`), caméra pilotée par le scroll et la souris. Forêt de nuit photo-réaliste : écorce et sol issus de textures photo Poly Haven CC0 (`public/forest/`, converties WebP), HDRIs nuit (`moonlit_golf`) et jour (`misty_pines`), brume, lucioles, ciel étoilé/lune, feuillage instancié, cartes texturées dynamiquement (CanvasTexture).
+- **Jour/nuit** : au chargement la forêt est de nuit ; dès que la carte personnelle de l'identité vérifiée existe (`onCardReady` du `SupportPanel`, y compris carte déjà créée), le ciel, le brouillard, les lumières et les matériaux passent au jour en douceur (~4 s, `data-day="true"`). Le compteur/légende restent dans l'acte 2 ; aucun chiffre inventé.
 - **Échelle** : jusqu'à 36 cartes récentes en 3D (les 24 dernières aussi listées en HTML accessible) ; le compteur affiche le total réel.
 - **États** : chargement, erreur (« cartes momentanément indisponibles »), vide honnête (aucune fausse carte).
-- **Accessibilité / repli** : `prefers-reduced-motion` ou WebGL indisponible → arborescence SVG équivalente avec liste ; `touch-action: pan-y` pour laisser défiler la page sur mobile ; textes alternatifs et titres sur les nœuds.
-- **Mise à jour** : abonnement aux événements `miles:vote` / `miles:identity` pour rafraîchir l'arbre après création d'une carte.
+- **Accessibilité / repli** : `prefers-reduced-motion` ou WebGL indisponible → arborescence SVG plein écran équivalente avec liste ; `touch-action: pan-y` pour laisser défiler la page sur mobile ; compteur `aria-live`, légende HTML, titres sur les nœuds ; canvas décoratif `aria-hidden`.
+- **Mise à jour** : abonnement aux événements `miles:vote` / `miles:identity` pour rafraîchir l'arbre après création d'une carte ; la transition jour est déclenchée par la présence de `card` vérifiée.
 
 ## 5. Preuves et éthique
 
@@ -64,7 +67,7 @@ Ce que le système refuse explicitement : faux témoignages, faux compteurs, fau
 
 ## 7. Performance et sécurité
 
-- Scène 3D en `import()` paresseux (chunk séparé), DPR plafonné à 1,75, textures Canvas locales (aucun CDN), aucune dépendance réseau tierce.
+- Scène 3D en `import()` paresseux (chunk séparé), DPR plafonné à 1,6, textures et HDRIs servies localement depuis `public/forest/` (Poly Haven CC0, crédits dans `public/forest/CREDITS.md`, aucun CDN), aucune dépendance réseau tierce. Le canvas est ignoré au pointeur (`pointer-events: none`) pour ne jamais bloquer clics ni défilement ; le défilement reste natif.
 - API : rate-limit lecture, validation stricte, réponses sans secret ; tests front 90/90 et API 40/40 avant déploiement.
 - CSP Netlify : `worker-src 'self' blob:`, `script-src 'self' 'wasm-unsafe-eval'` (fallback WebGL Draco).
 

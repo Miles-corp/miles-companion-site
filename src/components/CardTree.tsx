@@ -175,7 +175,16 @@ function CardTreeSvg({ leaves, total }: { leaves: Leaf[]; total: number }) {
   );
 }
 
-export function CardTree() {
+export interface CardTreeState {
+  cards: SupporterCardData[];
+  total: number;
+  state: "loading" | "ready" | "error";
+  is3D: boolean;
+  legend: SupporterCardData[];
+}
+
+/** Charge l'arborescence publique une seule fois et la resynchronise sur vote/identité. */
+export function useCardTreeData(): CardTreeState {
   const [data, setData] = useState<CardTreeData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [is3D, setIs3D] = useState(false);
@@ -206,9 +215,39 @@ export function CardTree() {
 
   const cards = useMemo(() => data?.cards ?? [], [data]);
   const total = data?.total ?? 0;
-  const leaves = useMemo(() => buildLeaves(cards), [cards]);
   const legend = useMemo(() => cards.slice(-MAX_LEGEND).reverse(), [cards]);
 
+  return { cards, total, state, is3D, legend };
+}
+
+/**
+ * Fond 3D plein écran permanent : forêt de nuit photoréaliste qui devient jour
+ * quand la carte du visiteur est créée. Décoratif (le compteur et la légende
+ * accessibles sont dans CardTreeInfo) ; repli SVG si WebGL/mouvement réduit.
+ */
+export function CardTreeBackdrop({ data, day }: { data: CardTreeState; day: boolean }) {
+  const leaves = useMemo(() => buildLeaves(data.cards), [data.cards]);
+  return (
+    <div
+      className={`mp-tree-backdrop${data.is3D ? " mp-tree-backdrop--3d" : " mp-tree-backdrop--svg"}`}
+      data-day={day ? "true" : "false"}
+      aria-hidden="true"
+    >
+      <div className="mp-tree-backdrop-scrim" />
+      {data.is3D ? (
+        <Suspense fallback={null}>
+          <CardTree3D cards={data.cards} total={data.total} day={day} />
+        </Suspense>
+      ) : (
+        <CardTreeSvg leaves={leaves} total={data.total} />
+      )}
+    </div>
+  );
+}
+
+/** Compteur réel, état vide honnête et légende des dernières cartes (accessible). */
+export function CardTreeInfo({ data }: { data: CardTreeState }) {
+  const { state, total, legend } = data;
   const countLabel =
     state === "loading"
       ? "Chargement des cartes…"
@@ -216,34 +255,17 @@ export function CardTree() {
         ? "Cartes momentanément indisponibles"
         : `${total} carte${total > 1 ? "s" : ""} créée${total > 1 ? "s" : ""}`;
 
-  const head = (
-    <div className="mp-tree-head">
-      <p className="mp-tree-count" role="status" aria-live="polite">
-        <span className="mp-tree-count-dot" aria-hidden="true" />
-        {countLabel}
-      </p>
-      {total > MAX_DISPLAY ? (
-        <p className="mp-tree-cap">Les {MAX_DISPLAY} cartes les plus récentes sont affichées.</p>
-      ) : null}
-    </div>
-  );
-
   return (
-    <div className={`mp-tree-wrap${is3D ? " mp-tree-wrap--3d" : ""}`}>
-      {is3D ? (
-        <div className="mp-tree-3d-shell">
-          {head}
-          <Suspense fallback={<div className="mp-tree-loading">Chargement de l'arborescence 3D…</div>}>
-            <CardTree3D cards={cards} total={total} />
-          </Suspense>
-          <p className="mp-tree-hint">Glissez pour explorer l'arborescence 3D</p>
-        </div>
-      ) : (
-        <>
-          {head}
-          <CardTreeSvg leaves={leaves} total={total} />
-        </>
-      )}
+    <div className="mp-tree-info">
+      <div className="mp-tree-head">
+        <p className="mp-tree-count" role="status" aria-live="polite">
+          <span className="mp-tree-count-dot" aria-hidden="true" />
+          {countLabel}
+        </p>
+        {total > MAX_DISPLAY ? (
+          <p className="mp-tree-cap">Les {MAX_DISPLAY} cartes les plus récentes sont affichées.</p>
+        ) : null}
+      </div>
 
       {state === "ready" && total === 0 ? (
         <div className="mp-tree-empty">
