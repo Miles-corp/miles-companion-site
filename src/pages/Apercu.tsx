@@ -765,6 +765,9 @@ export function ApercuPage() {
             <Link className="mp-link" to="/">
               Retour à la présentation
             </Link>
+            <a className="mp-link" href="/confidentialite">
+              Confidentialité
+            </a>
           </div>
         </header>
 
