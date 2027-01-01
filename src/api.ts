@@ -10,6 +10,10 @@ import type {
   ProviderInfo,
   ProviderStatus,
   Routine,
+  RoombaJob,
+  RoombaReport,
+  RoombaScanResult,
+  RoombaStatus,
   SensorSnapshot,
   UpdateStatus,
 } from "./types";
@@ -248,6 +252,29 @@ export const api = {
       method: "POST",
       body: {},
     }),
+  roombaStatus: () => request<RoombaStatus>("/roomba/status"),
+  roombaScan: () =>
+    request<RoombaScanResult>("/roomba/scan", {
+      method: "POST",
+      body: {},
+    }),
+  roombaPlan: (payload: { ssid?: string; target_blid?: string }) =>
+    request<RoombaReport>("/roomba/plan", {
+      method: "POST",
+      body: payload,
+    }),
+  roombaStart: (payload: {
+    confirm: true;
+    ssid: string;
+    psk: string;
+    target_blid?: string;
+    password_encoding?: "auto" | "plain" | "hex";
+  }) =>
+    request<{ job_id: string; state: string }>("/roomba/onboarding", {
+      method: "POST",
+      body: payload,
+    }),
+  roombaJob: () => request<{ job: RoombaJob | null }>("/roomba/onboarding"),
   tunnelStatus: () =>
     request<{
       service: string;

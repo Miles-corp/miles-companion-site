@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  OPENING_FILM_1080_MP4,
   OPENING_FILM_1440_MP4,
   OPENING_FILM_1440_WEBM,
   OPENING_FILM_720_MP4,
@@ -7,10 +8,10 @@ import {
 } from "./openingFilm";
 
 describe("pickOpeningFilmSources", () => {
-  it("choisit le 1440p WebM + MP4 sur desktop paysage", () => {
+  it("choisit le 1080p MP4 léger sur desktop paysage", () => {
     expect(pickOpeningFilmSources({ width: 1440, portrait: false })).toEqual({
-      webm: OPENING_FILM_1440_WEBM,
-      mp4: OPENING_FILM_1440_MP4,
+      webm: null,
+      mp4: OPENING_FILM_1080_MP4,
     });
   });
 
@@ -32,6 +33,7 @@ describe("pickOpeningFilmSources", () => {
   it("expose des chemins publics stables", () => {
     expect(OPENING_FILM_1440_WEBM).toBe("/assets/video/miles-intro-v2-1440p.webm");
     expect(OPENING_FILM_1440_MP4).toBe("/assets/video/miles-intro-v2-1440p.mp4");
+    expect(OPENING_FILM_1080_MP4).toBe("/assets/video/miles-intro-v2-1080p.mp4");
     expect(OPENING_FILM_720_MP4).toBe("/assets/video/miles-intro-v2-720p.mp4");
   });
 });

@@ -184,7 +184,7 @@ export function CurtainReveal({
   // délai de secours évite de bloquer l'ouverture si la vidéo ou WebGL tarde.
   // Si le film n'est pas prêt à l'échéance (FILM_WAIT), on bascule sur WebGL.
   useEffect(() => {
-    if (!start || wordReady || word3dFailed) return undefined;
+    if (!start || reducedMotion || wordReady || word3dFailed) return undefined;
     if (filmMode === "loading") {
       const timer = window.setTimeout(() => {
         setBootTimedOut(true);
@@ -197,11 +197,13 @@ export function CurtainReveal({
       return () => window.clearTimeout(timer);
     }
     return undefined;
-  }, [start, wordReady, word3dFailed, filmMode]);
+  }, [start, reducedMotion, wordReady, word3dFailed, filmMode]);
 
   useEffect(() => {
-    if (start && ready && (wordReady || bootTimedOut || word3dFailed)) setCanStart(true);
-  }, [start, ready, wordReady, bootTimedOut, word3dFailed]);
+    if (start && ready && (reducedMotion || wordReady || bootTimedOut || word3dFailed)) {
+      setCanStart(true);
+    }
+  }, [start, ready, reducedMotion, wordReady, bootTimedOut, word3dFailed]);
 
   useEffect(() => {
     if (start && !inline) window.scrollTo(0, 0);

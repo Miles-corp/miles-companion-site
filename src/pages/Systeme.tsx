@@ -150,17 +150,21 @@ const FAQ = [
 /** Révélation légère au scroll (IntersectionObserver, aucune dépendance lourde). */
 function useSystemeReveal(): void {
   useEffect(() => {
-    const nodes = Array.from(
-      document.querySelectorAll<HTMLElement>(".mp--systeme [data-sys-reveal]"),
-    );
+    const root = document.querySelector<HTMLElement>(".mp--systeme");
+    if (!root) return undefined;
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-sys-reveal]"));
     if (!nodes.length) return undefined;
     const reduced =
       document.documentElement.dataset.motion === "reduce" ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || !("IntersectionObserver" in window)) {
-      nodes.forEach((node) => node.classList.add("is-visible"));
-      return undefined;
+    if (reduced || !("IntersectionObserver" in window)) return undefined;
+    // Le CSS ne masque que sous [data-sys-motion="on"] : sans JS ou si
+    // l'observateur échoue, tout le contenu reste visible.
+    for (const node of nodes) {
+      const rect = node.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) node.classList.add("is-visible");
     }
+    root.dataset.sysMotion = "on";
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -171,8 +175,13 @@ function useSystemeReveal(): void {
       },
       { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
     );
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    nodes
+      .filter((node) => !node.classList.contains("is-visible"))
+      .forEach((node) => observer.observe(node));
+    return () => {
+      observer.disconnect();
+      delete root.dataset.sysMotion;
+    };
   }, []);
 }
 
@@ -201,7 +210,7 @@ export function SystemePage() {
       <a className="mp-skip" href="#sys-hero">
         Aller au contenu
       </a>
-      <PublicHeader variant="system" />
+      <PublicHeader variant="system" soundtrack={false} />
 
       <section id="sys-hero" className="mp-sys-hero" aria-labelledby="sys-hero-title">
         <div className="mp-sys-hero-atmosphere" aria-hidden="true">

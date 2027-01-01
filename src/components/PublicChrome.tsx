@@ -11,8 +11,11 @@ import { SUPPORT_COPY } from "../content/support";
 /** En-tête translucide commun aux pages publiques. */
 export function PublicHeader({
   variant,
+  soundtrack = true,
 }: {
   variant: "home" | "support" | "card" | "partners" | "system";
+  /** Monter la bande-son opt-in (désactivée sur les pages techniques). */
+  soundtrack?: boolean;
 }) {
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -88,7 +91,7 @@ export function PublicHeader({
         </nav>
         <div className="mp-top-actions">
           <MotionToggle />
-          <Soundtrack />
+          {soundtrack ? <Soundtrack /> : null}
           <ControlBoxButton className="mp-button mp-button--primary mp-top-cta" label="Contrôler la box" />
         </div>
       </div>

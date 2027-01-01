@@ -216,3 +216,77 @@ export interface UpdateStatus {
   services: { miles: string; companion: string };
 }
 
+export interface RoombaDevice {
+  id?: string;
+  kind?: string;
+  name?: string;
+  model?: string;
+  sku?: string;
+  ip?: string;
+  mac?: string;
+  firmware?: string;
+  hardware?: string;
+  proto?: string;
+  blid?: string;
+  control?: string;
+}
+
+export interface RoombaCredentialMeta {
+  blid: string;
+  name?: string;
+  model?: string;
+  ip?: string;
+}
+
+export interface RoombaJobSummary {
+  id: string;
+  state: string;
+  progress: number;
+  message: string;
+}
+
+export interface RoombaReport {
+  state?: string;
+  ok?: boolean;
+  dry_run?: boolean;
+  simulated?: boolean;
+  provisioned?: boolean;
+  reason_code?: string;
+  message?: string;
+  action_required?: string;
+  next_step?: string;
+  planned_steps?: string[];
+  device?: RoombaDevice | null;
+  warnings?: string[];
+  events?: Array<Record<string, unknown>>;
+  [key: string]: unknown;
+}
+
+export interface RoombaJob extends RoombaJobSummary {
+  steps?: unknown;
+  report?: RoombaReport | null;
+  ok?: boolean;
+  reason_code?: string;
+  action_required?: string;
+  device?: RoombaDevice | null;
+  started_at?: number;
+  finished_at?: number | null;
+}
+
+export interface RoombaStatus {
+  devices: RoombaDevice[];
+  credentials: RoombaCredentialMeta[];
+  job: RoombaJobSummary | null;
+  last_scan_at: number | null;
+}
+
+export interface RoombaScanResult {
+  ok?: boolean;
+  devices: RoombaDevice[];
+  count?: number;
+  probed?: Record<string, number[]>;
+  arp_candidates?: string[];
+  notes?: string[];
+  targets_udp?: number;
+}
+

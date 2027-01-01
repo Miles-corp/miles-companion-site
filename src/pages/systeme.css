@@ -81,7 +81,7 @@
 
 /* ---------- Révélation légère ---------- */
 
-.mp--systeme [data-sys-reveal] {
+.mp--systeme[data-sys-motion="on"] [data-sys-reveal] {
   opacity: 0;
   transform: translateY(14px);
   transition:
@@ -89,7 +89,7 @@
     transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.mp--systeme [data-sys-reveal].is-visible {
+.mp--systeme[data-sys-motion="on"] [data-sys-reveal].is-visible {
   opacity: 1;
   transform: none;
 }
@@ -113,7 +113,6 @@
   position: absolute;
   border-radius: 50%;
   opacity: 0.75;
-  will-change: transform;
 }
 
 .mp-sys-orb--a {

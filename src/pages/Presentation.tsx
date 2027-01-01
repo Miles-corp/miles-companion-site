@@ -159,7 +159,7 @@ export function PresentationPage() {
       fonts,
       loaded,
       minDelay,
-      preload("/assets/img/box-hero-transparent.png"),
+      preload("/assets/img/box-hero-transparent-960.webp"),
       preload("/assets/miles-logo-64.png"),
     ])
       .then(
