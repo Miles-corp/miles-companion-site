@@ -6,18 +6,7 @@ import { SCORE_TRACKS, cueForSection, trackIndexForSection, trackStart } from ".
 import { setSfxEnabled } from "../../lib/sfx";
 
 const TRACK_VERSION = "20261225a";
-const SOUND_STORAGE_KEY = "miles_sound_enabled";
 const TARGET_VOLUME = 0.28;
-
-/** Musique opt-in : aucun MP3 n'est téléchargé avant un clic explicite sur « Son ». */
-function readSoundPreference(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(SOUND_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 // L'intro (rideau + SFX) précède la musique : le volume monte très doucement
 // au lieu de surgir d'un coup.
 const INTRO_FADE_MS = 4200;
@@ -131,7 +120,7 @@ export function Soundtrack({
   sectionOverride?: string;
 }) {
   const { pathname } = useLocation();
-  const [enabled, setEnabled] = useState(readSoundPreference);
+  const [enabled, setEnabled] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [blocked, setBlocked] = useState(false);
 
@@ -153,7 +142,7 @@ export function Soundtrack({
   const mountedRef = useRef(false);
   const trackIndexRef = useRef(0);
   const currentCueRef = useRef(0);
-  const enabledRef = useRef(enabled);
+  const enabledRef = useRef(true);
   const playingRef = useRef(false);
   const blockedRef = useRef(false);
   const hiddenPausedRef = useRef(false);
@@ -591,11 +580,6 @@ export function Soundtrack({
     enabledRef.current = next;
     setEnabled(next);
     setSfxEnabled(next);
-    try {
-      window.localStorage.setItem(SOUND_STORAGE_KEY, next ? "1" : "0");
-    } catch {
-      /* stockage indisponible : le choix reste valable pour la session */
-    }
     const el = audioRef.current;
     if (!el) return;
     if (!next) {
@@ -787,10 +771,7 @@ export function Soundtrack({
     };
     document.addEventListener("visibilitychange", onVisibility);
 
-    setSfxEnabled(enabledRef.current);
-    if (enabledRef.current) {
-      void startPlaybackRef.current(INTRO_FADE_MS, true);
-    }
+    void startPlaybackRef.current(INTRO_FADE_MS, true);
 
     return () => {
       mountedRef.current = false;

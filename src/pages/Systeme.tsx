@@ -198,7 +198,7 @@ export function SystemePage() {
     });
     const theme = document.querySelector('meta[name="theme-color"]');
     const previous = theme?.getAttribute("content") ?? null;
-    theme?.setAttribute("content", "#04100d");
+    theme?.setAttribute("content", "#040506");
     return () => {
       document.body.classList.remove("mp-system-page");
       if (theme && previous !== null) theme.setAttribute("content", previous);

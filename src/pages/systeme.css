@@ -1,33 +1,34 @@
 /* Page publique /systeme — « Le système MILES ».
-   Direction : forêt technique nocturne (vert profond, menthe, ambre),
-   textures procédurales légères, 0 WebGL / 0 vidéo / 0 nouvelle police. */
+   Direction : thème technique MILES (bleu profond, violet, cyan), cohérent
+   avec le reste du site ; le thème nature reste réservé à /carte et /soutenir.
+   0 WebGL / 0 vidéo / 0 nouvelle police. */
 
 .mp--systeme {
-  --mp-bg: #04100d;
-  --mp-bg-alt: #071813;
-  --mp-ink: #f0f4ec;
-  --mp-ink-2: #b6c8bb;
-  --mp-ink-3: #8da394;
-  --mp-accent: #a8d68c;
-  --mp-accent-hover: #c2e6aa;
-  --mp-line: rgba(172, 218, 190, 0.16);
-  --mp-line-strong: rgba(172, 218, 190, 0.34);
-  --sys-mint: #a8d68c;
-  --sys-mint-soft: #c9eab4;
-  --sys-amber: #e6c17a;
-  --sys-cyan: #8fd7c4;
-  --sys-glass: rgba(9, 26, 21, 0.72);
-  --sys-glass-strong: rgba(12, 34, 27, 0.86);
+  --mp-bg: #040506;
+  --mp-bg-alt: #070b14;
+  --mp-ink: #f4f2ec;
+  --mp-ink-2: #a9b4c8;
+  --mp-ink-3: #94a1b8;
+  --mp-accent: #5aa7ff;
+  --mp-accent-hover: #8cc0ff;
+  --mp-line: rgba(148, 180, 255, 0.16);
+  --mp-line-strong: rgba(148, 180, 255, 0.34);
+  --sys-mint: #5aa7ff;
+  --sys-mint-soft: #8cc0ff;
+  --sys-amber: #a78bfa;
+  --sys-cyan: #00d1ff;
+  --sys-glass: rgba(8, 14, 28, 0.72);
+  --sys-glass-strong: rgba(10, 20, 38, 0.86);
   color-scheme: dark;
   accent-color: var(--sys-mint);
   background:
-    radial-gradient(ellipse 75% 40% at 18% -6%, rgba(122, 180, 104, 0.2), transparent 68%),
-    radial-gradient(ellipse 55% 38% at 92% 12%, rgba(230, 193, 122, 0.1), transparent 70%),
-    linear-gradient(180deg, #04100d 0%, #061611 42%, #04100d 100%);
+    radial-gradient(ellipse 75% 40% at 18% -6%, rgba(56, 130, 246, 0.2), transparent 68%),
+    radial-gradient(ellipse 55% 38% at 92% 12%, rgba(167, 139, 250, 0.1), transparent 70%),
+    linear-gradient(180deg, #040506 0%, #070b14 42%, #040506 100%);
 }
 
 .mp--systeme ::selection {
-  background: rgba(168, 214, 140, 0.28);
+  background: rgba(90, 167, 255, 0.28);
   color: #ffffff;
 }
 
@@ -46,7 +47,7 @@
 
 .mp--systeme .mp-button--primary {
   background: var(--sys-mint);
-  color: #06140f;
+  color: #04070f;
   font-weight: 700;
 }
 
@@ -55,28 +56,28 @@
 }
 
 .mp--systeme .mp-button--secondary {
-  background: rgba(8, 24, 19, 0.72);
+  background: rgba(8, 15, 30, 0.72);
   color: var(--mp-ink);
   border-color: var(--sys-line-strong);
 }
 
 .mp--systeme .mp-button--secondary:hover {
-  background: rgba(16, 42, 33, 0.9);
-  border-color: rgba(206, 236, 188, 0.5);
+  background: rgba(16, 28, 52, 0.9);
+  border-color: rgba(205, 226, 255, 0.5);
 }
 
 .mp--systeme .mp-top {
-  background: rgba(4, 16, 13, 0.62);
-  border-bottom-color: rgba(172, 218, 190, 0.16);
+  background: rgba(4, 6, 12, 0.62);
+  border-bottom-color: rgba(148, 180, 255, 0.16);
 }
 
 .mp--systeme .mp-top.is-scrolled {
-  background: rgba(4, 16, 13, 0.88);
+  background: rgba(4, 6, 12, 0.88);
 }
 
 .mp--systeme .mp-footer {
-  background: linear-gradient(180deg, rgba(4, 16, 13, 0), rgba(3, 10, 8, 0.9) 24%, #030a08 100%);
-  border-top-color: rgba(172, 218, 190, 0.14);
+  background: linear-gradient(180deg, rgba(4, 6, 12, 0), rgba(3, 5, 10, 0.9) 24%, #030508 100%);
+  border-top-color: rgba(148, 180, 255, 0.14);
 }
 
 /* ---------- Révélation légère ---------- */
@@ -120,7 +121,7 @@
   aspect-ratio: 1;
   left: -14%;
   top: -24%;
-  background: radial-gradient(circle, rgba(126, 190, 108, 0.26) 0%, transparent 66%);
+  background: radial-gradient(circle, rgba(90, 167, 255, 0.26) 0%, transparent 66%);
   animation: sys-drift-a 22s ease-in-out infinite alternate;
 }
 
@@ -129,7 +130,7 @@
   aspect-ratio: 1;
   right: -12%;
   top: 8%;
-  background: radial-gradient(circle, rgba(230, 193, 122, 0.16) 0%, transparent 64%);
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.16) 0%, transparent 64%);
   animation: sys-drift-b 26s ease-in-out infinite alternate;
 }
 
@@ -137,8 +138,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(168, 214, 140, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(168, 214, 140, 0.055) 1px, transparent 1px);
+    linear-gradient(rgba(90, 167, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(90, 167, 255, 0.055) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, transparent 88%);
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, transparent 88%);
@@ -174,7 +175,7 @@
 .mp-sys-hero-copy h1 span {
   display: block;
   color: var(--sys-mint-soft);
-  background: linear-gradient(120deg, #d7f0c4 0%, #a8d68c 55%, #e6c17a 115%);
+  background: linear-gradient(120deg, #cfe2ff 0%, #5aa7ff 55%, #a78bfa 115%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -204,7 +205,7 @@
   padding: 6px 11px;
   border-radius: 999px;
   border: 1px solid var(--sys-line);
-  background: rgba(8, 24, 19, 0.62);
+  background: rgba(8, 15, 30, 0.62);
   color: var(--mp-ink-2);
   font-size: 0.78rem;
   letter-spacing: 0.01em;
@@ -216,7 +217,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--sys-mint);
-  box-shadow: 0 0 10px rgba(168, 214, 140, 0.65);
+  box-shadow: 0 0 10px rgba(90, 167, 255, 0.65);
 }
 
 .mp--systeme .mp-sys-hero .mp-actions {
@@ -229,15 +230,14 @@
   position: relative;
   padding: clamp(16px, 2vw, 22px);
   border-radius: 26px;
-  border: 1px solid rgba(176, 224, 196, 0.26);
+  border: 1px solid rgba(148, 180, 255, 0.26);
   background:
     url("/textures/grain.svg") 0 0 / 150px 150px,
-    url("/textures/circuit-vine.svg") 110% -20% / 360px 360px no-repeat,
-    linear-gradient(155deg, rgba(15, 40, 32, 0.86), rgba(5, 15, 18, 0.9));
-  background-blend-mode: soft-light, screen, normal;
+    linear-gradient(155deg, rgba(8, 16, 34, 0.86), rgba(4, 6, 14, 0.9));
+  background-blend-mode: soft-light, normal;
   box-shadow:
     0 32px 70px -38px rgba(0, 0, 0, 0.95),
-    inset 0 1px 0 rgba(205, 244, 220, 0.1);
+    inset 0 1px 0 rgba(205, 226, 255, 0.1);
 }
 
 .mp-sys-board-head {
@@ -272,8 +272,8 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: 14px;
-  border: 1px solid rgba(176, 224, 196, 0.17);
-  background: rgba(6, 20, 16, 0.62);
+  border: 1px solid rgba(148, 180, 255, 0.17);
+  background: rgba(5, 10, 24, 0.62);
 }
 
 .mp-sys-board-layer > div {
@@ -309,13 +309,13 @@
   height: 8px;
   border-radius: 50%;
   background: var(--sys-mint);
-  box-shadow: 0 0 12px rgba(168, 214, 140, 0.85);
+  box-shadow: 0 0 12px rgba(90, 167, 255, 0.85);
   animation: sys-led 3.2s ease-in-out infinite;
 }
 
 .mp-sys-led--amber {
   background: var(--sys-amber);
-  box-shadow: 0 0 12px rgba(230, 193, 122, 0.75);
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.75);
   animation-delay: 1.1s;
 }
 
@@ -330,7 +330,7 @@
   content: "";
   width: 1px;
   height: 100%;
-  background: linear-gradient(180deg, rgba(168, 214, 140, 0.35), rgba(168, 214, 140, 0.1));
+  background: linear-gradient(180deg, rgba(90, 167, 255, 0.35), rgba(90, 167, 255, 0.1));
 }
 
 .mp-sys-board-link span {
@@ -340,7 +340,7 @@
   height: 4px;
   border-radius: 50%;
   background: var(--sys-mint-soft);
-  box-shadow: 0 0 8px rgba(168, 214, 140, 0.9);
+  box-shadow: 0 0 8px rgba(90, 167, 255, 0.9);
   animation: sys-travel 2.8s ease-in-out infinite;
 }
 
@@ -360,7 +360,7 @@
 }
 
 .mp-sys-section--alt {
-  background: linear-gradient(180deg, rgba(7, 24, 19, 0.42), rgba(4, 16, 13, 0.1));
+  background: linear-gradient(180deg, rgba(7, 14, 28, 0.42), rgba(4, 6, 12, 0.1));
   border-top: 1px solid var(--sys-line);
   border-bottom: 1px solid var(--sys-line);
 }
@@ -406,7 +406,7 @@
   border: 1px solid var(--sys-line);
   background:
     url("/textures/grain.svg") 0 0 / 150px 150px,
-    linear-gradient(160deg, rgba(12, 34, 27, 0.74), rgba(6, 20, 16, 0.66));
+    linear-gradient(160deg, rgba(10, 20, 38, 0.74), rgba(5, 10, 24, 0.66));
   background-blend-mode: soft-light, normal;
 }
 
@@ -440,7 +440,7 @@
   padding: 18px 16px 18px;
   border-radius: 18px;
   border: 1px solid var(--sys-line);
-  background: linear-gradient(165deg, rgba(12, 34, 27, 0.82), rgba(5, 17, 14, 0.72));
+  background: linear-gradient(165deg, rgba(10, 20, 38, 0.82), rgba(4, 8, 18, 0.72));
   overflow: hidden;
 }
 
@@ -451,7 +451,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, rgba(168, 214, 140, 0.8), rgba(230, 193, 122, 0.45), transparent);
+  background: linear-gradient(90deg, rgba(90, 167, 255, 0.8), rgba(167, 139, 250, 0.45), transparent);
   opacity: 0.7;
 }
 
@@ -479,7 +479,7 @@
   margin-top: 22px;
   border: 1px solid var(--sys-line);
   border-radius: 16px;
-  background: rgba(7, 22, 18, 0.55);
+  background: rgba(6, 12, 26, 0.55);
   padding: 0 18px;
 }
 
@@ -569,7 +569,7 @@
   padding: 5px 9px;
   border-radius: 999px;
   border: 1px solid var(--sys-line);
-  background: rgba(5, 17, 14, 0.6);
+  background: rgba(4, 8, 18, 0.6);
   font-family: var(--mp-mono);
   font-size: 0.66rem;
   letter-spacing: 0.02em;
@@ -582,13 +582,12 @@
   position: relative;
   padding: clamp(22px, 3vw, 38px);
   border-radius: 26px;
-  border: 1px solid rgba(176, 224, 196, 0.26);
+  border: 1px solid rgba(148, 180, 255, 0.26);
   background:
     url("/textures/grain.svg") 0 0 / 150px 150px,
-    url("/textures/circuit-vine.svg") -8% 110% / 380px 380px no-repeat,
-    radial-gradient(ellipse 70% 90% at 100% 0%, rgba(168, 214, 140, 0.1), transparent 65%),
-    linear-gradient(160deg, rgba(11, 34, 26, 0.86), rgba(5, 17, 15, 0.84));
-  background-blend-mode: soft-light, screen, normal, normal;
+    radial-gradient(ellipse 70% 90% at 100% 0%, rgba(90, 167, 255, 0.1), transparent 65%),
+    linear-gradient(160deg, rgba(8, 16, 34, 0.86), rgba(4, 8, 18, 0.84));
+  background-blend-mode: soft-light, normal, normal;
   box-shadow: 0 30px 64px -44px rgba(0, 0, 0, 0.9);
 }
 
@@ -605,12 +604,12 @@
 .mp-sys-trust-card {
   padding: 18px 18px 16px;
   border-radius: 18px;
-  border: 1px solid rgba(168, 214, 140, 0.26);
-  background: rgba(6, 22, 17, 0.66);
+  border: 1px solid rgba(90, 167, 255, 0.26);
+  background: rgba(6, 12, 26, 0.66);
 }
 
 .mp-sys-trust-card--warn {
-  border-color: rgba(230, 193, 122, 0.28);
+  border-color: rgba(167, 139, 250, 0.28);
 }
 
 .mp-sys-trust-card h3 {
@@ -691,19 +690,19 @@
 }
 
 .mp-sys-pill--ok {
-  color: #04120c;
+  color: #04070f;
   background: var(--sys-mint);
 }
 
 .mp-sys-pill--wip {
-  color: #201405;
+  color: #17102b;
   background: var(--sys-amber);
 }
 
 .mp-sys-pill--next {
   color: var(--mp-ink-2);
   border-color: var(--sys-line-strong);
-  background: rgba(6, 20, 16, 0.6);
+  background: rgba(5, 10, 24, 0.6);
 }
 
 /* État */
@@ -718,7 +717,7 @@
   padding: 18px 18px 18px;
   border-radius: 18px;
   border: 1px solid var(--sys-line);
-  background: linear-gradient(160deg, rgba(10, 30, 24, 0.66), rgba(5, 17, 14, 0.58));
+  background: linear-gradient(160deg, rgba(8, 16, 34, 0.66), rgba(4, 8, 18, 0.58));
 }
 
 .mp-sys-status-col h3 {

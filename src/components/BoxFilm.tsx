@@ -20,33 +20,6 @@ export function BoxFilm({ reduceMotion = false }: { reduceMotion?: boolean }) {
   const progressRef = useRef(0);
   const anchorsRef = useRef<BoxAnchorMap>({});
   const [activeStep, setActiveStep] = useState(0);
-  // La scène 3D (Three.js + modèles) n'est chargée que lorsque le chapitre
-  // approche de la fenêtre : le premier écran reste léger, le film reste prêt
-  // avant d'être visible grâce à la marge de préchargement.
-  const [near, setNear] = useState(reduceMotion);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      setNear(true);
-      return undefined;
-    }
-    const wrap = wrapRef.current;
-    if (!wrap) return undefined;
-    if (typeof IntersectionObserver === "undefined") {
-      setNear(true);
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        setNear(true);
-        observer.disconnect();
-      },
-      { rootMargin: "800px 0px 800px 0px" },
-    );
-    observer.observe(wrap);
-    return () => observer.disconnect();
-  }, [reduceMotion]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -146,7 +119,6 @@ export function BoxFilm({ reduceMotion = false }: { reduceMotion?: boolean }) {
         <div className="mp-boxfilm-stage">
           <BoxStage
             variant="film"
-            deferred={!near}
             progressRef={progressRef}
             reduceMotion={reduceMotion}
             anchorsRef={anchorsRef}
