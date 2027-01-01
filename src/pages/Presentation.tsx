@@ -546,6 +546,13 @@ export function PresentationPage() {
                 </div>
               </div>
 
+              <p className="mp-sys-inline-link-wrap" data-reveal>
+                <Link className="mp-sys-inline-link" to="/systeme">
+                  Voir le système MILES sous le capot
+                  <ChevronRight size={15} aria-hidden="true" />
+                </Link>
+              </p>
+
               <h3 className="mp-subhead" data-reveal>Le matériel aujourd'hui.</h3>
               <div className="mp-legend">
                 <div className="mp-legend-item" data-reveal>

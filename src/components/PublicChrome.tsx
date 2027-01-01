@@ -8,13 +8,18 @@ import { MOTION_STORAGE_KEY } from "../lib/motionOverride";
 import { ControlBoxButton } from "./ControlBoxButton";
 import { SUPPORT_COPY } from "../content/support";
 
-/** En-tête translucide commun à l'accueil, au soutien et aux partenaires. */
-export function PublicHeader({ variant }: { variant: "home" | "support" | "card" | "partners" }) {
+/** En-tête translucide commun aux pages publiques. */
+export function PublicHeader({
+  variant,
+}: {
+  variant: "home" | "support" | "card" | "partners" | "system";
+}) {
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const isSupport = variant === "support";
   const isCard = variant === "card";
   const isPartners = variant === "partners";
+  const isSystem = variant === "system";
 
   // En-tête densifié au défilement + barre de progression de lecture
   // (une seule lecture par image, écriture directe de la variable CSS).
@@ -53,8 +58,15 @@ export function PublicHeader({ variant }: { variant: "home" | "support" | "card"
           <Link className="mp-nav-home" to="/#recit">Le récit</Link>
           <Link className="mp-nav-home" to="/#miles-box">La Miles Box</Link>
           <Link
+            to="/systeme"
+            className={isSystem ? "is-current mp-nav-system" : "mp-nav-system"}
+            aria-current={isSystem ? "page" : undefined}
+          >
+            Le système
+          </Link>
+          <Link
             to="/soutenir"
-            className={isSupport ? "is-current" : undefined}
+            className={isSupport ? "is-current mp-nav-support" : "mp-nav-support"}
             aria-current={isSupport ? "page" : undefined}
           >
             Nous soutenir
@@ -68,7 +80,7 @@ export function PublicHeader({ variant }: { variant: "home" | "support" | "card"
           </Link>
           <Link
             to="/partenaires"
-            className={isPartners ? "is-current" : undefined}
+            className={isPartners ? "is-current mp-nav-partners" : "mp-nav-partners"}
             aria-current={isPartners ? "page" : undefined}
           >
             Partenaires
@@ -139,6 +151,7 @@ export function PublicFooter() {
         <nav className="mp-footer-links" aria-label="Liens de pied de page">
           <Link className="mp-nav-home" to="/#recit">Le récit</Link>
           <Link className="mp-nav-home" to="/#miles-box">La Miles Box</Link>
+          <Link to="/systeme">Le système MILES</Link>
           <Link className="mp-nav-home" to="/#participer">Soutenir &amp; participer</Link>
           <Link to="/soutenir">Nous soutenir</Link>
           <Link to="/carte">Ma carte de soutien</Link>

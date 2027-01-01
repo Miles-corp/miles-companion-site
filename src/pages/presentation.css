@@ -8514,3 +8514,35 @@ body.mp-card-page .mp-sound-banner-icon {
 @media (prefers-reduced-motion: reduce) {
   .mp-grove-card, .mp-grove-card:hover { transition: none; transform: none; }
 }
+
+/* Lien vers /systeme depuis la section architecture de l'accueil */
+.mp-sys-inline-link-wrap {
+  margin: 20px 0 4px;
+}
+.mp-sys-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mp-accent);
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 7px 0;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease, gap 0.2s ease;
+}
+.mp-sys-inline-link:hover,
+.mp-sys-inline-link:focus-visible {
+  border-bottom-color: currentColor;
+  gap: 10px;
+}
+
+/* En-tête : avec le lien « Le système », on libère de la place sur mobile. */
+@media (max-width: 620px) {
+  .mp-nav-partners { display: none !important; }
+  .mp-sound-toggle { flex-shrink: 0; }
+  .mp-top-actions { gap: 6px; }
+}
+@media (max-width: 380px) {
+  .mp-nav-card { display: none !important; }
+}

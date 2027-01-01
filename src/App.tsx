@@ -37,6 +37,7 @@ const SupportPage = lazy(() => import("./pages/Support").then((m) => ({ default:
 const CardPage = lazy(() => import("./pages/Card").then((m) => ({ default: m.CardPage })));
 const PartnersPage = lazy(() => import("./pages/Partners").then((m) => ({ default: m.PartnersPage })));
 const ApercuPage = lazy(() => import("./pages/Apercu").then((m) => ({ default: m.ApercuPage })));
+const SystemePage = lazy(() => import("./pages/Systeme").then((m) => ({ default: m.SystemePage })));
 const AdminIdeasPage = lazy(() =>
   import("./pages/AdminIdeas").then((m) => ({ default: m.AdminIdeasPage })),
 );
@@ -44,7 +45,7 @@ const PublicActionGate = lazy(() =>
   import("./components/PublicActionGate").then((m) => ({ default: m.PublicActionGate })),
 );
 
-const PUBLIC_PATHS = ["/", "/presentation", "/soutenir", "/carte", "/partenaires", "/apercu"];
+const PUBLIC_PATHS = ["/", "/presentation", "/systeme", "/soutenir", "/carte", "/partenaires", "/apercu"];
 
 function Splash() {
   return (
@@ -147,6 +148,7 @@ function GuardedRoutes() {
       {/* Pages publiques : toujours accessibles, même quand la porte de la
           box est active (le portail ne doit pas bloquer le site vitrine). */}
       <Route path="/presentation" element={<PresentationPage />} />
+      <Route path="/systeme" element={<SystemePage />} />
       <Route path="/soutenir" element={<SupportRoute />} />
       <Route path="/carte" element={<CardPage />} />
       <Route path="/partenaires" element={<PartnersPage />} />
