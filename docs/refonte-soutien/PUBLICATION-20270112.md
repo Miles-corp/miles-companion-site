@@ -12,7 +12,7 @@
 ## 1. À vérifier avant le déploiement (11/01 ou 12/01 avant 09:00)
 
 - [ ] `git status --short` propre ; `git log -3` ; `origin/main` aligné.
-- [ ] `npm test` (attendu 90/90 ou plus), `npm run test:api` (40/40 attendu), `npx tsc --noEmit` OK, `VITE_PUBLIC_COPY=1 npm run build` OK.
+- [ ] `npm test` (attendu 90/90 ou plus), `npm run test:api` (42/42 attendu), `npx tsc --noEmit` OK, `VITE_PUBLIC_COPY=1 npm run build` OK.
 - [ ] Variables Netlify présentes (`netlify env:list --json --context production`, **ne jamais afficher les valeurs**) : `BREVO_API_KEY`, `BREVO_FROM_EMAIL=milescorp.contact@gmail.com`, `BREVO_FROM_NAME=MILES`, `PUBLIC_SITE_URL=https://miles-companion.netlify.app`, `NODE_VERSION=22`, `VITE_PUBLIC_COPY=1`, `ADMIN_MODERATION_TOKEN`, `CARD_NUMBER_SECRET`, `VOTE_SECRET`, `EMAIL_DAILY_LIMIT=250`, `EMAIL_ENABLED=1` ; **déjà ajoutées le 30/12/2026** : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret), `GOOGLE_REDIRECT_URI=https://miles-companion.netlify.app/api/auth/google/callback`.
 - [ ] Brevo (clé locale `C:\Users\StanC\.config\opencode\brevo-api-key.txt` : JSON base64 à décoder en mémoire, ne jamais l'afficher) : `GET /v3/senders/domains` → `domains: []` ; expéditeur `milescorp.contact@gmail.com` actif ; plan Free 300/jour.
 - [ ] `netlify status` OK (projet `miles-companion`).

@@ -52,7 +52,7 @@
 ## 4. Limites / points de suite
 - Publication Netlify bloquée jusqu’au 12/01/2027 09:00 Paris (crédits) ; aucun déploiement de préversion possible avant.
 - Brevo : domaine `miles-companion.netlify.app` non authentifiable → à supprimer dans Brevo ; expéditeur Gmail validé utilisé ; quota 300 e-mails/jour, plafond applicatif 250/jour.
-- Quota 24 h par identité pour les idées non implémenté (rate-limits IP seulement).
+- Quota 24 h par identite pour les idees : implemente (cle `idea-quota/<hash>/<timestamp>`, une idee par identite verifiee toutes les 24 h, reponse 429 `idea_quota` avec `Retry-After` ; couvre le parcours cookie verifie et le parcours e-mail `identity/request` + `identity/confirm`).
 - `email` privé null dans `GET /api/vote` après récupération de carte (cookie minimisé `{e, v:2}`) : le front n’affiche pas l’e-mail de toute façon.
 - Anciens styles `.mp-like-*`/`.mp-footer-like` conservés dans le CSS (inoffensifs).
 - Tests Playwright publics non ajoutés au dépôt (smokes exécutés manuellement) ; les tests E2E existants ciblent le Companion.

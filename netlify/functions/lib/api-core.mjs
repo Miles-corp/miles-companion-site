@@ -61,6 +61,8 @@ const CARD_KEY_PREFIX = "card/";
 const CARD_RECOVER_PREFIX = "card-recover/";
 const IDEA_KEY_PREFIX = "ideas/";
 const IDEA_SUPPORT_PREFIX = "idea-support/";
+const IDEA_QUOTA_PREFIX = "idea-quota/";
+const IDEA_QUOTA_WINDOW_MS = 24 * 60 * 60_000;
 const ACCOUNT_KEY_PREFIX = "account/";
 const VISIT_KEY_PREFIX = "visit/";
 const RATE_KEY_PREFIX = "rate/";
@@ -1497,7 +1499,9 @@ export function createApi(options = {}) {
 
     let ideaSubmitted = false;
     if (ideaData) {
+      await assertIdeaQuota(blobs, pending.emailHash, currentNow);
       await createIdea(blobs, { ...ideaData, currentNow });
+      await recordIdeaQuota(blobs, pending.emailHash, currentNow);
       ideaSubmitted = true;
     }
     const secret = await cookieSecret(blobs);
@@ -1756,6 +1760,39 @@ export function createApi(options = {}) {
     return randomBytes(16).toString("base64url");
   }
 
+  async function assertIdeaQuota(blobs, emailHashValue, currentNow) {
+    const prefix = `${IDEA_QUOTA_PREFIX}${emailHashValue}/`;
+    const keys = await listKeys(blobs, prefix);
+    const recent = [];
+    for (const key of keys) {
+      const rest = key.slice(prefix.length);
+      const stamp = Number(rest.split("-")[0]);
+      if (!Number.isFinite(stamp) || currentNow - stamp >= IDEA_QUOTA_WINDOW_MS) {
+        await blobs.delete(key).catch(() => {});
+        continue;
+      }
+      recent.push(stamp);
+    }
+    if (recent.length >= 1) {
+      const oldest = Math.min(...recent);
+      const retrySeconds = Math.max(
+        1,
+        Math.ceil((oldest + IDEA_QUOTA_WINDOW_MS - currentNow) / 1000),
+      );
+      throw new HttpError(
+        429,
+        "Vous avez déjà proposé une idée ces dernières 24 heures. Vous pourrez en proposer une nouvelle plus tard.",
+        { "retry-after": String(retrySeconds) },
+        { code: "idea_quota" },
+      );
+    }
+  }
+
+  async function recordIdeaQuota(blobs, emailHashValue, currentNow) {
+    const key = `${IDEA_QUOTA_PREFIX}${emailHashValue}/${String(currentNow).padStart(13, "0")}-${randomBytes(3).toString("hex")}`;
+    await blobs.set(key, "1");
+  }
+
   async function createIdea(blobs, { title, body, pseudo, currentNow }) {
     const id = await newIdeaId(blobs);
     const idea = {
@@ -1911,7 +1948,9 @@ export function createApi(options = {}) {
     const currentNow = now();
 
     if (identity) {
+      await assertIdeaQuota(blobs, identity.emailHash, currentNow);
       await createIdea(blobs, { title, body: ideaBody, pseudo, currentNow });
+      await recordIdeaQuota(blobs, identity.emailHash, currentNow);
       return json({
         ok: true,
         submitted: true,
@@ -1930,6 +1969,7 @@ export function createApi(options = {}) {
     const email = normalizeEmail(body.email);
     await consumeRateLimit(blobs, "email", ip, RATE_LIMITS.email);
     const hash = emailHash(email);
+    await assertIdeaQuota(blobs, hash, currentNow);
     await assertEmailCooldown(
       blobs,
       `${IDENTITY_THROTTLE_PREFIX}${hash}`,

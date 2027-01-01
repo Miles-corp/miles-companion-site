@@ -999,6 +999,58 @@ test("POST /api/ideas : identité vérifiée crée une idée en attente non publ
   assert.equal(publicList.data.pageSize, 30);
 });
 
+test("POST /api/ideas : quota 24 h par identité vérifiée", async () => {
+  const ctx = setupCore();
+  const identity = await createVerifiedIdentity(ctx, {
+    email: "quota@example.test",
+    vote: "up",
+  });
+  const payload = {
+    title: "Première idée test",
+    body: "Une description suffisamment longue pour passer la validation.",
+    pseudo: "Auteur",
+  };
+  const first = await apiFetch(ctx.api, "/api/ideas", {
+    method: "POST",
+    json: payload,
+    headers: { cookie: identity.cookie },
+  });
+  assert.equal(first.status, 200);
+  assert.equal(first.data.submitted, true);
+
+  const second = await apiFetch(ctx.api, "/api/ideas", {
+    method: "POST",
+    json: { ...payload, title: "Deuxième idée test" },
+    headers: { cookie: identity.cookie },
+  });
+  assert.equal(second.status, 429);
+  assert.equal(second.data.code, "idea_quota");
+  assert.ok(Number(second.headers.get("retry-after")) > 0);
+  assert.equal(ctx.blobs.keys("ideas/").length, 1);
+  assert.equal(ctx.blobs.keys("idea-quota/").length, 1);
+
+  const other = await createVerifiedIdentity(ctx, {
+    email: "autre@example.test",
+    vote: "down",
+  });
+  const third = await apiFetch(ctx.api, "/api/ideas", {
+    method: "POST",
+    json: payload,
+    headers: { cookie: other.cookie },
+  });
+  assert.equal(third.status, 200);
+  assert.equal(ctx.blobs.keys("ideas/").length, 2);
+
+  ctx.clock.t += 24 * 60 * 60_000;
+  const after = await apiFetch(ctx.api, "/api/ideas", {
+    method: "POST",
+    json: { ...payload, title: "Idée du lendemain" },
+    headers: { cookie: identity.cookie },
+  });
+  assert.equal(after.status, 200);
+  assert.equal(ctx.blobs.keys("ideas/").length, 3);
+});
+
 test("POST /api/ideas sans cookie : vérification e-mail puis création après identity/confirm", async () => {
   const ctx = setupCore();
   const payload = {
@@ -1057,6 +1109,32 @@ test("POST /api/ideas sans cookie : vérification e-mail puis création après i
   });
   assert.equal(replay.status, 410);
   assert.equal(replay.data.code, "used");
+});
+
+test("POST /api/ideas sans cookie : quota 24 h après confirmation", async () => {
+  const ctx = setupCore();
+  const payload = {
+    title: "Idée vérifiée quota",
+    body: "Une description suffisamment longue pour passer la validation.",
+    email: "quota-verif@example.test",
+  };
+  const first = await apiFetch(ctx.api, "/api/ideas", { method: "POST", json: payload });
+  assert.equal(first.status, 200);
+  assert.equal(first.data.verificationRequired, true);
+  const token = extractToken(ctx.fetchImpl.calls[0].body.textContent, "verification");
+  const confirmed = await apiFetch(ctx.api, "/api/identity/confirm", {
+    method: "POST",
+    json: { token },
+  });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.data.ideaSubmitted, true);
+  const callsAfterConfirm = ctx.fetchImpl.calls.length;
+
+  const second = await apiFetch(ctx.api, "/api/ideas", { method: "POST", json: payload });
+  assert.equal(second.status, 429);
+  assert.equal(second.data.code, "idea_quota");
+  assert.equal(ctx.fetchImpl.calls.length, callsAfterConfirm);
+  assert.equal(ctx.blobs.keys("ideas/").length, 1);
 });
 
 test("GET /api/ideas : seules les idées publiées, filtres, tri, soutien et aucun e-mail", async () => {
