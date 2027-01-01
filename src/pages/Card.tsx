@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PublicFooter, PublicHeader } from "../components/PublicChrome";
-import { CardTreeBackdrop, CardTreeInfo, useCardTreeData } from "../components/CardTree";
+import { CardTreeBackdrop, CardTreeGrove, CardTreeInfo, useCardTreeData } from "../components/CardTree";
 import { SupportPanel } from "../components/SupportPanel";
 import { SupporterCard } from "../components/SupporterCard";
 import { FOUNDERS } from "../content/founders";
@@ -22,9 +22,9 @@ import { applySeo, siteBase } from "../lib/seo";
 import "./presentation.css";
 import "./cinematic.css";
 
-const CARD_TITLE = "Ma carte de soutien MILES — Votre voix, votre carte";
+const CARD_TITLE = "Votre avis sur MILES - et en plus votre carte de soutien";
 const CARD_DESCRIPTION =
-  "Donnez un avis vérifié sur MILES — J'aime ou J'aime pas — et recevez gratuitement votre carte de soutien personnelle numérotée, en PNG. Sans compte, sans mot de passe.";
+  "Donnez votre avis vérifié sur MILES - J'aime ou J'aime pas - et recevez en plus gratuitement votre carte de soutien personnelle numérotée, en PNG. Sans compte, sans mot de passe.";
 
 const SAMPLE_CARD = {
   number: "M-EXEM-PLE0",
@@ -77,7 +77,7 @@ export function CardPage() {
   return (
     <>
       <FilmAtmosphere variant="violet" liquid={false} />
-      <CardTreeBackdrop data={tree} day={day} />
+      <CardTreeBackdrop day={day} />
       <main
         id="mp-contenu"
         className="mp mp--support mp--card mp-film mp--card-immersive"
@@ -95,14 +95,14 @@ export function CardPage() {
           <div className="mp-wrap mp-card-hero-grid">
             <div className="mp-card-hero-copy mp-card-glass">
               <p className="mp-eyebrow">
-                <BadgeCheck size={14} aria-hidden="true" /> Carte de soutien MILES · Stan &amp; Adam
+                <BadgeCheck size={14} aria-hidden="true" /> Votre avis sur MILES · Stan &amp; Adam
               </p>
               <h1 id="carte-titre" className="mp-split-hero">
-                Votre voix compte. <span>Votre carte reste.</span>
+                Votre avis sur MILES. <span>Votre carte en plus.</span>
               </h1>
               <p className="mp-lead">
-                Un avis vérifié — « J'aime » ou « J'aime pas » — et vous recevez gratuitement
-                votre carte numérotée en PNG.
+                Dites si MILES vous parle — « J'aime » ou « J'aime pas ». Une fois votre avis
+                vérifié, vous recevez gratuitement votre carte de soutien numérotée en PNG.
               </p>
               <ul className="mp-card-benefits" aria-label="Ce que comprend votre carte de soutien">
                 <li>
@@ -120,7 +120,7 @@ export function CardPage() {
               </ul>
               <div className="mp-actions mp-actions--start">
                 <a className="mp-button mp-button--primary" href="#avis">
-                  Créer ma carte
+                  Donner mon avis
                   <ArrowDown size={16} aria-hidden="true" />
                 </a>
                 <a className="mp-button mp-button--secondary" href="#arborescence">
@@ -140,7 +140,7 @@ export function CardPage() {
             </div>
             <div className="mp-card-preview mp-card-glass">
               <h2 className="mv-sr">Aperçu de la carte de soutien</h2>
-              <p className="mp-card-preview-label">Exemple de carte — votre numéro sera unique</p>
+              <p className="mp-card-preview-label">En plus : votre carte de soutien (exemple — numéro unique)</p>
               <SupporterCard card={SAMPLE_CARD} variant="compact" showActions={false} />
               <p className="mp-card-preview-note">
                 <ShieldCheck size={14} aria-hidden="true" /> La carte n'affiche ni votre avis ni
@@ -158,19 +158,20 @@ export function CardPage() {
         <section id="arborescence" className="mp-support-section mp-card-act mp-card-act--tree" aria-labelledby="arborescence-titre">
           <div className="mp-wrap mp-card-tree-layout">
             <header className="mp-card-act-head mp-card-glass">
-              <p className="mp-eyebrow">Chaque carte compte</p>
-              <h2 id="arborescence-titre">L'arborescence des cartes.</h2>
+              <p className="mp-eyebrow">Communauté</p>
+              <h2 id="arborescence-titre">Les cartes de soutien.</h2>
               <p className="mp-prose">
-                Les cartes de Stan et Adam sont les racines. Chaque avis vérifié ajoute une carte
-                réelle à l'arbre — et fait vivre la forêt.
+                Les cartes de Stan et Adam ouvrent la liste. Chaque avis vérifié ajoute une carte
+                réelle et fait vivre la forêt.
               </p>
               <CardTreeInfo data={tree} />
               <p className="mp-card-tree-hint" aria-hidden="true">
-                Faites défiler : la forêt suit votre lecture, de la nuit au jour.
+                Faites défiler : la caméra traverse la forêt, de la nuit au jour.
               </p>
             </header>
 
             <div className="mp-card-tree-stage" aria-hidden="true" />
+            <CardTreeGrove data={tree} />
 
             <div id="fondements" className="mp-card-foundations">
               <div className="mp-card-act-head mp-card-glass">
@@ -259,11 +260,12 @@ export function CardPage() {
         <section id="avis" className="mp-support-section mp-card-act mp-card-act--create" aria-label="Créer ma carte">
           <div className="mp-wrap mp-card-create-layout">
             <div className="mp-card-act-head mp-card-glass">
-              <p className="mp-eyebrow">Créer ma carte</p>
-              <h2 id="carte-avis">Un avis, une carte.</h2>
+              <p className="mp-eyebrow">Votre avis</p>
+              <h2 id="carte-avis">Donnez votre avis.</h2>
               <p className="mp-prose">
-                Choisissez ci-dessous. Confirmez par e-mail : votre carte s'affiche immédiatement
-                et la forêt passe au jour.
+                Choisissez « J'aime » ou « J'aime pas ». Confirmez par e-mail : votre avis est
+                enregistré et votre carte s'affiche immédiatement, tandis que la forêt passe au
+                jour.
               </p>
             </div>
             <div className="mp-support-participation mp-card-glass">

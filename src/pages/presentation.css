@@ -8214,3 +8214,303 @@ body.mp-card-page .mp-sound-banner-icon {
     transform: scale(1.04);
   }
 }
+
+/* ==========================================================================
+   /carte 2027-01 : caméra cinématique, clairière des cartes et panneaux nature
+   ========================================================================== */
+.mp-tree-layer {
+  transform:
+    translate3d(
+      calc(var(--mp-tree-progress, 0) * -5vw),
+      calc(var(--mp-tree-progress, 0) * -8vh),
+      0
+    )
+    scale(calc(1.05 + var(--mp-tree-progress, 0) * 0.10))
+    rotate(calc(var(--mp-tree-progress, 0) * 0.6deg));
+}
+.mp-tree-layer img {
+  object-position: 50% 50%;
+  animation: mp-photo-camera 24s cubic-bezier(0.45, 0, 0.25, 1) infinite alternate;
+}
+@keyframes mp-photo-camera {
+  0% { transform: scale(1.06) translate3d(-2.2%, -1.2%, 0) rotate(-0.35deg); }
+  50% { transform: scale(1.13) translate3d(0.8%, 0.4%, 0) rotate(0.15deg); }
+  100% { transform: scale(1.19) translate3d(2.4%, 1.4%, 0) rotate(0.45deg); }
+}
+.mp-tree-fg {
+  transform:
+    translate3d(
+      calc(var(--mp-tree-progress, 0) * 8vw),
+      calc(var(--mp-tree-progress, 0) * 12vh),
+      0
+    )
+    scale(1.16);
+  opacity: 0.62;
+  filter: blur(1.5px);
+}
+.mp-tree-fg img {
+  animation: mp-photo-camera-fg 32s cubic-bezier(0.45, 0, 0.25, 1) infinite alternate;
+}
+@keyframes mp-photo-camera-fg {
+  0% { transform: scale(1.08) translate3d(2.2%, 0.8%, 0); }
+  100% { transform: scale(1.22) translate3d(-2.6%, -1.2%, 0); }
+}
+.mp-tree-mist--1 { animation-duration: 22s; opacity: 0.9; }
+.mp-tree-mist--2 { animation-duration: 30s; opacity: 0.8; }
+.mp-tree-rays { animation-duration: 9s; }
+
+/* Panneaux "nature" : verre teinté forêt, bordure mousse, feuilles en coin */
+.mp--card-immersive .mp-card-glass {
+  position: relative;
+  background:
+    linear-gradient(155deg, rgba(12, 30, 24, 0.76), rgba(5, 14, 17, 0.62)),
+    radial-gradient(ellipse 75% 60% at 18% 0%, rgba(124, 176, 98, 0.16), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(214, 176, 106, 0.12), transparent 70%);
+  border-color: rgba(196, 220, 172, 0.24);
+  box-shadow:
+    0 28px 60px -32px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(226, 244, 210, 0.09);
+}
+.mp--card-immersive .mp-card-glass::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: inherit;
+  border: 1px solid rgba(196, 220, 172, 0.09);
+  pointer-events: none;
+}
+.mp--card-immersive[data-day="true"] .mp-card-glass {
+  background:
+    linear-gradient(155deg, rgba(24, 42, 32, 0.78), rgba(10, 22, 18, 0.62)),
+    radial-gradient(ellipse 75% 60% at 18% 0%, rgba(228, 206, 142, 0.18), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(158, 196, 118, 0.14), transparent 70%);
+  border-color: rgba(236, 224, 172, 0.28);
+}
+
+/* Clairière : les cartes sont posées dans un panneau dédié, pas sur les arbres */
+.mp-card-grove {
+  position: relative;
+  z-index: 4;
+  margin: 2.5rem auto 0;
+  max-width: 1080px;
+  padding: clamp(1.1rem, 2.4vw, 2rem);
+  border-radius: 28px 34px 26px 32px;
+  border: 1px solid rgba(196, 220, 172, 0.26);
+  background:
+    radial-gradient(ellipse 80% 90% at 12% 0%, rgba(134, 182, 104, 0.18), transparent 68%),
+    radial-gradient(ellipse 70% 70% at 100% 100%, rgba(212, 170, 104, 0.14), transparent 70%),
+    linear-gradient(160deg, rgba(10, 25, 21, 0.84), rgba(5, 13, 17, 0.78));
+  box-shadow:
+    0 30px 70px -38px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(226, 244, 210, 0.08);
+  backdrop-filter: blur(16px) saturate(1.05);
+  overflow: hidden;
+}
+.mp-leaf-sprig {
+  position: absolute;
+  width: 150px;
+  height: 100px;
+  color: rgba(170, 206, 136, 0.55);
+  pointer-events: none;
+}
+.mp-card-grove-leaf--a { top: -16px; left: -14px; transform: rotate(-12deg); }
+.mp-card-grove-leaf--b { right: -10px; bottom: -16px; transform: rotate(168deg); color: rgba(214, 180, 112, 0.45); }
+.mp-card-grove-head { position: relative; z-index: 1; max-width: 620px; }
+.mp-card-grove-kicker {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(196, 226, 164, 0.9);
+}
+.mp-card-grove-head h3 {
+  margin: 0.35rem 0 0.5rem;
+  font-family: var(--font-display, Fraunces, serif);
+  font-size: clamp(1.45rem, 2.6vw, 2.1rem);
+  line-height: 1.12;
+  color: #f3f6ec;
+}
+.mp-card-grove-head p:last-child {
+  margin: 0;
+  color: rgba(226, 236, 222, 0.82);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+.mp-card-grove-track {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0.85rem;
+  margin-top: 1.25rem;
+  padding: 0.35rem 0.25rem 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.mp-grove-card {
+  flex: 0 0 auto;
+  width: 188px;
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 18px 22px 18px 20px;
+  border: 1px solid rgba(196, 220, 172, 0.24);
+  background:
+    linear-gradient(155deg, rgba(22, 44, 32, 0.86), rgba(8, 18, 18, 0.84));
+  box-shadow: 0 16px 34px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #f4f7ee;
+  scroll-snap-align: start;
+  transform: translateY(6px) rotate(-0.4deg);
+  opacity: 0.94;
+}
+.mp-grove-card:nth-child(even) { transform: translateY(0) rotate(0.5deg); }
+.mp-grove-card--founder { border-color: rgba(214, 190, 132, 0.42); }
+.mp-grove-card--violet { border-color: rgba(196, 181, 253, 0.42); }
+.mp-grove-card--empty { border-style: dashed; opacity: 0.9; }
+.mp-grove-card-kicker {
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(196, 222, 176, 0.76);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-grove-card strong {
+  font-size: 1.05rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-grove-card small {
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: rgba(220, 232, 214, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 768px) {
+  .mp-card-grove { margin-top: 1.4rem; border-radius: 22px; }
+  .mp-grove-card { width: 160px; min-height: 104px; }
+  .mp-leaf-sprig { width: 108px; height: 72px; }
+}
+
+/* ==========================================================================
+   /carte 2027-01 v2 : textures, thème robotique-végétal, cartes adaptatives
+   ========================================================================== */
+.mp--card .mp-wrap {
+  max-width: min(1520px, 94vw);
+}
+.mp--card-immersive .mp-card-preview {
+  max-width: min(580px, 100%);
+}
+.mp--card-immersive .mp-card-glass {
+  background-image:
+    url("/textures/grain.svg"),
+    url("/textures/circuit-vine.svg"),
+    linear-gradient(155deg, rgba(12, 30, 24, 0.78), rgba(5, 14, 17, 0.64)),
+    radial-gradient(ellipse 75% 60% at 18% 0%, rgba(124, 176, 98, 0.18), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(214, 176, 106, 0.13), transparent 70%);
+  background-size: 150px 150px, 440px 440px, auto, auto, auto;
+  background-blend-mode: soft-light, screen, normal, normal, normal;
+  border-color: rgba(170, 220, 204, 0.26);
+  box-shadow:
+    0 28px 65px -34px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(190, 244, 224, 0.1),
+    0 0 0 1px rgba(120, 210, 190, 0.05);
+}
+.mp--card-immersive[data-day="true"] .mp-card-glass {
+  background-image:
+    url("/textures/grain.svg"),
+    url("/textures/circuit-vine.svg"),
+    linear-gradient(155deg, rgba(24, 42, 32, 0.8), rgba(10, 22, 18, 0.64)),
+    radial-gradient(ellipse 75% 60% at 18% 0%, rgba(228, 206, 142, 0.2), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(158, 196, 118, 0.16), transparent 70%);
+  border-color: rgba(236, 224, 172, 0.3);
+}
+.mp-card-grove {
+  max-width: min(1480px, 94vw);
+  background-image:
+    url("/textures/grain.svg"),
+    url("/textures/circuit-vine.svg"),
+    radial-gradient(ellipse 80% 90% at 12% 0%, rgba(134, 182, 104, 0.2), transparent 68%),
+    radial-gradient(ellipse 70% 70% at 100% 100%, rgba(212, 170, 104, 0.15), transparent 70%),
+    linear-gradient(160deg, rgba(10, 25, 21, 0.86), rgba(5, 13, 17, 0.8));
+  background-size: 150px 150px, 420px 420px, auto, auto, auto;
+  background-blend-mode: soft-light, screen, normal, normal, normal;
+  border-color: rgba(168, 218, 200, 0.28);
+}
+.mp-card-grove::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 49.7%, rgba(152, 224, 208, 0.06) 50%, transparent 50.3%);
+  background-size: 46px 46px;
+  pointer-events: none;
+  opacity: 0.7;
+}
+.mp-card-grove-head { position: relative; z-index: 1; max-width: 760px; }
+.mp-card-grove-demo {
+  display: inline-flex;
+  margin: 0.65rem 0 0;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(172, 228, 206, 0.35);
+  background: rgba(8, 24, 22, 0.68);
+  color: rgba(190, 242, 220, 0.92);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mp-card-grove-track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: clamp(0.7rem, 1.1vw, 1.1rem);
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.mp-grove-card {
+  flex: 1 1 clamp(220px, 19vw, 310px);
+  width: auto;
+  min-width: 0;
+  min-height: clamp(122px, 11vw, 168px);
+  padding: clamp(0.85rem, 1.2vw, 1.25rem);
+  border-radius: 20px 24px 18px 22px;
+  background-image:
+    url("/textures/grain.svg"),
+    linear-gradient(155deg, rgba(20, 46, 38, 0.92), rgba(7, 18, 20, 0.9));
+  background-size: 120px 120px, auto;
+  background-blend-mode: soft-light, normal;
+  border-color: rgba(164, 216, 196, 0.26);
+  border-left: 2px solid rgba(142, 224, 200, 0.5);
+  transform: none;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+.mp-grove-card:nth-child(even) { transform: none; }
+.mp-grove-card:hover { transform: translateY(-2px); border-color: rgba(190, 238, 218, 0.5); }
+.mp-grove-card--founder {
+  border-left-color: rgba(236, 198, 122, 0.82);
+  border-color: rgba(224, 194, 134, 0.38);
+}
+.mp-grove-card--violet { border-left-color: rgba(188, 166, 250, 0.82); }
+.mp-grove-card strong { font-size: clamp(1rem, 1.15vw, 1.28rem); }
+.mp-grove-card small { font-size: clamp(0.68rem, 0.78vw, 0.82rem); }
+.mp-grove-card-kicker { color: rgba(176, 232, 212, 0.78); }
+@media (max-width: 768px) {
+  .mp--card .mp-wrap { max-width: 94vw; }
+  .mp-grove-card { flex: 1 1 calc(50% - 0.5rem); min-height: 110px; }
+  .mp-card-grove-track { gap: 0.6rem; }
+}
+@media (max-width: 460px) {
+  .mp-grove-card { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-grove-card, .mp-grove-card:hover { transition: none; transform: none; }
+}

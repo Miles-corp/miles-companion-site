@@ -13,7 +13,17 @@ export interface CardTreeState {
   total: number;
   state: "loading" | "ready" | "error";
   legend: SupporterCardData[];
+  demo?: boolean;
 }
+
+const DEMO_CARDS: SupporterCardData[] = [
+  { number: "M-7K2P-9QX4", pseudo: "Camille", confirmedAt: 1798800000000 },
+  { number: "M-3M8R-5TV2", pseudo: "Nicolas", confirmedAt: 1798803600000 },
+  { number: "M-9H4L-2WX7", pseudo: "Léa", confirmedAt: 1798807200000 },
+  { number: "M-5Q6D-8BN3", pseudo: "Thomas", confirmedAt: 1798810800000 },
+  { number: "M-2F7S-4JY9", pseudo: "Inès", confirmedAt: 1798814400000 },
+  { number: "M-8C3V-6KP1", pseudo: "Hugo", confirmedAt: 1798818000000 },
+];
 
 function pseudoOf(card: SupporterCardData): string {
   return card.pseudo?.trim() || "Soutien MILES";
@@ -23,11 +33,21 @@ function pseudoOf(card: SupporterCardData): string {
 export function useCardTreeData(): CardTreeState {
   const [data, setData] = useState<CardTreeData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [demo, setDemo] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const next = await fetchCards();
-      setData(next);
+      const localPreview =
+        typeof window !== "undefined" &&
+        (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost");
+      if (localPreview && next.total === 0) {
+        setData({ cards: DEMO_CARDS, total: DEMO_CARDS.length });
+        setDemo(true);
+      } else {
+        setData(next);
+        setDemo(false);
+      }
       setState("ready");
     } catch {
       setState("error");
@@ -48,75 +68,7 @@ export function useCardTreeData(): CardTreeState {
   const total = data?.total ?? 0;
   const legend = useMemo(() => cards.slice(-MAX_LEGEND).reverse(), [cards]);
 
-  return { cards, total, state, legend };
-}
-
-const FLOAT_POSITIONS = [
-  { fx: "62%", fy: "27%", fr: "-3deg" },
-  { fx: "82%", fy: "34%", fr: "3deg" },
-  { fx: "70%", fy: "44%", fr: "2deg" },
-  { fx: "87%", fy: "52%", fr: "-2deg" },
-  { fx: "60%", fy: "43%", fr: "-3deg" },
-];
-
-function floatStyle(pos: { fx: string; fy: string; fr: string }): CSSProperties {
-  return { "--fx": pos.fx, "--fy": pos.fy, "--fr": pos.fr } as CSSProperties;
-}
-
-/**
- * Cartes réelles en DOM/SVG (aucun WebGL) : fondateurs + dernières cartes,
- * affichées autour de l'arbre pré-rendu quand l'acte 2 est visible.
- * Décoratif (aria-hidden) : la légende accessible reste dans CardTreeInfo.
- */
-function CardTreeFloatingCards({ data }: { data: CardTreeState }) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const target = document.getElementById("arborescence");
-    if (!target || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) setVisible(entry.isIntersecting);
-      },
-      { threshold: 0.08, rootMargin: "-8% 0px -8% 0px" },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
-
-  if (data.state !== "ready") return null;
-  const latest = data.cards.slice(-MAX_FLOAT_CARDS).reverse();
-  return (
-    <div className={`mp-tree-floating${visible ? " is-visible" : ""}`} aria-hidden="true">
-      {FOUNDERS.map((founder, i) => (
-        <article
-          key={founder.id}
-          className={`mp-tree-float-card mp-tree-float-card--founder mp-tree-float-card--${founder.accent}`}
-          style={floatStyle({ fx: i === 0 ? "59%" : "79%", fy: "63%", fr: i === 0 ? "-4deg" : "4deg" })}
-        >
-          <span className="mp-tree-float-kicker">MILES · CARTE DE SOUTIEN</span>
-          <strong>{founder.name}</strong>
-          <small>
-            {founder.role} · {founder.cardNumber}
-          </small>
-        </article>
-      ))}
-      {latest.length === 0 ? (
-        <article className="mp-tree-float-card mp-tree-float-card--empty" style={floatStyle({ fx: "69%", fy: "40%", fr: "2deg" })}>
-          <span className="mp-tree-float-kicker">VOTRE VOIX DANS LE PROJET</span>
-          <strong>Votre carte</strong>
-          <small>La première carte de l'arbre</small>
-        </article>
-      ) : (
-        latest.map((card, i) => (
-          <article key={card.number} className="mp-tree-float-card" style={floatStyle(FLOAT_POSITIONS[i])}>
-            <span className="mp-tree-float-kicker">{card.number}</span>
-            <strong>{pseudoOf(card)}</strong>
-            <small>Carte de soutien MILES</small>
-          </article>
-        ))
-      )}
-    </div>
-  );
+  return { cards, total, state, legend, demo };
 }
 
 const PARTICLES = Array.from({ length: 16 }, (_, i) => {
@@ -163,7 +115,7 @@ function PhotoAtmosphere() {
  * poussières/lucioles, couche de profondeur floue en parallaxe inverse.
  * La version jour n'est chargée qu'au moment où la carte du visiteur existe.
  */
-export function CardTreeBackdrop({ data, day }: { data: CardTreeState; day: boolean }) {
+export function CardTreeBackdrop({ day }: { day: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [dayReady, setDayReady] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -254,8 +206,87 @@ export function CardTreeBackdrop({ data, day }: { data: CardTreeState; day: bool
       <div className="mp-tree-rays" aria-hidden="true" />
       <PhotoAtmosphere />
       <div className="mp-tree-backdrop-scrim" />
-      <CardTreeFloatingCards data={data} />
     </div>
+  );
+}
+
+function LeafSprig({ className = "" }: { className?: string }) {
+  return (
+    <svg className={`mp-leaf-sprig${className ? ` ${className}` : ""}`} viewBox="0 0 120 80" aria-hidden="true">
+      <path d="M4 76 C30 58 52 38 112 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M28 58 C22 42 30 28 44 24 C42 40 38 50 28 58Z" fill="currentColor" opacity="0.55" />
+      <path d="M48 43 C42 28 50 16 64 12 C62 27 58 36 48 43Z" fill="currentColor" opacity="0.5" />
+      <path d="M68 30 C64 18 72 8 84 6 C82 18 77 25 68 30Z" fill="currentColor" opacity="0.45" />
+      <path d="M40 50 C54 50 64 56 68 68 C54 67 45 62 40 50Z" fill="currentColor" opacity="0.38" />
+      <path d="M62 35 C76 35 85 41 90 52 C76 51 67 46 62 35Z" fill="currentColor" opacity="0.35" />
+      <path d="M84 22 C96 22 104 27 108 36 C96 36 89 31 84 22Z" fill="currentColor" opacity="0.32" />
+    </svg>
+  );
+}
+
+/**
+ * Clairière des cartes : les cartes réelles sont posées dans un panneau
+ * naturel dédié (et non plus dispersées sur les arbres). DOM uniquement.
+ */
+export function CardTreeGrove({ data }: { data: CardTreeState }) {
+  const latest = data.cards.slice(-MAX_FLOAT_CARDS).reverse();
+  return (
+    <section className="mp-card-grove" aria-label="Les cartes de soutien">
+      <LeafSprig className="mp-card-grove-leaf mp-card-grove-leaf--a" />
+      <LeafSprig className="mp-card-grove-leaf mp-card-grove-leaf--b" />
+      <header className="mp-card-grove-head">
+        <p className="mp-card-grove-kicker">Cartes de soutien</p>
+        <h3>Les dernières cartes</h3>
+        <p>
+          Les cartes de Stan et Adam ouvrent la liste. Chaque avis vérifié ajoute la vôtre.
+        </p>
+        {data.demo ? (
+          <p className="mp-card-grove-demo">Aperçu local — cartes de démonstration</p>
+        ) : null}
+      </header>
+      <div className="mp-card-grove-track">
+        {FOUNDERS.map((founder) => (
+          <article
+            key={founder.id}
+            className={`mp-grove-card mp-grove-card--founder mp-grove-card--${founder.accent}`}
+          >
+            <span className="mp-grove-card-kicker">Racine · {founder.cardNumber}</span>
+            <strong>{founder.name}</strong>
+            <small>{founder.role}</small>
+          </article>
+        ))}
+        {data.state === "loading" ? (
+          <article className="mp-grove-card mp-grove-card--empty">
+            <span className="mp-grove-card-kicker">Clairière</span>
+            <strong>Chargement…</strong>
+            <small>Les cartes arrivent.</small>
+          </article>
+        ) : null}
+        {data.state === "error" ? (
+          <article className="mp-grove-card mp-grove-card--empty">
+            <span className="mp-grove-card-kicker">Clairière</span>
+            <strong>Cartes indisponibles</strong>
+            <small>Réessayez dans un instant.</small>
+          </article>
+        ) : null}
+        {data.state === "ready" && latest.length === 0 ? (
+          <article className="mp-grove-card mp-grove-card--empty">
+            <span className="mp-grove-card-kicker">Votre voix dans le projet</span>
+            <strong>La première carte</strong>
+            <small>Donnez votre avis : elle poussera ici.</small>
+          </article>
+        ) : null}
+        {data.state === "ready"
+          ? latest.map((card) => (
+              <article key={card.number} className="mp-grove-card">
+                <span className="mp-grove-card-kicker">{card.number}</span>
+                <strong>{pseudoOf(card)}</strong>
+                <small>Carte de soutien MILES</small>
+              </article>
+            ))
+          : null}
+      </div>
+    </section>
   );
 }
 
@@ -267,7 +298,7 @@ export function CardTreeInfo({ data }: { data: CardTreeState }) {
       ? "Chargement des cartes…"
       : state === "error"
         ? "Cartes momentanément indisponibles"
-        : `${total} carte${total > 1 ? "s" : ""} créée${total > 1 ? "s" : ""}`;
+        : `${total} carte${total > 1 ? "s" : ""}${data.demo ? " (aperçu local)" : ` créée${total > 1 ? "s" : ""}`}`;
 
   return (
     <div className="mp-tree-info">
@@ -282,7 +313,7 @@ export function CardTreeInfo({ data }: { data: CardTreeState }) {
         <div className="mp-tree-empty">
           <p>Aucune carte de soutien publiée pour l'instant. La vôtre peut être la première.</p>
           <a className="mp-button mp-button--primary" href="#avis">
-            Créer ma carte
+            Donner mon avis
           </a>
         </div>
       ) : null}

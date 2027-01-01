@@ -310,12 +310,12 @@ export function SupportPage() {
           <p className="mp-eyebrow">Soutenir le projet</p>
           <h1 id="soutien-titre" className="mp-split-hero">Soutenir MILES.</h1>
           <p className="mp-lead">
-            MILES est porté par Stan et Adam. Voici comment aider : votre carte, une idée, un
-            coup de main ou un partenariat.
+            MILES est porté par Stan et Adam. Voici comment aider : donnez votre avis, proposez une
+            idée, un coup de main ou un partenariat.
           </p>
           <div className="mp-actions mp-actions--start">
-            <Link className="mp-button mp-button--primary" to="/carte">
-              Obtenir ma carte de soutien
+            <Link className="mp-button mp-button--primary" to="/carte#avis">
+              Donner mon avis
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
             <a className="mp-button mp-button--secondary" href="#contribuer">
@@ -328,10 +328,12 @@ export function SupportPage() {
 
       <section id="participer" className="mp-support-section" aria-labelledby="titre-participer">
         <div className="mp-wrap">
-          <p className="mp-eyebrow" data-reveal>Votre voix, votre carte</p>
-          <h2 id="titre-participer" data-split>Votre carte de soutien.</h2>
+          <p className="mp-eyebrow" data-reveal>Votre avis d'abord</p>
+          <h2 id="titre-participer" data-split>Donnez votre avis.</h2>
           <p className="mp-prose" data-reveal>
-            Un avis vérifié, une carte numérotée en PNG, sans compte ni mot de passe.
+            Dites si MILES vous parle — « J'aime » ou « J'aime pas ». Une fois votre avis vérifié,
+            vous recevez en plus votre carte de soutien numérotée en PNG, sans compte ni mot de
+            passe.
           </p>
           <div className="mp-support-participation">
             <SupportCta variant="support" />

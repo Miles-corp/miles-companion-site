@@ -194,7 +194,8 @@ function VoteRequestModal({
             Dernière étape : cliquez sur le lien reçu par e-mail
           </p>
           <p className="mp-modal-lead">
-            Un clic suffit : votre carte s'affiche directement dans le navigateur.
+            Un clic suffit : votre avis est enregistré et, en plus, votre carte s'affiche
+            directement dans le navigateur.
           </p>
           <ol className="mp-like-steps">
             <li>
@@ -212,7 +213,7 @@ function VoteRequestModal({
             </li>
             <li>
               <span aria-hidden="true">3</span>
-              <span>Votre carte s'affiche avec son numéro permanent.</span>
+              <span>Votre avis est enregistré et votre carte s'affiche en plus, avec son numéro permanent.</span>
             </li>
           </ol>
           {awaiting.localConfirmUrl ? (
@@ -596,7 +597,7 @@ export function SupportPanel({
       applyCounts(next);
       setVoteModal(null);
       setError("");
-      setNotice("Votre avis est confirmé. Votre carte de soutien est prête ci-dessous.");
+      setNotice("Votre avis est confirmé. Et en plus, votre carte de soutien est prête ci-dessous.");
     },
     [applyCounts],
   );
@@ -670,17 +671,18 @@ export function SupportPanel({
       aria-labelledby={headingId}
     >
       <div className="mp-support-intro">
-        <p className="mp-eyebrow">Votre carte de soutien</p>
+        <p className="mp-eyebrow">Votre avis sur MILES</p>
         <h3 id={headingId} className="mp-support-heading">
-          Un avis, une carte.
+          Donnez votre avis.
         </h3>
         <p className="mp-support-lead">
-          Choisissez « J'aime » ou « J'aime pas » : un e-mail de confirmation vous est envoyé,
-          puis votre carte s'affiche ici.
+          Choisissez « J'aime » ou « J'aime pas ». Un e-mail de confirmation vous est envoyé ;
+          une fois vérifié, votre avis est enregistré et votre carte de soutien numérotée vous
+          est offerte en plus.
         </p>
         <ul className="mp-support-benefits" aria-label="Ce que permet un avis vérifié">
           <li>1 avis par e-mail vérifié</li>
-          <li>Carte numérotée en PNG</li>
+          <li>Carte numérotée en PNG offerte en plus</li>
           <li>Modifiable ou retirable à tout moment</li>
         </ul>
         <p className="mp-support-fine">
@@ -787,8 +789,8 @@ export function SupportPanel({
               />
             ) : (
               <p className="mp-like-help">
-                Votre adresse est vérifiée. Exprimez un avis ci-dessus pour recevoir votre carte
-                de soutien personnelle.
+                Votre adresse est vérifiée. Exprimez un avis ci-dessus : votre vote est enregistré
+                et, en plus, vous recevez votre carte de soutien personnelle.
               </p>
             )}
             <div className="mp-support-secondary">
@@ -813,8 +815,9 @@ export function SupportPanel({
           </div>
         ) : ready ? (
           <p className="mp-like-help">
-            Choisissez un avis : un lien de confirmation arrive par e-mail, puis votre carte
-            s'affiche. Cliquez à nouveau sur le même bouton pour retirer votre avis.
+            Choisissez un avis : c'est le vote qui compte. Un lien de confirmation arrive par
+            e-mail, puis votre carte s'affiche en plus. Cliquez à nouveau sur le même bouton pour
+            retirer votre avis.
           </p>
         ) : null}
 

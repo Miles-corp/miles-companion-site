@@ -55,8 +55,8 @@ export function SupportCta({ variant = "support" }: { variant?: "home" | "suppor
   }
 
   const primaryTo = hasCard ? "/carte" : "/carte#avis";
-  const primaryLabel = hasCard ? "Voir ma carte de soutien" : "Obtenir ma carte de soutien";
-  const secondaryLabel = verified ? "Modifier ou retirer mon avis" : "Donner mon avis vérifié";
+  const primaryLabel = hasCard ? "Voir ma carte de soutien" : "Donner mon avis";
+  const secondaryLabel = verified ? "Modifier ou retirer mon avis" : "Voir la page carte";
 
   return (
     <section
@@ -65,14 +65,15 @@ export function SupportCta({ variant = "support" }: { variant?: "home" | "suppor
     >
       <div className="mp-support-cta-copy">
         <p className="mp-eyebrow">
-          <BadgeCheck size={14} aria-hidden="true" /> Carte de soutien
+          <BadgeCheck size={14} aria-hidden="true" /> Votre avis sur MILES
         </p>
         <h3 className="mp-support-cta-title">
-          Votre voix compte. <span>Votre carte reste.</span>
+          Donnez votre avis. <span>Recevez une carte en plus.</span>
         </h3>
         <p className="mp-support-cta-lead">
-          Donnez un avis vérifié et recevez gratuitement votre carte numérotée en PNG, sans compte
-          ni mot de passe.
+          Dites si MILES vous parle — « J'aime » ou « J'aime pas ». Une fois votre avis vérifié
+          par e-mail, vous recevez votre carte de soutien numérotée en PNG, sans compte ni mot de
+          passe.
         </p>
         <ul className="mp-support-cta-points">
           <li>
@@ -93,7 +94,7 @@ export function SupportCta({ variant = "support" }: { variant?: "home" | "suppor
             {primaryLabel}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
-          <Link className="mp-button mp-button--secondary" to="/carte#avis">
+          <Link className="mp-button mp-button--secondary" to="/carte">
             {secondaryLabel}
           </Link>
         </div>
